@@ -121,17 +121,30 @@ button { cursor:pointer; }
 .flight-tag.danger { border-bottom-color:#ff607c; box-shadow:0 0 12px #ff456b80; }
 .flight-tag.threat { border-color:#ff607c; }
 
-.flight-danger, #flight-lock-hint {
+.flight-danger {
   position:absolute; top:0; left:0; padding:3px 6px; border-radius:5px;
   background:#180a17; color:#ffd0d8; white-space:nowrap; font-size:13px; font-weight:800;
 }
 .flight-danger { z-index:3; }
 #flight-lock-hint {
-  z-index:6; pointer-events:none; background:#051628; color:#bffaff;
+  grid-column:1 / -1; justify-self:center; padding:2px 8px;
+  font-size:16px; font-weight:800; color:#bffaff; pointer-events:none;
+}
+#flight-debug {
+  position:fixed; z-index:10000; left:8px; bottom:8px; margin:0; padding:6px 8px;
+  background:#050d19f2; color:#d9fbff; font:12px/1.35 monospace; pointer-events:none;
 }
 .flight-tag.danger::after {
-  content:""; position:absolute; bottom:-3px; left:0; height:3px;
-  width:var(--danger-distance); background:#ffd0d8; border-radius:2px;
+  content:""; position:absolute; inset:-7px; padding:3px; border-radius:12px;
+  background:conic-gradient(var(--danger-color) var(--danger-arc),#ffac712a 0);
+  mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+  mask-composite:exclude; pointer-events:none;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .flight-tag.urgent:not(.hit,.miss) { animation:danger-pulse .65s ease-in-out infinite alternate; }
+}
+@keyframes danger-pulse {
+  to { background:#421328; border-color:#ff8998; box-shadow:0 0 18px #ff456bb0; }
 }
 .flight-tag.passage { --tag-scale:1; width:min(92%,860px); max-width:none; background:#020611; }
 .flight-tag .cleared, .target-compose b { color:#83fff0; }
@@ -154,19 +167,22 @@ button { cursor:pointer; }
   position:relative; background:#132b44; color:#8aa4bb; font-weight:800; -webkit-text-stroke:0; text-shadow:none;
 }
 .armor-unit.current { background:#fff1a0; border-color:#fff1a0; color:#101d30; }
-.armor-unit.done { background:#123c49; color:#83fff0; border-color:#83fff0; }
+.armor-unit:not(.current,.done) { opacity:.45; color:#e1f6ff; }
+.armor-unit.done {
+  background:#123c49; color:#92fff8; border-color:#83fff0; text-shadow:0 0 6px #5cffeb9c;
+}
 .armor-unit small { font-size:22px; line-height:1.15; }
 .armor-unit .armor-typed { text-decoration:underline; text-underline-offset:3px; }
-.armor-unit.broken { animation:armor-break .32s ease-out; }
+.armor-unit.broken { animation:armor-break .25s ease-out; }
 .armor-unit.broken::after {
   content:""; position:absolute; inset:0; pointer-events:none; background:#fff;
   clip-path:polygon(50% 0,56% 0,42% 36%,70% 48%,51% 67%,62% 100%,56% 100%,44% 66%,61% 49%,35% 38%);
-  animation:armor-crack .32s ease-out both;
+  filter:drop-shadow(0 0 3px #9bfaff); animation:armor-crack .25s ease-out both;
 }
 @keyframes armor-break {
-  0%, 25% { background:#eeffff; color:#041129; transform:translateY(-3px) rotate(-4deg); }
+  0%, 32% { background:#fff; color:#041129; box-shadow:0 0 16px #cbffff; transform:translateY(-3px) rotate(-4deg); }
 }
-@keyframes armor-crack { from { opacity:1; } to { opacity:0; } }
+@keyframes armor-crack { 0%, 40% { opacity:1; } to { opacity:0; } }
 @media (prefers-reduced-motion:reduce) {
   .armor-unit.broken, .armor-unit.broken::after { animation:none; }
   .armor-unit.broken::after { opacity:0; }
@@ -1153,6 +1169,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
   const ENEMY_TYPES = ["foe","gunship","drone","stealth","elite"];
   const ESCORTS = [-1,1];
   const ENEMY_HOLD_DEPTH = 24;
+  const ENEMY_ENTRY_DURATION = .84;
   const ARCH_SECTORS = Object.keys(ARCH_CONTENT);
   const MISSIONS = [
     ...ZY_LESSONS.map(lesson => ({
@@ -1246,6 +1263,29 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     publishFlightQuality();
   }
 
+  const flightDebug = new URLSearchParams(location.search).get("debug") === "1";
+  const FLIGHT_PULSE_DURATION = .42;
+
+  function flightPulse() {
+    return motionReduced.matches ? 0 :
+      Math.max(0,Math.min(1,((flight.pulseUntil || 0)-flight.time)/FLIGHT_PULSE_DURATION));
+  }
+
+  function paintFlightDebug(now,elapsed) {
+    const g = flight;
+    g.debugElapsed = (g.debugElapsed || 0)+elapsed;
+    g.debugFrames = (g.debugFrames || 0)+Number(elapsed > 0);
+    if (now < (g.debugAt || 0)) return;
+    const {renderer,preference,low,pixelRatio,starCount} = window.__flightQuality;
+    const fps = g.debugElapsed ? g.debugFrames/g.debugElapsed : 0;
+    $("flight-debug").textContent = [
+      `renderer ${renderer}`, `quality ${preference} · low ${low}`,
+      `pixelRatio ${pixelRatio}`, `starCount ${starCount}`, `fps ${fps.toFixed(1)}`
+    ].join("\n");
+    g.debugAt = now+250;
+    g.debugElapsed = g.debugFrames = 0;
+  }
+
   function publishFlightQuality() {
     const saved = store.settings.flightQuality;
     const preference = saved === "high" || saved === "low" ? saved : "auto";
@@ -1281,13 +1321,14 @@ html,body { margin:0; background:#030818; color:#edfaff; }
         <div><small id="flight-wave-label">波次</small><strong id="flight-wave">1／2</strong></div>
         <p id="flight-keyboard-note" hidden>請切到英文鍵盤</p>
         <output id="flight-next-key" for="flight-input" hidden></output>
+        <div id="flight-lock-hint" hidden>Tab 放開目標</div>
       </div>
+      ${flightDebug ? '<pre id="flight-debug"></pre>' : ""}
       <div class="flight-stage" id="flight-stage">
         <canvas id="flight-canvas" aria-label="立體星空與行進中的戰艦"></canvas>
         <canvas id="flight-gl" aria-label="WebGL 立體戰鬥航道" hidden></canvas>
         <canvas id="flight-projection" aria-hidden="true" hidden></canvas>
         <div class="flight-toast" id="flight-toast" aria-hidden="true"></div>
-        <div id="flight-lock-hint" hidden>Tab 放開目標</div>
         <div class="flight-labels" id="flight-labels"></div>
         <input id="flight-input" aria-label="射擊輸入" tabindex="-1" disabled autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
         <p class="flight-sr-only" id="flight-status" role="status"></p>
@@ -1322,6 +1363,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       enemies:[], bursts:[], lasers:[], damage:[], shake:0, speed:.5,
       hints:!store.settings.hideZhuyin
     };
+    if (flightDebug) window.__flightDebug = flight;
     showFlightRenderer(false);
     const size = () => {
       flight.canvasWidth = canvas.clientWidth;
@@ -2063,16 +2105,14 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     const g = flight;
     const escortSides = g.mission?.endless ?
       (g.spawned % 3 === 1 ? [] : [ESCORTS[g.spawned % ESCORTS.length]]) : ESCORTS;
-    const startZ = 70 + Math.random()*20;
-    const opening = !g.demo && g.wave === 1 && g.spawned <= 1;
-    const entryDuration = opening ? .16 : g.difficulty === DIFFICULTIES.rapid ? .56 :
-      g.difficulty === DIFFICULTIES.casual ? .88 : .72;
+    const startZ = 168 + Math.random()*8;
+    const entryDuration = ENEMY_ENTRY_DURATION;
     const dangerMarker = document.createElement("span");
     dangerMarker.className = "flight-danger";
     dangerMarker.hidden = true;
     $("flight-labels").append(dangerMarker);
     const enemy = { dangerMarker, text, x, y, z:startZ, startZ, holdZ:z, entry:0, entryDuration, type, tag, word, hint, passage, compose, slot,
-      seed:Math.random()*6.28, scale:type === "cruiser" ? 1.5 : type === "boss" ? .94 : .91, progress:0, rawOffset:0, clean:true, flashUntil:0,
+      spawnedAt:g.time, seed:Math.random()*6.28, scale:type === "cruiser" ? 1.5 : type === "boss" ? .94 : .91, progress:0, rawOffset:0, clean:true, flashUntil:0,
       arrived:-Infinity, escorts:slot !== null && type !== "rock" ? escortSides.map(side => ({
         side, type:side > 0 ? "drone" : "stealth", delay:side > 0 ? .16 : .07
       })) : [] };
@@ -2335,14 +2375,14 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     const recoil = g.passage ? .18 : .55;
     enemy.z += recoil;
     if (enemy.units && !destroy) {
-      enemy.armorBreakUntil = g.time + .32;
+      enemy.armorBreakUntil = g.time + .25;
       updateFlightTag(enemy);
     }
     flashTarget("hit");
     showToast(enemy.units && !destroy ? "裝甲 −1" : "命中！");
     if (!motionReduced.matches) {
       if (destroy) g.hitStop = g.boss ? .080 : .044;
-      if (destroy || g.combo % 5 === 0) g.pulseUntil = g.time + .18;
+      if (destroy || [5,10,15].includes(g.combo)) g.pulseUntil = g.time + FLIGHT_PULSE_DURATION;
     }
     if (g.combo === 10 || g.combo === 20 || g.combo === 30) {
       g.frenzyUntil = g.time + 1.35;
@@ -2380,7 +2420,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
         finishFlight(true);
         if (g.boss && !motionReduced.matches) {
           g.hitStop = .080;
-          g.pulseUntil = g.time + .18;
+          g.pulseUntil = g.time + FLIGHT_PULSE_DURATION;
           g.shake = 10;
         }
         return;
@@ -2424,6 +2464,10 @@ html,body { margin:0; background:#030818; color:#edfaff; }
 
   function resumeFlight() {
     prepareAudio();
+    if (flight.demo) {
+      const enemy = flight.enemies[0];
+      Object.assign(enemy,{entry:0,z:enemy.startZ,spawnedAt:flight.time});
+    }
     flight.demo = false;
     flight.phase = "active";
     syncFlightDifficulty();
@@ -2541,18 +2585,18 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     const g = flight;
     if (g.passage) return 1;
     if (g.mission.endless) return Math.min(5,3+Math.floor(g.playedTime/20));
-    if (g.lessonIndex < 3) return 2;
-    if (g.lessonIndex < 7) return 3;
+    if (g.lessonIndex < 3) return 3;
+    if (g.lessonIndex < 7) return 3.5;
     return g.difficulty.capacity;
   }
 
   function queueReplacement() {
     const g = flight;
-    if (!g.openingLeft) g.spawnAt = Math.max(g.spawnAt,g.time+.65);
+    if (!g.openingLeft) g.spawnAt = Math.min(g.spawnAt,g.time+.25);
   }
 
   function easeFlight(progress) {
-    return 1-(1-progress)**3;
+    return 1-(1-progress)**1.7;
   }
 
   function impactSpacing() {
@@ -2663,7 +2707,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     updateFlightTag(enemy);
     g.unspawned--;
     if (g.openingLeft) g.openingLeft--;
-    g.spawnAt = g.time + (g.openingLeft ? 1.1+Math.random()*.25 : .72);
+    g.spawnAt = g.time + (g.openingLeft ? .8 : .25);
   }
 
   function closingRate(enemy) {
@@ -2674,6 +2718,31 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     return enemy.closingSpeed*tempo()*tutorialGrace*slow*(partial ? .7 : 1);
   }
 
+  function updateDangerTag(enemy, closest) {
+    const g = flight;
+    const rate = enemy.closingSpeed ? closingRate(enemy) : 0;
+    const seconds = rate > 0 ? (enemy.z-5)/rate : Infinity;
+    const windowSeconds = 8;
+    const danger = !g.demo && g.phase === "active" && enemy.entry === 1 &&
+      !enemy.line && (seconds < windowSeconds || enemy.z < 14);
+    const remaining = Math.max(0,Math.min(1,seconds/windowSeconds,(enemy.z-5)/9));
+    enemy.tag.classList.toggle("danger",danger);
+    enemy.tag.classList.toggle("closest",danger && enemy === closest);
+    enemy.tag.classList.toggle("threat",danger);
+    enemy.tag.classList.toggle("urgent",danger && remaining <= .25);
+    if (danger) {
+      enemy.tag.style.setProperty("--danger-arc",Math.max(8,remaining*360)+"deg");
+      enemy.tag.style.setProperty("--danger-color",`hsl(${remaining*49} 100% 68%)`);
+    }
+    return danger;
+  }
+
+  function entrySize(enemy) {
+    // A little emphasis mid-flight keeps the silhouette readable against the star stream.
+    const progress = enemy.entry;
+    return 1+1.6*(1-progress)**2.4*Math.sin(Math.PI*progress)**2;
+  }
+
   function tickFlight(dt, clockStep) {
     const g = flight;
     g.playedTime += clockStep;
@@ -2681,7 +2750,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       finishFlight();
       return;
     }
-    advanceEntries(dt);
+    advanceEntries(clockStep);
     if (g.passage) {
       const enemy = g.enemies[0];
       if (g.warningUntil && g.time >= g.warningUntil) dismissBossWarning();
@@ -2941,6 +3010,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       if (g.slowUntil > g.time) target = .85;
     }
     g.speed += (target-g.speed)*(1-Math.exp(-dt*8));
+    g.debrisTime = (g.debrisTime || 0)+dt*g.speed;
     if (g.use3d) return;
     g.warpStars ||= Array.from({length:264}, (_,i) => {
       const star = {layer:i%3};
@@ -2954,19 +3024,19 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       if (star.z < .035 || Math.abs(star.x)/star.z > .61 ||
           star.y/star.z < -.54 || star.y/star.z > .68) resetWarpStar(star);
     }
-    g.debrisTime = (g.debrisTime || 0)+dt*g.speed;
   }
 
   function drawWarpStars(c,w,h,zoom) {
     const g = flight;
     if (!g.warpStars || motionReduced.matches) return;
+    const pulse = flightPulse();
     const stars = new Path2D();
     const count = g.low ? 108 : g.warpStars.length;
     for (let i = 0; i < count; i++) {
       const {x,y,z,layer} = g.warpStars[i];
       const dx = x/z*w*zoom, dy = y/z*h*zoom;
       const distance = Math.hypot(dx,dy);
-      const reach = (12+distance*.26)*(1+layer*.18)*Math.min(2.1,g.speed);
+      const reach = (12+distance*.26)*(1+layer*.18)*Math.min(2.1,g.speed)*(1+pulse*.85);
       // A minimum length scales with the viewport, including near the vanishing point.
       const tail = Math.max(Math.min(w,h)*.047*g.speed,reach);
       const start = Math.max(.05,1-tail/Math.max(1,distance));
@@ -2984,7 +3054,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       g.backdrop.warpTint = tint;
     }
     c.strokeStyle = g.backdrop.warpTint;
-    c.globalAlpha = Math.min(.91,.22+g.speed*.45);
+    c.globalAlpha = Math.min(1,.22+g.speed*.45+pulse*.28);
     c.lineWidth = g.low ? 1 : 1.25;
     c.stroke(stars);
     c.globalAlpha = 1;
@@ -3112,8 +3182,9 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     }
     for (const engine of mesh.engines) {
       const at = project(...transform(engine));
-      const tail = project(...transform([engine[0]*1.11,engine[1]+.18,engine[2] -
-        (flight.low || motionReduced.matches ? .43 : .92 + Math.sin(flight.motionTime*31+engine[0]*10)*.28)]));
+      const thrust = palette === FLIGHT_PALETTES.ally && !motionReduced.matches ? .35+flight.speed*.26 : 0;
+      const plume = flight.low || motionReduced.matches ? .43 : .92+Math.sin(flight.motionTime*31+engine[0]*10)*.28;
+      const tail = project(...transform([engine[0]*1.11,engine[1]+.18,engine[2]-plume-thrust]));
       const tier = palette === FLIGHT_PALETTES.ally && flight.phase === "active" ? comboTier(flight.combo) : 0;
       const color = tier ? `hsl(${(flight.motionTime*280 + engine[0]*170)%360} 100% 69%)` : palette.engine;
       const width = Math.max(1.5,projectedSize*.095);
@@ -3298,7 +3369,10 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     // Work in CSS pixels so the bounds match the DOM even at a higher canvas DPR.
     const plates = ordered.map(enemy => {
       const anchor = enemy.screen;
-      const scale = enemy === g.lock && !enemy.line && !enemy.units ? 1.25 : 1;
+      const lockScale = enemy === g.lock && !enemy.line && !enemy.units ? 1.25 : 1;
+      const entryScale = enemy.line ? 1 : .74+.26*Math.min(1,enemy.entry*enemy.entryDuration/.6);
+      const scale = lockScale*entryScale;
+      enemy.tag.style.setProperty("--tag-scale",scale);
       const halfWidth = enemy.tag.offsetWidth*scale/2;
       const halfHeight = enemy.tag.offsetHeight*scale/2;
       const offset = Math.min(82,anchor.radius)+(enemy.line ? 15 : 9)+halfHeight;
@@ -3386,12 +3460,6 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       }
     }
     const anchor = g.lock?.plate;
-    const lockHint = $("flight-lock-hint");
-    if (!lockHint.hidden) {
-      const x = Math.max(4,Math.min(width-lockHint.offsetWidth-4,anchor?.left ?? (width-lockHint.offsetWidth)/2));
-      const y = anchor ? Math.min(anchor.bottom+29,height-lockHint.offsetHeight-4) : height*.56;
-      lockHint.style.transform = `translate(${x}px,${y}px)`;
-    }
     if (g.phase !== "active" || g.composing) return;
     const input = $("flight-input");
     if (g.inputAnchor?.enemy === g.lock && g.inputAnchor.width === width && g.inputAnchor.height === height &&
@@ -3647,9 +3715,9 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       part(station,"box",windows,0,0,1.23,2.02,.28,.26);
       glow(scenery,0x4b2e91,-26,23,-21,96,62);
       if (!low) glow(scenery,0x15407c,29,-7,-27,110,60);
-      rocks = Array.from({length:4},(_,i) => {
+      rocks = Array.from({length:9},(_,i) => {
         const rock = part(scene,"rock",material(...palettes.rock,.18),
-          (i%2 ? 1 : -1)*(6+i*3),i<2 ? 2.8 : -7,-55-i*22,1+i*.15,.74,1.29);
+          (i%2 ? 1 : -1)*(5+i%4*2.5),i%3 ? -4-i%4 : 3+i%2,-20-i*10,.53+i%3*.22,.69,1.15);
         return rock;
       });
     }
@@ -4107,8 +4175,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
         ship.hitAge = 1;
         ship.visibleProgress = enemy.progress;
         for (const plate of ship.plating) plate.visible = true;
-        ship.visualEntry = enemy.visualEntry ?? (enemy.entry === 1 ? 1 : 0);
-        ship.fireAt = fxTime + 1.2;
+        ship.fireAt = fxTime + (enemy.type === "boss" ? 2.04 : 1.2);
         ship.turretIndex = 0;
         ship.root.visible = true;
         if (enemy.units) {
@@ -4184,12 +4251,10 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       const velocityX = dt && !ship.fresh ? clamp((x-ship.x)/dt,-3,3) : 0;
       const velocityY = dt && !ship.fresh ? clamp((y-ship.y)/dt,-3,3) : 0;
       ship.x = x; ship.y = y; ship.fresh = false;
-      ship.visualEntry = Math.min(1,ship.visualEntry+dt/(boss ? 2.4 : .44));
-      enemy.visualEntry = ship.visualEntry;
-      const arriving = 1-ship.visualEntry;
+      const arriving = 1-enemy.entry;
       ship.hitAge += dt;
       const recoil = Math.max(0,1-ship.hitAge/.18);
-      const depth = boss ? 22+Math.pow(arriving,2)*54 : enemy.z*Z_SCALE+recoil*.44;
+      const depth = enemy.z*(boss ? 22/enemy.holdZ : Z_SCALE)+recoil*.44;
       ship.root.position.set(boss ? 0 : x,y,-depth);
       if (!boss) {
         ship.root.rotation.y += (Math.PI+.12*velocityX-ship.root.rotation.y)*(enemy.entry < 1 ? 1 : damping);
@@ -4198,16 +4263,16 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       } else {
         ship.rotor.rotation.z = g.motionTime*.21;
       }
-      let scale = boss ? 5.4 : enemy.units ? 1.2 : 1.25;
+      let scale = (boss ? 5.4 : enemy.units ? 1.2 : 1.25)*entrySize(enemy);
       ship.root.scale.setScalar(scale);
-      ship.hull.scale.z = reduced ? 1 : 1+arriving**3*1.3;
+      ship.hull.scale.z = reduced ? 1 : 1+arriving*.28;
       for (let i=0;i<ship.pods.length;i++) {
         const pod = ship.pods[i];
         if (pod.parent !== ship.hull) continue;
         pod.visible = i < enemy.units.length && i >= ship.visibleProgress;
         pod.position.z = -.66+i*(1.48/Math.max(1,enemy.units.length-1));
       }
-      if (boss) updateTurrets(ship,g);
+      if (boss && enemy.entry >= .85) updateTurrets(ship,g);
       ship.root.updateMatrixWorld(true);
       sampleHull(ship.hull,boss);
       const center = hullCenter.copy(ship.root.position).applyMatrix4(camera.matrixWorldInverse);
@@ -4227,22 +4292,16 @@ html,body { margin:0; background:#030818; color:#edfaff; }
         ship.root.scale.setScalar(scale);
         hull = projectHull(center,fit);
       }
-      const danger = !g.demo && g.phase === "active" && !enemy.line && enemy.entry === 1 &&
-        (enemy.z < 9 || (enemy === closest && enemy.z < 14));
-      const threat = danger && enemy.z < 9;
-      const urgent = threat && (enemy.z-5)/closingRate(enemy) <= 1.5;
-      enemy.tag.classList.toggle("danger",danger);
-      enemy.tag.classList.toggle("closest",danger && enemy === closest);
-      enemy.tag.classList.toggle("threat",threat);
-      enemy.tag.classList.toggle("urgent",urgent);
-      if (danger) enemy.tag.style.setProperty("--danger-distance",Math.min(100,(14-enemy.z)/9*100)+"%");
+      const danger = updateDangerTag(enemy,closest);
       ship.beacon.visible = !low;
       ship.beacon.material.opacity = boss ? .13 : .19;
       ship.arrival.visible = ship.warpBar.visible = !reduced && arriving > .04 && g.phase !== "paused";
-      ship.arrival.material.opacity = .65*arriving;
-      ship.arrival.scale.set(boss ? 5.2 : 2.7,.65,1);
-      ship.warpBar.scale.z = 3+arriving*12;
-      ship.warpBar.material.opacity = arriving*.76;
+      ship.arrival.material.opacity = .28+.62*arriving;
+      ship.arrival.position.z = -1.7;
+      ship.arrival.scale.set(boss ? 6 : 3.4,1.15,1);
+      ship.warpBar.scale.z = 4+arriving*20;
+      ship.warpBar.position.z = -ship.warpBar.scale.z*.5;
+      ship.warpBar.material.opacity = .42+arriving*.55;
       const pulse = reduced ? 0 : Math.sin(g.motionTime*3)*.05;
       ship.dangerRing.visible = danger;
       ship.dangerRing.material.opacity = .49+pulse;
@@ -4263,8 +4322,13 @@ html,body { margin:0; background:#030818; color:#edfaff; }
         }
       }
       for (const jet of ship.jets) {
-        jet.halo.visible = !low;
-        jet.halo.material.opacity = .49+.16*Math.sin(g.motionTime*5+enemy.seed);
+        const thrust = reduced ? 0 : arriving;
+        const length = jet.size*(1.8+thrust*5);
+        jet.flame.scale.y = length;
+        jet.flame.position.z = jet.z+jet.size*.85+length*.45;
+        jet.halo.visible = !low || thrust > .1;
+        jet.halo.material.opacity = .49+.15*Math.sin(g.motionTime*5+enemy.seed)+.34*thrust;
+        jet.halo.scale.set(jet.size*(2.9+thrust*3),jet.size*(2.9+thrust*4),1);
       }
       const screen = ship.screen;
       const visible = projectToScreen(ship.root.position,screen);
@@ -4282,6 +4346,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       screen.tetherY = ship.anchor.y;
       screen.hull = hull;
       screen.radius = hullRadius*scale*(boss ? 2.27 : enemy.units ? .89 : .94);
+      screen.hullRadius = Math.max(hull.right-hull.left,hull.bottom-hull.top)/2;
       screen.danger = danger;
       enemy.screen = screen;
       enemy.drawX = x;
@@ -4292,7 +4357,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
 
     function updateTurrets(ship,g) {
       for (const turret of ship.turrets) turret.lookAt(player.root.position);
-      if (ship.visualEntry < .85 || g.phase !== "active" || fxTime < ship.fireAt) return;
+      if (g.phase !== "active" || fxTime < ship.fireAt) return;
       ship.fireAt = fxTime+.68;
       const index = ship.turretIndex++ % ship.turrets.length;
       const turret = ship.turrets[index];
@@ -4308,8 +4373,9 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       const count = low ? STAR_COUNT/2 : STAR_COUNT;
       const points = stars.geometry.attributes.position;
       const lines = streaks.geometry.attributes.position;
-      const advance = dt*(reduced ? 3 : 9+g.speed*12+pulse*52);
-      const length = reduced ? 0 : Math.max(0,g.speed-.67)**2*2.65+pulse*14;
+      const advance = dt*(reduced ? 3 : 12+g.speed*15+pulse*52);
+      const length = reduced ? 0 : 3.8+g.speed*4+pulse*17;
+      if (flightDebug) g.streakLength = length;
       let segments = 0;
       for (let i=0; i<count*3; i+=3) {
         const p = points.array;
@@ -4325,13 +4391,12 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       points.needsUpdate = lines.needsUpdate = true;
       stars.geometry.setDrawRange(0,count);
       streaks.geometry.setDrawRange(0,segments*2);
-      streaks.material.opacity = clamp(.22+g.speed*.07+pulse*.24,.22,.78);
-      scenery.position.z = -86+Math.min(20,g.playedTime*.19);
-      scenery.position.x = -1+Math.min(2,g.playedTime*.028);
+      streaks.material.opacity = clamp(.32+g.speed*.10+pulse*.35,.32,.87);
+      scenery.position.z = -122+(g.debrisTime*2.1)%25;
       rocks.forEach((rock,i) => {
-        rock.visible = !reduced && (!low || i<2);
-        rock.position.z += advance*.43;
-        if (rock.position.z > -4) rock.position.z = -105-i*4;
+        rock.visible = !reduced && (!low || i<4);
+        rock.position.z += advance*(.63+i%3*.1);
+        if (rock.position.z > -4) rock.position.z -= 94;
         rock.rotation.x += dt*.43;
         rock.rotation.y += dt*(i%2 ? -.38 : .30);
       });
@@ -4365,12 +4430,12 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       player.flash.scale.set(.83,.83,1);
       player.flash.material.opacity = clamp(recoil*7,0,1);
       for (const jet of player.jets) {
-        const length = .42+g.speed*.32+pulse*1.24;
+        const length = .68+g.speed*.46+pulse*1.24;
         jet.flame.scale.y = length;
         jet.flame.position.z = jet.z+jet.size*.85+length*.49;
         jet.halo.visible = !low;
         jet.halo.material.opacity = .8;
-        jet.halo.scale.set(jet.size*3,length*1.31,1);
+        jet.halo.scale.set(jet.size*3.8,length*1.46,1);
       }
     }
 
@@ -4381,11 +4446,11 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       const reduced = motionReduced.matches;
       const damping = 1-Math.exp(-dt*7.5);
       const warp = g.warpAt == null ? 0 : clamp(1-(performance.now()-g.warpAt)/520,0,1);
-      const combo = clamp(((g.pulseUntil || 0)-g.time)/.18,0,1);
+      const combo = flightPulse();
       const pulse = reduced ? 0 : Math.max(warp,combo,g.frenzyUntil > g.time ? .48 : 0);
       $("view-game").toggleAttribute("data-warp",warp>.58 && !reduced);
       updatePlayer(g,dt,damping,pulse,warp,reduced);
-      updateStream(dt,g,pulse,reduced);
+      updateStream(dt,g,reduced ? 0 : Math.max(warp,combo),reduced);
       const effectStep = paused ? 0 : Math.min(.10,elapsed);
       fxTime += effectStep;
       if (!paused && !low && window.__flightQuality.preference === "auto" && g.phase === "active" && elapsed > 0) {
@@ -4635,7 +4700,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     const reduced = motionReduced.matches;
     const time = reduced ? 0 : g.motionTime;
     const bank = reduced ? 0 : (g.bank || 0) + Math.sin(time*.92)*sway*.003;
-    const pulse = Math.max(0,Math.min(1,(g.pulseUntil-g.time)/.18));
+    const pulse = flightPulse();
     const zoom = reduced ? 1 : 1 + .10*Math.sin(Math.PI*pulse);
     drawStarfield(c,zoom);
     drawPassingScenery(c,w,h);
@@ -4689,17 +4754,14 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       }
       c.globalAlpha = locked ? 1 : .62;
       const limit = Math.min(w,h)*(enemy.line ? .40 : enemy.units ? .22 : .17);
-      const desiredSize = enemy.line ? w*.48/(scale*3.8)*(.35+.65*entry) : enemy.scale*(locked ? 1 : .82);
+      const desiredSize = (enemy.line ? w*.48*enemy.holdZ/(g.focal*3.8) : enemy.scale*(locked ? 1 : .82))*entrySize(enemy);
       const hull = ENEMY_HULLS[enemy.type];
       const palette = enemy.units && g.time-enemy.shieldAt < .16 && !reduced ?
         CRUISER_HIT_PALETTE : FLIGHT_PALETTES[enemy.type];
       const hullSize = drawMesh(c,hull,palette,enemy.drawX,enemy.drawY,enemy.z,
         desiredSize,yaw,-.18,Math.sin(time+enemy.seed)*.2,[(enemy.line ? w*.42 : Infinity)/zoom,limit/zoom]);
       if (locked) lockBounds = projectedHullBounds(hull.projected);
-      const danger = !g.demo && g.phase === "active" && !enemy.line && enemy.entry === 1 &&
-        (enemy.z < 9 || (enemy === closest && enemy.z < 14));
-      const threat = danger && enemy.z < 9;
-      const urgent = threat && (enemy.z-5)/closingRate(enemy) <= 1.5;
+      const danger = updateDangerTag(enemy,closest);
       const prominent = danger && enemy === closest;
       drawShipLights(c,enemy,px,py,scale*hullSize,time);
       const warpAge = g.time-enemy.arrived;
@@ -4728,11 +4790,6 @@ html,body { margin:0; background:#030818; color:#edfaff; }
         c.stroke();
         c.restore();
       }
-      enemy.tag.classList.toggle("danger",danger);
-      enemy.tag.classList.toggle("closest",prominent);
-      enemy.tag.classList.toggle("threat",threat);
-      enemy.tag.classList.toggle("urgent",urgent);
-      if (danger) enemy.tag.style.setProperty("--danger-distance",Math.min(100,(14-enemy.z)/9*100)+"%");
       enemy.screen = {
         x:(camera.a*px+camera.c*py+camera.e)/ratio,
         y:(camera.b*px+camera.d*py+camera.f)/ratio,
@@ -4740,6 +4797,8 @@ html,body { margin:0; background:#030818; color:#edfaff; }
         hull:projectedHullBounds(hull.projected.map(([x,y]) =>
           [(camera.a*x+camera.c*y+camera.e)/ratio,(camera.b*x+camera.d*y+camera.f)/ratio]))
       };
+      const {left,right,top,bottom} = enemy.screen.hull;
+      enemy.screen.hullRadius = Math.max(right-left,bottom-top)/2;
     }
     const bracket = lockBounds && screenLockBounds(lockBounds,camera,ratio);
     layoutFlightTags(ordered,bracket,w,h);
@@ -4814,7 +4873,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
   function drawArrivalTrail(c,enemy,x,y,scale) {
     const g = flight;
     const progress = enemy.entry;
-    const speed = (1-progress)**2;
+    const speed = 1-progress;
     const dx = x-g.width*.5, dy = y-g.height*.43;
     const distance = Math.max(1,Math.hypot(dx,dy));
     const length = Math.min(distance,18+speed*g.width*.27);
@@ -4842,10 +4901,10 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     c.save();
     c.drawImage(g.nebula,w*.12+Math.sin(time*.075)*w*.11,h*.19+Math.cos(time*.08)*h*.12,w*.73,h*.55);
     if (!motionReduced.matches) {
-      const count = g.low ? 2 : 4;
+      const count = g.low ? 4 : 9;
       for (let i = 0; i < count; i++) {
         const side = i % 2 === 0 ? -1 : 1;
-        const age = ((g.debrisTime || 0)+i*1.41)%5.4/5.4;
+        const age = (g.debrisTime*1.7+i*.59)%5.4/5.4;
         const depth = 1-age*.88;
         c.globalAlpha = .62*Math.min(1,age*10,(1-age)*14);
         drawMesh(c,ASTEROID,FLIGHT_PALETTES.rock,
@@ -5256,6 +5315,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     }
     advanceFlightSpeed(dt);
     drawFlightFrame(dt,elapsed);
+    if (flightDebug) paintFlightDebug(now,elapsed);
     flightFrame = requestAnimationFrame(animateFlight);
   }
 
@@ -5315,6 +5375,11 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       const {tagX,tagY,laneY,...state} = saved;
       const enemy = addEnemy(saved.text,saved.x,saved.y,saved.holdZ,saved.type,saved.slot);
       Object.assign(enemy,state);
+      if (enemy.entry < 1 && enemy.entryDuration !== ENEMY_ENTRY_DURATION) {
+        enemy.entryDuration = ENEMY_ENTRY_DURATION;
+        enemy.startZ = 178;
+        enemy.z = enemy.startZ+(enemy.holdZ-enemy.startZ)*easeFlight(enemy.entry);
+      }
       enemy.arrived ??= -Infinity;
       enemy.closingSpeed ??= approachSpeed(enemy);
       if (enemy.line) updateBoss(enemy);
