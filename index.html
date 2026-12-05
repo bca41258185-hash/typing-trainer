@@ -96,7 +96,7 @@ button { cursor:pointer; }
   background:radial-gradient(ellipse at 49% 42%,#4b326d 0%,#101e41 36%,#040819 77%);
 }
 .flight-stage canvas, .flight-labels { position:absolute; inset:0; width:100%; height:100%; }
-.flight-labels { pointer-events:none; }
+.flight-labels { pointer-events:none; z-index:4; }
 .flight-tag {
   position:absolute; transform:translate(-50%,-100%); display:grid; justify-items:center;
   min-width:48px; padding:3px 8px; border:1px solid #38c8e0; border-radius:7px;
@@ -106,12 +106,20 @@ button { cursor:pointer; }
 .flight-tag small { color:#b0fcff; font-size:14px; font-weight:750; white-space:nowrap; }
 .flight-tag.locked small { font-size:14px; white-space:normal; text-align:center; }
 .flight-tag.locked { max-width:min(84vw,280px); border-color:#fff591; box-shadow:0 0 16px #ffdc68; z-index:1; }
-.flight-warning {
-  position:absolute; top:9px; inset-inline:0; padding:6px; text-align:center; font-weight:900;
-  color:#ffe0e6; background:linear-gradient(90deg,transparent,#a8133be8,transparent);
-  letter-spacing:.15em; pointer-events:none; animation:alarm .38s ease-in-out 5 alternate;
+
+.flight-warning { position:absolute; z-index:3; inset:0; pointer-events:none;
+  border-block:clamp(23px,8vh,58px) solid #02050e;
+  display:flex; align-items:flex-end; justify-content:center; gap:8px; }
+.flight-warning > div { position:absolute; bottom:8%; left:50%; transform:translateX(-50%);
+  width:min(76%,475px); padding:8px 14px; border-block:1px solid #ff8ea6; text-align:center;
+  background:linear-gradient(90deg,#301224e8,#641c30f5,#301224e8); color:#fff1f5; }
+.flight-warning strong { display:block; font-size:clamp(16px,3vw,30px); }
+.flight-warning small { color:#ffc3ce; font-weight:800; letter-spacing:.12em; }
+#view-game #flight-skip-warning { position:absolute; right:10px; bottom:0; pointer-events:auto; }
+@media (prefers-reduced-motion:no-preference) {
+  .flight-warning { animation:boss-reveal .24s ease-out both; }
 }
-@keyframes alarm { from { opacity:.55; } }
+@keyframes boss-reveal { from { opacity:0; } }
 .flight-chain {
   display:inline-block; font-weight:950;
   text-shadow:0 0 8px #3ffffb,0 0 26px #00c8ff;
@@ -119,7 +127,7 @@ button { cursor:pointer; }
 .flight-message {
   position:absolute; right:3%; bottom:6%; width:min(42%,340px); max-height:94%; overflow:auto;
   padding:12px 17px; text-align:center; border:1px solid #5be4fc88; border-radius:12px;
-  background:#05142be8; box-shadow:0 0 26px #07cbff35; z-index:2;
+  background:#05142be8; box-shadow:0 0 26px #07cbff35; z-index:5;
 }
 .flight-message strong { display:block; color:#edfeff; font-size:1.22rem; }
 .flight-message p { color:var(--muted); font-size:.88rem; margin:5px 0 9px; }
@@ -143,9 +151,6 @@ button { cursor:pointer; }
 .flight-boss p { color:#e1edfa; line-height:1.65; font-size:clamp(16px,2.2vw,21px); margin:4px 0; overflow-wrap:anywhere; }
 .flight-boss .cleared { color:#70eacc; opacity:.7; }
 .flight-boss mark { color:#101d30; background:#fff1a0; border-radius:3px; padding:0 2px; }
-.flight-pad { margin-top:7px; }
-.flight-pad button { flex:1; max-width:58px; min-width:0; font-size:16px !important; }
-.flight-pad button.space { max-width:200px; }
 #view-game [hidden] { display:none !important; }
 @media (max-width: 600px) {
   #app:has(#view-game:not(.hidden)) { padding:10px 9px 24px; }
@@ -205,7 +210,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
 }
 .flight-toast.miss { color:#ffd0d9; text-shadow:0 2px 5px #000,0 0 16px #b10033; }
 .flight-toast.impact { color:#ffdfbd; text-shadow:0 2px 5px #000,0 0 16px #a33514; }
-.flight-tag.queued { background:#071224; border-color:#57728b; color:#cfdded; box-shadow:0 2px 6px #000b; }
+.flight-tag.queued { background:transparent; border-color:transparent; color:#ecf6ff; box-shadow:none; text-shadow:0 1px 3px #000,0 0 7px #000; }
 .flight-tag.queued strong { font-size:22px; }
 .flight-tag.queued small { display:block; max-width:68px; overflow:hidden; text-overflow:ellipsis; color:#adc0d4; font-size:12px; }
 .flight-tag .hint-next { font-weight:900; }
@@ -224,13 +229,6 @@ html,body { margin:0; background:#030818; color:#edfaff; }
   background:#08172efa; border-color:#70eaff; }
 #flight-message.result strong { font-size:clamp(23px,4vw,34px); }
 .flight-message .flight-actions button { min-width:0; }
-@keyframes next-key-pulse {
-  from { box-shadow:0 0 0 1px #f8bc51; }
-  to { box-shadow:0 0 0 3px #fff4ab,0 0 12px 4px #ffbe56; }
-}
-@media (prefers-reduced-motion:no-preference) {
-  #view-game .flight-pad .key.next { position:relative; z-index:1; animation:next-key-pulse .52s ease-in-out infinite alternate; }
-}
 
 .flight-panel { position:absolute; inset:0; overflow:auto; z-index:2; padding:clamp(14px,4vw,46px); }
 .flight-panel h2 { margin:0 0 10px; font-size:clamp(23px,4vw,42px); }
@@ -246,7 +244,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
 .bridge-card span { display:block; color:#fff; margin-top:4px; }
 .flight-actions { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
 .flight-message .flight-actions {
-  position:sticky; bottom:0; justify-content:center; padding-block:4px; background:#08172e;
+  justify-content:center; padding-block:4px;
 }
 #view-game #flight-start { min-width:0; background:#b7f7ff; color:#061527; font-weight:800; }
 #view-game .bridge-card [data-mission] { background:#b7f7ff; color:#061527; font-weight:800; }
@@ -271,15 +269,35 @@ html,body { margin:0; background:#030818; color:#edfaff; }
 .records-grid section { padding:4px 14px 12px; border:1px solid var(--rim); border-radius:8px; background:#0b1b33; }
 .records-grid table { border-collapse:collapse; text-align:left; }
 .records-grid th,.records-grid td { padding:3px 14px 3px 0; }
-#history-chart { display:block; width:100%; height:120px; background:#e5edf5; border-radius:8px; max-width:760px; }
+#history-chart, .history-empty { display:block; width:100%; height:120px; background:#e5edf5; border-radius:8px; max-width:760px; }
+.flight-panel .history-empty { display:grid; place-items:center; color:#effbff; font-size:1.1rem;
+  font-weight:750; background:#0b1b33; border:1px solid var(--rim); text-align:center; }
+.flight-next-key { color:#fff591; font:700 .875rem system-ui; white-space:nowrap; }
+.lock-reading { position:absolute; bottom:calc(100% + 8px); left:50%; transform:translateX(-50%);
+  padding:2px 6px; border:1px solid #68fff494; background:#03151e; color:#ccfff8;
+  font:700 12px monospace; white-space:nowrap; }
+#view-game.in-flight .flight-header { padding-block:5px; }
+#view-game.in-flight .flight-header p { display:none; }
+#view-game.in-flight .flight-header h1 { font-size:clamp(20px,3vw,28px); }
+#view-game.in-flight .flight-nav { padding-block:3px; }
+@media (min-width:760px) {
+  #view-game.in-flight .flight-header { padding-block:3px; }
+  #view-game.in-flight :is(.flight-header,.flight-nav) :is(button,select) { min-height:34px; padding-block:3px; }
+  #view-game.in-flight .flight-hud > div { display:flex; align-items:center; gap:8px; padding-block:3px; }
+  #view-game.in-flight .flight-hud strong { font-size:18px; }
+  #view-game.in-flight .flight-hud meter { flex:1; min-width:24px; }
+  #view-game.in-flight .flight-console { padding-block:4px max(4px,env(safe-area-inset-bottom)); }
+  #view-game.in-flight .flight-boss { display:grid; grid-template-columns:7rem minmax(0,1fr);
+    align-items:center; gap:10px; padding:2px 10px; }
+  #view-game.in-flight #boss-line { margin:0; line-height:1.35; max-height:1.35em; font-size:18px; }
+}
+@media (max-width:480px) {
+  .flight-next-key { font-size:.72rem; }
+}
 .keyboard { background:#081427; border-color:var(--rim); }
 #view-game .keyboard .key { background:var(--f); color:#132036; border:1px solid #03112750; }
 #view-game .keyboard .key .sub { color:#32455e; }
 #view-game .keyboard .key.next { background:#fff7ca; outline:2px solid #f8bc51; }
-#view-game .flight-pad { display:block; max-width:700px; margin-inline:auto; padding-block:3px; }
-#view-game .flight-pad .key { min-height:33px; height:33px; padding:0; border-radius:5px; }
-.flight-pad .key.bump::after { bottom:3px; }
-.flight-pad .kb-row { display:flex; justify-content:center; }
 #endless-goal { width:5.2em; }
 #boss-line { position:relative; max-height:clamp(55px,18dvh,175px); overflow:auto; }
 @media (max-width:640px) {
@@ -299,11 +317,6 @@ html,body { margin:0; background:#030818; color:#edfaff; }
   .kb-legend { gap:3px 6px; margin-top:3px; font-size:.63rem; }
   .flight-message { width:min(90%,340px); bottom:2%; }
 }
-@media (max-height:590px) {
-  .flight-header p, .flight-pad .kb-legend { display:none; }
-  #view-game .flight-pad .key { min-height:26px; height:26px; }
-  .flight-pad .key.bump::after { bottom:1px; }
-}
 @media (max-height:500px) {
   #view-game.in-flight { overflow-y:auto; }
   #view-game.in-flight .flight-stage { min-height:100px; }
@@ -313,9 +326,6 @@ html,body { margin:0; background:#030818; color:#edfaff; }
   #view-game .flight-header button, #view-game .flight-header select,
   #view-game .flight-nav button { min-height:32px; padding-block:3px; }
   .flight-hud > div { padding-block:3px; }
-  .flight-pad { margin-top:3px; }
-  .flight-pad .kb-row { margin-block:1px; }
-  #view-game .flight-pad .key { min-height:22px; height:22px; }
 }
 
 /* Flight instrumentation and glass surfaces. */
@@ -352,10 +362,9 @@ html,body { margin:0; background:#030818; color:#edfaff; }
 #view-game .flight-panel h2 { color:#d7fffa; text-shadow:0 0 17px #30e4c97d; }
 #view-game .flight-panel[data-view="endless"] .flight-actions { padding:12px; }
 #view-game .mission-node.frontier { border-color:var(--ice); box-shadow:inset 0 0 20px #36f7e72f; }
-#view-game .flight-tag { background:#041320fa; }
+#view-game .flight-tag.locked { background:#041320fa; }
 #view-game .flight-tag.locked { border-color:#83fff0; box-shadow:0 0 12px #4dffe399; }
 #view-game .flight-tag.locked::before { display:none; }
-.flight-labels { z-index:1; }
 .flight-toast { z-index:0; }
 @keyframes holo-boot {
   from { opacity:.57; box-shadow:inset 0 2px #92fff6,0 0 28px #4cfff755; }
@@ -592,8 +601,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
   ];
 
   function $(id) { return document.getElementById(id); }
-  function todayStr() {
-    const d = new Date();
+  function todayStr(d = new Date()) {
     const y = d.getFullYear();
     const m = String(d.getMonth() + 1).padStart(2, "0");
     const day = String(d.getDate()).padStart(2, "0");
@@ -680,13 +688,37 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     }
   }
 
-  function recordDaily(speed, lang) {
-    const t = todayStr();
-    if (!store.daily[t]) store.daily[t] = { enBest: 0, zhBest: 0, zyBest: 0, count: 0 };
-    store.daily[t].count++;
-    if (lang === "en") store.daily[t].enBest = Math.max(store.daily[t].enBest || 0, speed);
-    else if (lang === "zy") store.daily[t].zyBest = Math.max(store.daily[t].zyBest || 0, speed);
-    else store.daily[t].zhBest = Math.max(store.daily[t].zhBest || 0, speed);
+  function dailyHistory() {
+    const days = new Map();
+    for (const {at,lang,unit,speed} of store.history) {
+      // Date-only legacy records already carry their local calendar date.
+      if (!at) continue;
+      const timestamp = new Date(at);
+      const speedValue = Number(speed);
+      if (!Number.isFinite(+timestamp) || speed == null || !Number.isFinite(speedValue) || speedValue < 0) continue;
+      const date = /^\d{4}-\d{2}-\d{2}$/.test(at) ? at : todayStr(timestamp);
+      const day = days.get(date) || {count:0};
+      day.count++;
+      const metric = lang === "zh" || unit?.includes("字") ? "zhBest" :
+        lang === "zy" || unit?.includes("鍵") ? "zyBest" : lang === "en" ? "enBest" : null;
+      if (metric) day[metric] = Math.max(day[metric] ?? 0,speedValue);
+      days.set(date,day);
+    }
+    return days;
+  }
+
+  function reconcileDaily(days) {
+    let changed = false;
+    for (const [date,history] of days) {
+      const cached = store.daily[date] || {};
+      const best = {...cached, ...history, count:Math.max(cached.count || 0,history.count),
+        zhBest:history.zhBest ?? 0, zyBest:history.zyBest ?? 0 };
+      if (Object.keys(best).some(key => best[key] !== cached[key])) {
+        store.daily[date] = best;
+        changed = true;
+      }
+    }
+    return changed;
   }
 
   function keyboardHTML(interactive = true) {
@@ -850,6 +882,8 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       impact: [[123,34,.38,.24,"sawtooth"],[66,26,.44,.22,"triangle"]],
       alarm: [[260,520,.22,.16,"triangle"], [250,630,.28,.16,"triangle",.29]],
       boss: [[150,28,.56,.22,"sawtooth"], [72,22,.7,.21,"triangle"]],
+      pulse: [[88,43,.13,.045,"triangle"]],
+      overdrive: [[220,440,.18,.05,"triangle"],[330,660,.25,.04,"sine",.1]],
       reward: [[392,392,.19,.12,"triangle"], [523,523,.2,.12,"triangle",.1], [659,784,.33,.14,"triangle",.2]]
     };
     for (const [from,to,duration,volume,type,delay = 0] of patterns[effect]) {
@@ -903,6 +937,29 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       [1,15,17,2],[15,16,17,4],[2,16,15,3],[10,20,18,2],[18,20,19,4],[9,18,19,3]],
     engines: [[-.62,.03,-1.67],[0,.11,-1.74],[.62,.03,-1.67]]
   };
+  // The hull profiles use the same face layout so each retains panel shading and exhaust.
+  function reshapeHull(mesh, transform) {
+    return {...mesh, points:mesh.points.map(transform), engines:mesh.engines.map(transform)};
+  }
+
+  const ENEMY_HULLS = {
+    foe:FIGHTER,
+    gunship:reshapeHull(MOTHERSHIP, ([x,y,z]) => [x*.69,y*1.2,Math.max(-1.4,Math.min(1.2,z))]),
+    drone:{
+      points:[[0,-.32,.2],[-1.06,0,0],[0,0,1.08],[1.06,0,0],[0,0,-.87],[0,.34,-.12]],
+      faces:[[0,1,2,2],[0,2,3,1],[0,3,4,2],[0,4,1,1],[5,2,1,0],[5,3,2,3],[5,4,3,0],[5,1,4,3]],
+      engines:[[-.32,0,-.58],[.32,0,-.58]]
+    },
+    stealth:reshapeHull(FIGHTER, ([x,y,z]) => [x*(Math.abs(x) > .6 ? 1.45 : 1),y*.5,z*.86]),
+    elite:reshapeHull(MOTHERSHIP, ([x,y,z]) => [x*.51,y*.78,z*.72])
+  };
+  Object.assign(FLIGHT_PALETTES,{
+    gunship:{edge:"#ffb674", panels:["#392319","#69402a","#9b5b33","#39231e","#ffe7b3"], engine:"#ffa742"},
+    drone:{edge:"#78ffe3", panels:["#112e38","#1c5360","#27867c","#153847","#b8ffec"], engine:"#4fffc5"},
+    stealth:{edge:"#9585fa", panels:["#211e43","#383269","#585092","#231d46","#ccc0ff"], engine:"#a17aff"},
+    elite:{edge:"#fff181", panels:["#373341","#6f5542","#a37743","#332837","#fff8c0"], engine:"#ffe260"}
+  });
+
   const ASTEROID = {
     points: [[.15,-1,.05],[-.79,-.38,.51],[-.86,.23,-.27],[-.2,-.27,-.93],[.68,-.37,-.49],
       [.82,.14,.35],[.19,-.08,.93],[-.29,.74,.22],[.38,.82,-.31]],
@@ -910,6 +967,9 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       [1,6,7,2],[6,5,7,1],[5,8,7,0],[4,8,5,3],[3,8,4,1],[2,8,3,0],[2,7,8,2],[1,7,2,3]],
     engines:[]
   };
+  Object.assign(ENEMY_HULLS,{boss:MOTHERSHIP,rock:ASTEROID});
+  const ENEMY_TYPES = ["foe","gunship","drone","stealth","elite"];
+  const ESCORTS = [-1,1];
   const ARCH_SECTORS = Object.keys(ARCH_CONTENT);
   const MISSIONS = [
     ...ZY_LESSONS.map(lesson => ({
@@ -994,7 +1054,10 @@ html,body { margin:0; background:#030818; color:#edfaff; }
         <canvas id="flight-canvas" aria-label="立體星空與行進中的戰艦"></canvas>
         <div class="flight-toast" id="flight-toast" aria-hidden="true"></div>
         <div class="flight-labels" id="flight-labels"></div>
-        <div class="flight-warning" id="flight-warning" role="status" hidden>警報　建築母艦進入航道</div>
+        <div class="flight-warning" id="flight-warning" hidden>
+          <div role="status"><small>警報 · 母艦進入航道</small><strong id="flight-boss-name"></strong></div>
+          <button id="flight-skip-warning">略過</button>
+        </div>
         <div id="flight-panel" class="flight-panel"></div>
         <div class="flight-message" id="flight-message" hidden>
           <strong id="flight-title"></strong><p id="flight-description"></p>
@@ -1011,12 +1074,11 @@ html,body { margin:0; background:#030818; color:#edfaff; }
         <div class="flight-input-row">
           <label for="flight-input">射擊輸入</label>
           <input id="flight-input" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
-          <button id="flight-pad-toggle" aria-expanded="false">鍵盤</button>
+          <output class="flight-next-key" id="flight-next-key" for="flight-input" hidden></output>
           <button id="flight-pause">暫停</button>
           <button id="flight-finish" hidden>結算</button>
         </div>
         <p class="flight-status" id="flight-status" role="status"></p>
-        <div id="flight-pad" class="flight-pad keyboard" hidden></div>
       </div>`;
     const canvas = $("flight-canvas");
     flight = {
@@ -1088,21 +1150,13 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       if (confirmed) finishFlight();
       else if (g.phase === "active") $("flight-input").focus({preventScroll:true});
     };
-    $("flight-pad").innerHTML = keyboardHTML();
-    $("flight-pad").onpointerdown = event => event.preventDefault();
-    $("flight-pad").onclick = event => {
-      const button = event.target.closest("button[data-code]");
-      if (button) fireRaw(button.dataset.code);
-    };
-    $("flight-pad-toggle").onclick = () => {
-      store.settings.hideKeyboard = !$("flight-pad").hidden;
-      saveStore();
-      syncPad();
-      $("flight-input").focus({preventScroll:true});
-    };
     $("view-game").querySelector(".flight-nav").onclick = event => {
       const button = event.target.closest("[data-panel]");
       if (button) navigateFlight(button.dataset.panel);
+    };
+    $("flight-skip-warning").onclick = () => {
+      dismissBossWarning();
+      if (flight.phase === "active") $("flight-input").focus({preventScroll:true});
     };
     bindFlightInput();
     if (flight.ctx) flightFrame = requestAnimationFrame(animateFlight);
@@ -1209,11 +1263,18 @@ html,body { margin:0; background:#030818; color:#edfaff; }
 
   function renderRecords(pane) {
     const today = todayStr();
+    const history = dailyHistory();
+    if (reconcileDaily(history)) saveStore();
+    const dailyStat = (date,best,metric) => {
+      const day = history.get(date);
+      if (day) return day[metric] === undefined ? "—" : Math.round(day[metric]);
+      return date === today && metric === "zyBest" && !best.zhBest ? "—" : stat(best[metric]);
+    };
     const daily = Object.entries(store.daily).sort(([a],[b]) => b.localeCompare(a)).slice(0,7);
     const stat = value => value > 0 ? Math.round(value) : "—";
     const streak = store.streak.last && Date.parse(today) - Date.parse(store.streak.last) <= 86400000 ?
       store.streak.count : 0;
-    const speeds = store.history.filter(r => r.lang === "zh").slice(-20);
+    const speeds = store.history.filter(r => r.lang === "zh" || r.unit?.includes("字")).slice(-20);
     pane.innerHTML = `<h2>飛行員紀錄</h2>
       <p>等級 ${level()}　·　${stat(store.xp)} XP　·　連續出擊 ${stat(streak)} 天</p>
       ${store.games.length ? "" : "<p>先去打一場戰役或無盡模式，出擊後即可查看紀錄。</p>"}
@@ -1224,9 +1285,9 @@ html,body { margin:0; background:#030818; color:#edfaff; }
           `<li>${store.badges[id] ? "✓" : "○"} ${title}</li>`).join("")}</ul>
           <p>營建法規全對 ${stat(LAW_SENTENCES.filter(line => store.lawClears[line]).length)}／${LAW_SENTENCES.length}</p></section>
         <section><h3>每日最佳</h3>${daily.length ? `<table><thead><tr><th>日期</th><th>字／分</th><th>鍵／分</th></tr></thead><tbody>${daily.map(([date,best]) =>
-          `<tr><td>${esc(date)}</td><td>${stat(best.zhBest)}</td><td>${stat(best.zyBest)}</td></tr>`).join("")}</tbody></table>` : "<p>還沒有足夠資料</p>"}</section>
+          `<tr><td>${esc(date)}</td><td>${dailyStat(date,best,"zhBest")}</td><td>${dailyStat(date,best,"zyBest")}</td></tr>`).join("")}</tbody></table>` : "<p>還沒有足夠資料</p>"}</section>
       </div>
-      <h3>速度曲線</h3>${speeds.length < 3 ? "<p>再出擊幾次就能看到趨勢</p>" :
+      <h3>速度曲線</h3>${speeds.length < 3 ? '<p class="history-empty">再出擊幾次就能看到趨勢</p>' :
         '<svg id="history-chart" viewBox="0 0 640 180" role="img" aria-label="最近二十筆中文速度"></svg>'}`;
     drawChart($("history-chart"), speeds);
     const paintHeat = () => applyHeatmap($("heat-kb"), store.zyKeyStats, $("heat-metric").value);
@@ -1241,7 +1302,8 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     for (const key of ["missAnimation","comboAnimation","toastAnimation","lossAnimation"]) g[key]?.cancel();
     for (const id of ["flight-toast","flight-loss"]) $(id).textContent = "";
     $("flight-message").hidden = true;
-    g.hitStop = g.impactUntil = g.pulseUntil = g.shake = 0;
+    g.hitStop = g.impactUntil = g.pulseUntil = g.shake = g.bank = 0;
+    g.combo = g.frenzyUntil = 0;
     flightStatus("");
     paintLock(null);
     paintNextKey();
@@ -1283,10 +1345,10 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       hp:100, score:0, combo:0, bestCombo:0, kills:0, errors:0, consecutiveErrors:0,
       correct:0, scoredUnits:0, completed:0, playedTime:0, wave:1,
       maxWave:mission.endless || ["passage","boss"].includes(mission.kind) ? 1 : 2,
-      bursts:[], lasers:[], damage:[], shake:0, composing:false, lastRawAt:0
+      bursts:[], lasers:[], damage:[], shake:0, shotSide:1, spawned:0, composing:false, lastRawAt:0
     });
     const index = mission.endless ? 12 : lessonIndex;
-    g.capacity = index < 3 ? 1 : index < 7 ? 2 : Math.min(g.difficulty.capacity, 3 + Math.floor((index-7)/2));
+    g.capacity = index < 3 ? 1 : index < 7 ? 2 : Math.min(4,g.difficulty.capacity, 3 + Math.floor((index-7)/2));
     g.approach = index === 0 ? 10 + (g.difficulty.approach-3.8)*1.4 :
       g.difficulty.approach + Math.max(0,10-index)*.55;
     g.pool = missionPool(mission);
@@ -1311,6 +1373,11 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     }
   }
 
+  function dismissBossWarning() {
+    $("flight-warning").hidden = true;
+    flight.warningUntil = 0;
+  }
+
   function launchWave() {
     clearFlightTargets();
     const g = flight;
@@ -1327,8 +1394,9 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       enemy.line = Array.from(lines[cursor % lines.length]);
       g.required = enemy.line.length;
       if (g.boss) {
+        $("flight-boss-name").textContent = g.mission.title;
         $("flight-warning").hidden = false;
-        g.warningUntil = g.time + 1.3;
+        g.warningUntil = g.time + 1.65;
         sound("alarm");
       }
       g.lock = enemy;
@@ -1346,26 +1414,17 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     paintFlightHud();
   }
 
-  function syncPad() {
-    const show = flight.raw && flight.phase === "active" && !store.settings.hideKeyboard;
-    $("flight-pad").hidden = !show;
-    $("flight-pad-toggle").setAttribute("aria-expanded", String(show));
-    $("flight-pad-toggle").disabled = flight.phase !== "active";
-    paintNextKey();
-  }
-
   function enableFlightInput() {
     const g = flight;
     const input = $("flight-input");
     g.composing = false;
     input.disabled = false;
     input.value = "";
-    input.inputMode = g.raw ? "none" : "text";
+    input.inputMode = g.raw && !matchMedia("(pointer: coarse)").matches ? "none" : "text";
     input.lang = g.raw ? "en" : "zh-Hant";
-    input.placeholder = g.raw ? "大千實體鍵盤或下方提示板" : "在這裡輸入中文";
-    $("flight-pad-toggle").hidden = !g.raw;
+    input.placeholder = g.raw ? "大千實體鍵盤" : "在這裡輸入中文";
     $("flight-pause").disabled = false;
-    syncPad();
+    paintNextKey();
     input.focus({preventScroll:true});
     flightStatus(g.mission.title + " · " + (g.raw ? "依鍵位出擊，請切到英文鍵盤。" :
       g.passage ? "依序輸入反白的文字及標點。" : "送出敵艦上的中文字即可射擊。"));
@@ -1376,8 +1435,10 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     const next = g.phase === "active" && g.raw ? g.lock?.codes[g.rawOffset] : undefined;
     if (g.nextKey === next) return;
     g.nextKey = next;
-    $("flight-pad").querySelector(".next")?.classList.remove("next");
-    if (next) $("flight-pad").querySelector(`[data-code="${next}"]`)?.classList.add("next");
+    const hint = $("flight-next-key");
+    hint.hidden = !next;
+    hint.textContent = next ? next === "Space" ? "下一鍵 空白鍵 · 一聲" :
+      `下一鍵 ${KEY_LABELS[next]} · ${CODE_TO_ZHUYIN[next]}` : "";
   }
 
   function paintLock(enemy, composing = false) {
@@ -1389,6 +1450,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     }
     for (const target of flight.enemies) {
       target.tag.classList.toggle("locked", target === enemy);
+      target.tag.firstChild.hidden = target !== enemy;
       target.tag.classList.toggle("partial", composing && target === enemy);
       target.tag.classList.toggle("queued", target.slot !== null && target !== enemy);
     }
@@ -1454,7 +1516,10 @@ html,body { margin:0; background:#030818; color:#edfaff; }
         (event.inputType === "insertCompositionText" || event.inputType === "insertFromComposition" ||
         (event.data === committed.value && value === committed.value));
       committed = null;
-      if (g.phase === "active" && !g.raw && !duplicate && value) fireIME(value);
+      if (g.phase !== "active" || duplicate || !value) return;
+      if (g.raw) {
+        for (const key of value) fireRaw(RAW_INPUT_CODES[key.toUpperCase()] || ZHUYIN_TO_CODE[key]);
+      } else fireIME(value);
     };
     input.onpaste = input.ondrop = event => event.preventDefault();
   }
@@ -1478,13 +1543,21 @@ html,body { margin:0; background:#030818; color:#edfaff; }
   }
 
   const KEY_LABELS = Object.fromEntries(KEY_LAYOUT.flat().map(([code,label]) => [code,label]));
+  const RAW_INPUT_CODES = Object.fromEntries(Object.keys(CODE_TO_ZHUYIN).map(code =>
+    [code === "Space" ? " " : KEY_LABELS[code],code]));
 
   function addEnemy(text, x, y, z, type = "foe", slot = null) {
     const tag = document.createElement("div");
     tag.className = "flight-tag";
-    tag.append(document.createElement("strong"),document.createElement("small"));
+    const reading = document.createElement("span");
+    reading.className = "lock-reading";
+    reading.hidden = true;
+    tag.append(reading,document.createElement("strong"),document.createElement("small"));
     const enemy = { text, x, y, z, type, tag, slot, seed:Math.random()*6.28,
-      scale:type === "boss" ? 2.4 : .91, progress:0, clean:true, flashUntil:0 };
+      scale:type === "boss" ? 2.4 : .91, progress:0, clean:true, flashUntil:0,
+      arrived:flight.time, escorts:slot !== null && type !== "rock" ? ESCORTS.map((side,i) => ({
+        side, type:i ? "drone" : "stealth", delay:.07 + i*.09
+      })) : [] };
     updateFlightTag(enemy);
     $("flight-labels").append(tag);
     flight.enemies.push(enemy);
@@ -1495,7 +1568,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     const g = flight;
     const hint = enemy.tag.lastChild;
     const left = enemy.line ? enemy.line[enemy.progress] || "" : enemy.text.slice(enemy.progress);
-    enemy.tag.firstChild.textContent = enemy.line ? enemy.text : left;
+    enemy.tag.children[1].textContent = enemy.line ? enemy.text : left;
     const reading = Array.from(left,ch => ZHUYIN_DICT[ch]).filter(Boolean).map(syllable => {
       const symbols = Array.from(syllable);
       if (!/[ˊˇˋ˙]/.test(syllable)) symbols.push("␣");
@@ -1504,23 +1577,20 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     if (g.raw && enemy.codes) {
       const remaining = enemy.codes.slice(enemy === g.lock ? g.rawOffset : 0);
       const keys = remaining.map(code => code === "Space" ? "␣" : KEY_LABELS[code]);
-      if (g.hanKeys) {
-        const steps = remaining.map((code,i) => code === "Space" ? "␣" : CODE_TO_ZHUYIN[code] + " / " + keys[i]);
-        const next = document.createElement("span");
-        next.className = "hint-next";
-        next.textContent = steps[0] || "";
-        hint.replaceChildren(next);
-        if (enemy === g.lock && steps.length > 1) {
-          const rest = document.createElement("span");
-          rest.className = "hint-rest";
-          rest.textContent = " · " + steps.slice(1).join(" · ");
-          hint.append(rest);
-        }
-      } else {
-        if (remaining.length < enemy.codes.length) {
-          enemy.tag.firstChild.textContent = remaining.map(code => code === "Space" ? "一聲" : CODE_TO_ZHUYIN[code]).join("");
-        }
-        hint.textContent = keys.join(" · ");
+      const steps = g.hanKeys ? remaining.map((code,i) =>
+        code === "Space" ? "␣" : CODE_TO_ZHUYIN[code] + " / " + keys[i]) : keys;
+      if (!g.hanKeys && remaining.length < enemy.codes.length) {
+        enemy.tag.children[1].textContent = remaining.map(code => code === "Space" ? "一聲" : CODE_TO_ZHUYIN[code]).join("");
+      }
+      const next = document.createElement("span");
+      next.className = "hint-next";
+      next.textContent = steps[0] || "";
+      hint.replaceChildren(next);
+      if (enemy === g.lock && steps.length > 1) {
+        const rest = document.createElement("span");
+        rest.className = "hint-rest";
+        rest.textContent = " · " + steps.slice(1).join(" · ");
+        hint.append(rest);
       }
     } else hint.textContent = reading;
     hint.hidden = !(g.raw || g.hints) || !hint.textContent;
@@ -1634,6 +1704,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
 
   function hitFlight(enemy, destroy) {
     const g = flight;
+    if (g.warningUntil) dismissBossWarning();
     g.combo++;
     g.consecutiveErrors = 0;
     g.bestCombo = Math.max(g.bestCombo,g.combo);
@@ -1650,10 +1721,17 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     enemy.z += g.passage ? .18 : .55;
     showToast("命中！");
     if (destroy && !motionReduced.matches) {
-      g.hitStop = .065;
+      g.hitStop = g.boss ? .080 : .044;
       g.pulseUntil = g.time + .18;
     }
-    const hit = {x:enemy.drawX ?? enemy.x, y:enemy.drawY ?? enemy.y, z:enemy.z, age:0, power};
+    if (g.combo === 10 || g.combo === 20 || g.combo === 30) {
+      g.frenzyUntil = g.time + 1.35;
+      g.pulseAt = g.time;
+      sound("overdrive");
+    }
+    g.shotSide *= -1;
+    const hit = {x:enemy.drawX ?? enemy.x, y:enemy.drawY ?? enemy.y, z:enemy.z, age:0, power,
+      side:g.shotSide, tier:comboTier(g.combo)};
     g.lasers.push(hit);
     g.damage.push({...hit, amount:g.passage ? Math.round(1000/g.required)/10 : 1});
     if (g.lasers.length > 10) g.lasers.shift();
@@ -1669,12 +1747,21 @@ html,body { margin:0; background:#030818; color:#edfaff; }
         [{color:"#fff591",transform:"scale(1.12)"},{color:"",transform:"none"}],{duration:470});
     }
     if (destroy) {
+      for (const escort of enemy.escorts) {
+        if (escort.x === undefined) continue;
+        createBurst({ ...escort, scale:.43 },true,1,escort.delay);
+      }
       removeEnemy(enemy);
       if (g.passage) {
         store.campaign.lines[g.mission.id] = (store.campaign.lines[g.mission.id] || 0) + 1;
         if (g.mission.subject === LAW_SUBJECT && enemy.clean) store.lawClears[enemy.line.join("")] = true;
         g.bossKills = Number(g.boss);
         finishFlight();
+        if (g.boss && !motionReduced.matches) {
+          g.hitStop = .080;
+          g.pulseUntil = g.time + .18;
+          g.shake = 10;
+        }
         return;
       }
       queueReplacement();
@@ -1692,7 +1779,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     paintLock(g.lock);
     $("flight-input").value = "";
     $("flight-input").disabled = $("flight-pause").disabled = true;
-    syncPad();
+    paintNextKey();
     flightMessage("出擊暫停",message,"繼續出擊");
   }
 
@@ -1726,7 +1813,8 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     clearFlightFeedback();
     clearFlightTargets();
     $("flight-input").disabled = $("flight-pause").disabled = true;
-    $("flight-pad").hidden = $("flight-pad-toggle").hidden = $("flight-finish").hidden = $("flight-warning").hidden = true;
+    $("flight-finish").hidden = true;
+    dismissBossWarning();
     const {mission} = g;
     const unit = g.raw ? "鍵／分" : "字／分";
     const acc = g.correct + g.errors ? 100*g.correct/(g.correct+g.errors) : 0;
@@ -1745,7 +1833,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       store.games.push({at, mode:mission.title, won, wave:g.wave, score:g.score, combo:g.bestCombo,
         kills:g.kills, errors:g.errors, bossKills:g.bossKills || 0});
       store.history.push({at, lang, label:mission.title, speed, unit, acc, errors:g.errors, trackedHan:true});
-      recordDaily(speed,lang);
+      reconcileDaily(dailyHistory());
       updateStreakOnFinish();
       awardProgress(Math.min(140, 3*g.kills+Math.floor(g.score/30)) + (won ? 45 : 0),
         {win:won, boss:!!g.bossKills, fast:!g.raw && speed >= 30,
@@ -1790,7 +1878,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     const g = flight;
     g.lock = g.enemies[0];
     g.lock.z = g.lessonIndex >= 0 && g.lessonIndex < 3 ? 8 : 11;
-    if (g.hanKeys) updateFlightTag(g.lock);
+    if (g.raw) updateFlightTag(g.lock);
     paintLock(g.lock);
     paintNextKey();
   }
@@ -1801,7 +1889,9 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     if (!g.queue.length) g.queue = shuffle(g.pool);
     const distinct = g.queue.findIndex(text => !g.enemies.some(enemy => enemy.text === text));
     const text = g.queue.splice(Math.max(0,distinct),1)[0];
-    const enemy = addEnemy(text,0,0,25,slot === 4 ? "rock" : "foe",slot);
+    const type = g.lessonIndex === 0 && !g.spawned ? "foe" : ENEMY_TYPES[g.spawned % ENEMY_TYPES.length];
+    g.spawned++;
+    const enemy = addEnemy(text,0,0,25,type,slot);
     if (g.raw) {
       const reading = g.hanKeys ? ZHUYIN_DICT[text] : text;
       const fullSyllable = g.hanKeys || g.mission.type === "syllable";
@@ -1831,10 +1921,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
           damageShield(9);
         }
       }
-      if (g.warningUntil && g.time >= g.warningUntil) {
-        $("flight-warning").hidden = true;
-        g.warningUntil = 0;
-      }
+      if (g.warningUntil && g.time >= g.warningUntil) dismissBossWarning();
     } else {
       const approaching = g.lock;
       if (g.unspawned && g.time >= g.spawnAt && g.enemies.length < g.capacity &&
@@ -1860,6 +1947,10 @@ html,body { margin:0; background:#030818; color:#edfaff; }
           else { g.wave++; launchWave(); }
         }
       }
+    }
+    if (g.combo >= 10 && g.time >= g.pulseAt) {
+      sound("pulse");
+      g.pulseAt = g.time + [.48,.32,.22][comboTier(g.combo)-1];
     }
     if (g.time >= (g.hudAt || 0)) {
       g.hudAt = g.time + .25;
@@ -1889,11 +1980,11 @@ html,body { margin:0; background:#030818; color:#edfaff; }
   function playerOrigin() {
     const z = 5.4;
     const preview = flight.width < 600 && flight.phase === "ready";
-    return [Math.sin(flight.motionTime * .73) * .17, flight.height * (preview ? .19 : .26) * z / flight.focal, z];
+    return [motionReduced.matches ? 0 : Math.sin(flight.motionTime * .73) * .17, flight.height * (preview ? .19 : .26) * z / flight.focal, z];
   }
 
   function playerSize() {
-    if (flight.width >= 540) return 1.33;
+    if (flight.width >= 540) return 1.23;
     return flight.phase === "ready" ? .93 : 1.13;
   }
 
@@ -2084,7 +2175,61 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     }
   }
 
-  const BEAM_GLOW_WIDTHS = [4.8,2.7,1.55];
+  const COMBO_COLORS = ["#37f6ff","#76aaff","#f788ff","#fff196"];
+  function comboTier(combo) { return Math.min(3,Math.floor(combo/10)); }
+
+  function emitGlow(x,y,r,strength = 1) {
+    const g = flight;
+    if (!g.emission) return;
+    g.emission.globalAlpha = strength;
+    g.emission.drawImage(g.hitGlow,x-r,y-r,r*2,r*2);
+  }
+
+  function beginBloom(w,h) {
+    const g = flight;
+    g.emission = null;
+    if (g.low) return;
+    g.bloom ||= document.createElement("canvas");
+    const width = Math.max(1,Math.round(w*.25)), height = Math.max(1,Math.round(h*.25));
+    if (g.bloom.width !== width || g.bloom.height !== height) {
+      g.bloom.width = width;
+      g.bloom.height = height;
+    }
+    const ctx = g.bloom.getContext("2d");
+    ctx.setTransform(1,0,0,1,0,0);
+    ctx.clearRect(0,0,width,height);
+    ctx.scale(width/w,height/h);
+    ctx.globalCompositeOperation = "lighter";
+    g.emission = ctx;
+  }
+
+  function compositeBloom(c,w,h) {
+    const g = flight;
+    if (!g.emission) return;
+    c.save();
+    c.globalCompositeOperation = "lighter";
+    // Blur the quarter-resolution buffer before upsampling to the viewport.
+    if ("filter" in g.emission) {
+      g.blurredBloom ||= document.createElement("canvas");
+      const {width,height} = g.bloom;
+      if (g.blurredBloom.width !== width || g.blurredBloom.height !== height) {
+        g.blurredBloom.width = width;
+        g.blurredBloom.height = height;
+      }
+      const blur = g.blurredBloom.getContext("2d");
+      blur.clearRect(0,0,width,height);
+      blur.filter = "blur(2px)";
+      blur.drawImage(g.bloom,0,0);
+      c.globalAlpha = .57;
+      c.drawImage(g.blurredBloom,0,0,w,h);
+    } else {
+      c.globalAlpha = .12;
+      for (const [x,y] of BLOOM_OFFSETS) c.drawImage(g.bloom,x,y,w,h);
+    }
+    c.restore();
+  }
+
+  const BLOOM_OFFSETS = [[-4,0],[4,0],[0,-4],[0,4],[0,0]];
 
   function drawMesh(c, mesh, palette, x, y, z, size, yaw, pitch, roll) {
     const cy = Math.cos(yaw), sy = Math.sin(yaw);
@@ -2143,8 +2288,20 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     for (const engine of mesh.engines) {
       const at = project(...transform(engine));
       const tail = project(...transform([engine[0]*1.11,engine[1]+.18,engine[2] -
-        (flight.low || motionReduced.matches ? .43 : .92 + Math.sin(flight.time*31+engine[0]*10)*.28)]));
-      drawBeam(c, at, tail, palette.engine, Math.max(1.5, projectedSize*.095), .68);
+        (flight.low || motionReduced.matches ? .43 : .92 + Math.sin(flight.motionTime*31+engine[0]*10)*.28)]));
+      const tier = palette === FLIGHT_PALETTES.ally && flight.phase === "active" ? comboTier(flight.combo) : 0;
+      const color = tier ? `hsl(${(flight.motionTime*280 + engine[0]*170)%360} 100% 69%)` : palette.engine;
+      const width = Math.max(1.5,projectedSize*.095);
+      drawBeam(c,at,tail,color,width,.68*c.globalAlpha);
+      if (tier && !flight.low) {
+        for (let i = 1; i <= 4; i++) {
+          const factor = i*.29;
+          const from = [at[0]+(tail[0]-at[0])*factor,at[1]+(tail[1]-at[1])*factor];
+          const to = [from[0]+(tail[0]-at[0])*.33,from[1]+(tail[1]-at[1])*.33];
+          drawBeam(c,from,to,`hsl(${(flight.motionTime*280+i*72)%360} 100% 68%)`,
+            width*(1-factor*.55),.46-i*.07);
+        }
+      }
     }
   }
 
@@ -2152,21 +2309,10 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     c.save();
     c.lineCap = "round";
     pathLine(c,a,b);
-    if (flight.low) {
-      c.strokeStyle = color;
-      c.globalAlpha = alpha*.28;
-      c.lineWidth = width*2.2;
-      c.stroke();
-    } else {
-      c.globalCompositeOperation = "lighter";
-      c.strokeStyle = color;
-      for (const glow of BEAM_GLOW_WIDTHS) {
-        c.lineWidth = width*glow;
-        c.globalAlpha = alpha*.14;
-        c.stroke();
-      }
-    }
     c.strokeStyle = color;
+    c.lineWidth = width*2.2;
+    c.globalAlpha = alpha*.23;
+    c.stroke();
     c.lineWidth = width;
     c.globalAlpha = alpha;
     c.stroke();
@@ -2174,45 +2320,97 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     c.lineWidth = Math.max(.7,width*.27);
     c.stroke();
     c.restore();
+    const glow = flight.emission;
+    if (glow && alpha > .08) {
+      pathLine(glow,a,b);
+      glow.lineCap = "round";
+      glow.lineWidth = Math.max(3,width*2.5);
+      glow.strokeStyle = color;
+      glow.globalAlpha = alpha*.72;
+      glow.stroke();
+    }
   }
 
-  function createBurst(enemy, large, power = 1) {
+  function createBurst(enemy, large, power = 1, delay = 0) {
     const g = flight;
-    const count = large ? Math.round((g.low ? 12 : enemy.type === "boss" ? 72 : 44) * Math.sqrt(power)) : g.low ? 5 : 8;
+    const count = delay ? (g.low ? 6 : 12) : large ?
+      Math.min(58,Math.round((g.low ? 12 : enemy.type === "boss" ? 52 : 30)*Math.sqrt(power))) : g.low ? 4 : 7;
     const color = enemy.type === "boss" ? "#ff9872" : enemy.type === "rock" ? "#ca91ff" : "#63f7ff";
-    const span = large ? (enemy.type === "boss" ? 1.3 : .95)*Math.sqrt(power) : .26;
+    const span = delay ? .51 : large ? (enemy.type === "boss" ? 1.3 : .95)*Math.sqrt(power) : .26;
     const particles = Array.from({length:count}, (_,i) => {
       const angle = Math.random() * Math.PI * 2;
       const speed = (.45 + Math.random()*2.6) * span;
       return { vx:Math.cos(angle)*speed, vy:Math.sin(angle)*speed, vz:(Math.random()-.5)*3.3,
-        size:.017 + Math.random()*.047, shard:large && i%4 === 0, color:i%5 ? color : "#fff2ac" };
+        spin:(Math.random()-.5)*16, size:.017 + Math.random()*.047,
+        shard:large && i%4 === 0, color:large ? i%5 ? "#ff9b58" : "#fff2ac" : color };
     });
-    g.bursts.push({ x:enemy.drawX ?? enemy.x, y:enemy.drawY ?? enemy.y, z:enemy.z, particles, age:0, span, color, wreck:large ? enemy : null });
-    if (g.bursts.length > 9) g.bursts.shift();
+    g.bursts.push({ x:enemy.drawX ?? enemy.x, y:enemy.drawY ?? enemy.y, z:enemy.z, particles, age:-delay, span, color, wreck:large ? enemy : null });
+    let total = g.bursts.reduce((sum,burst) => sum+burst.particles.length,0);
+    while (g.bursts.length > 9 || total > (g.low ? 84 : 205)) total -= g.bursts.shift().particles.length;
   }
 
   function drawEffects(c) {
     const g = flight;
+    const player = playerOrigin();
+    const size = playerSize();
     for (const laser of g.lasers) {
-      const from = playerOrigin();
-      const size = playerSize();
-      drawBeam(c, project(from[0],from[1]-.83*size,from[2]+1.55*size), project(laser.x,laser.y,laser.z),
-        "#37f6ff", 2.5 + laser.power*1.8, Math.max(0,1-laser.age/.23));
+      const from = project(player[0]+laser.side*.91*size,player[1]-.43*size,player[2]+.6*size);
+      const to = project(laser.x,laser.y,laser.z);
+      const charge = Math.min(1,laser.age/.033);
+      const alpha = Math.max(0,1-laser.age/.23);
+      const color = COMBO_COLORS[laser.tier];
+      const reach = motionReduced.matches ? 1 : charge;
+      const tip = [from[0]+(to[0]-from[0])*reach,from[1]+(to[1]-from[1])*reach];
+      drawBeam(c,from,tip,color,(2.5+laser.power*1.8)*(.45+charge*.55),alpha);
+      const radius = (10+charge*22)*alpha;
+      if (radius > 1) {
+        c.drawImage(g.hitGlow,from[0]-radius,from[1]-radius,radius*2,radius*2);
+        emitGlow(from[0],from[1],radius*1.3,alpha);
+      }
+      if (!g.low && !motionReduced.matches && laser.age < .095) {
+        c.save();
+        c.globalAlpha = alpha*.10;
+        c.strokeStyle = "#ff577e";
+        c.lineWidth = 2;
+        pathLine(c,[from[0]-3,from[1]],[tip[0]-3,tip[1]]);
+        c.stroke();
+        c.strokeStyle = "#52e9ff";
+        pathLine(c,[from[0]+3,from[1]],[tip[0]+3,tip[1]]);
+        c.stroke();
+        c.restore();
+      }
     }
     c.save();
     if (!g.low) c.globalCompositeOperation = "lighter";
     for (const burst of g.bursts) {
       const {x,y,z,age,span,color,particles} = burst;
+      if (age < 0) continue;
       const center = project(x,y,z);
       const alpha = Math.max(0,1-age/(.42+span*.65));
       if (burst.wreck && age < .42) {
-        const {type,scale,seed} = burst.wreck;
+        const {type,scale,seed = 0} = burst.wreck;
         c.globalAlpha = Math.max(0,1-age/.42)*.78;
-        drawMesh(c,type === "boss" ? MOTHERSHIP : type === "rock" ? ASTEROID : FIGHTER,
+        drawMesh(c,ENEMY_HULLS[type],
           FLIGHT_PALETTES[type],x+age*.35,y+age*.55,z+age,scale,Math.PI+age*2,-.24,seed*.1+age*2);
       }
       if (burst.wreck && age < .37) {
         drawShield(c,center[0],center[1],Math.max(13,center[2]*burst.wreck.scale*1.52),age);
+      }
+      if (burst.wreck && age < .72) {
+        const fire = Math.max(6,center[2]*span*(.31+age*1.65));
+        c.globalAlpha = alpha*Math.max(0,1-age/.55);
+        c.drawImage(g.fireGlow,center[0]-fire,center[1]-fire,fire*2,fire*2);
+        emitGlow(center[0],center[1],fire*1.8,c.globalAlpha);
+        if (!g.low && !motionReduced.matches) {
+          c.drawImage(g.hitGlow,center[0]-fire*2.4,center[1]-fire*.12,fire*4.8,fire*.24);
+          c.globalCompositeOperation = "source-over";
+          c.globalAlpha = alpha*Math.min(.55,age*2);
+          for (let i = -1; i <= 1; i++) {
+            const r = fire*(.68 + i*.12);
+            c.drawImage(g.smoke,center[0]-r+i*age*fire,center[1]-r-age*fire,r*2,r*2);
+          }
+          c.globalCompositeOperation = "lighter";
+        }
       }
       c.globalAlpha = alpha;
       const radius = center[2]*(.25+age*3)*span;
@@ -2238,7 +2436,9 @@ html,body { margin:0; background:#030818; color:#edfaff; }
         const after = project(x+p.vx*(age+.06),y+p.vy*(age+.06),z+p.vz*(age+.06));
         pathLine(c,at,after);
         if (p.shard) {
-          c.lineTo(at[0]-(after[1]-at[1])*.34,at[1]+(after[0]-at[0])*.34);
+          const angle = age*p.spin;
+          const length = Math.max(2,p.size*at[2]*2);
+          c.lineTo(at[0]+Math.cos(angle)*length,at[1]+Math.sin(angle)*length);
           c.closePath();
           c.fillStyle = p.color;
           c.fill();
@@ -2271,21 +2471,37 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     if (!w || !h) return;
     const ratio = Math.min(devicePixelRatio || 1,g.low ? 1 : 1.55);
     if (g.width !== w || g.height !== h || g.ratio !== ratio) {
-      Object.assign(g,{width:w,height:h,ratio,focal:Math.min(w*.54,h*1.18),backdrop:null,cockpit:null});
+      Object.assign(g,{width:w,height:h,ratio,focal:Math.min(w*.54,h*1.18),backdrop:null,cockpit:null,vignette:null});
       canvas.width = Math.round(w*ratio);
       canvas.height = Math.round(h*ratio);
     }
     g.backdrop ||= buildBackdrop();
     g.hitGlow ||= radialSprite("#fff","#79caffb0");
     g.playerGlow ||= radialSprite("#306dda78","#234aa046");
+    g.fireGlow ||= radialSprite("#fff2ad","#ff7135d4");
+    g.smoke ||= radialSprite("#201c31df","#42354978");
+    g.nebula ||= radialSprite("#7e4eaf24","#465bad16");
     const c = g.ctx;
     const shake = motionReduced.matches ? 0 : g.shake;
     const jx = Math.sin(g.time*137)*shake, jy = Math.cos(g.time*113)*shake*.58;
     c.setTransform(ratio,0,0,ratio,0,0);
+    const reduced = motionReduced.matches;
+    const time = reduced ? 0 : g.motionTime;
+    const bank = reduced ? 0 : (g.bank || 0);
+    const zoom = reduced ? 1 : 1 + Math.max(0,g.pulseUntil-g.time)*.25;
     drawStarfield(c);
     drawDistantStation(c,w,h);
+    drawAmbientSpace(c,w,h,time);
+    beginBloom(w,h);
     c.save();
-    c.translate(jx,jy);
+    for (const ctx of g.emission ? [c,g.emission] : [c]) {
+      ctx.translate(w*.5+jx,h*.49+jy);
+      ctx.rotate(bank);
+      ctx.scale(zoom,zoom);
+      ctx.translate(-w*.5,-h*.49);
+    }
+    const camera = c.getTransform();
+    const cos = Math.cos(bank), sin = Math.sin(bank);
     // Render far-to-near without allocating a sorted copy on every frame.
     const ordered = g.drawOrder ||= [];
     ordered.length = 0;
@@ -2293,26 +2509,56 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     ordered.sort((a,b) => b.z-a.z);
     for (const enemy of ordered) {
       const lane = enemy.slot === null ? null : LANES[enemy.slot];
-      const bob = Math.sin(g.time*1.4+enemy.seed)*.13;
+      const bob = Math.sin(time*1.4+enemy.seed)*.13;
       const spread = lane ? Math.min(w*.29,300) : 0;
       const compactOffset = lane && h < 230 && lane[0] === 0 ? w*.16 : 0;
       // Anchor ships to lanes while retaining perspective scale as they approach.
-      enemy.drawX = lane ? ((lane[0]*spread+compactOffset)*enemy.z/g.focal) + Math.cos(g.time+enemy.seed)*.13 : enemy.x;
+      enemy.drawX = lane ? ((lane[0]*spread+compactOffset)*enemy.z/g.focal) + Math.cos(time+enemy.seed)*.13 : enemy.x;
       const laneY = lane ? Math.max(lane[1] ? 116 : 96, h*(lane[1] ? .52 : .31)) : 0;
       enemy.drawY = lane ? ((laneY-h*.43)*enemy.z/g.focal) + bob : enemy.y+bob;
-      const mesh = enemy.type === "rock" ? ASTEROID : enemy.type === "boss" ? MOTHERSHIP : FIGHTER;
-      const yaw = enemy.type === "rock" ? g.time*.9+enemy.seed : Math.PI+Math.sin(g.time*.9+enemy.seed)*.31;
-      drawMesh(c,mesh,FLIGHT_PALETTES[enemy.type],enemy.drawX,enemy.drawY,enemy.z,
-        enemy.scale,yaw,-.18,Math.sin(g.time+enemy.seed)*.2);
+      const locked = enemy === g.lock;
+      const yaw = Math.PI+Math.sin(time*.9+enemy.seed)*.28;
       const [px,py,scale] = project(enemy.drawX,enemy.drawY,enemy.z);
+      c.save();
+      for (const escort of enemy.escorts) {
+        escort.z = enemy.z+3.2;
+        const depthScale = g.focal/escort.z;
+        const wing = Math.min(w*.16,scale*1.85+10);
+        escort.x = (px-w*.5+escort.side*wing)/depthScale;
+        escort.y = (py-h*.43+wing*.44)/depthScale;
+        c.globalAlpha = locked ? .55 : .32;
+        drawMesh(c,ENEMY_HULLS[escort.type],FLIGHT_PALETTES[escort.type],
+          escort.x,escort.y,escort.z,.43,yaw,-.18,escort.side*.22);
+      }
+      c.globalAlpha = locked ? 1 : .62;
+      const hullSize = enemy.scale*(locked ? 1 : .82);
+      drawMesh(c,ENEMY_HULLS[enemy.type],FLIGHT_PALETTES[enemy.type],enemy.drawX,enemy.drawY,enemy.z,
+        hullSize,yaw,-.18,Math.sin(time+enemy.seed)*.2);
+      drawShipLights(c,enemy,px,py,scale*hullSize,time);
+      const warpAge = g.time-enemy.arrived;
+      if (!reduced && warpAge < .24) {
+        const radius = Math.max(12,scale*hullSize*(.6+warpAge*4));
+        const strength = (1-warpAge/.24)*(locked ? .54 : .22);
+        c.globalAlpha = strength;
+        c.drawImage(g.hitGlow,px-radius*1.9,py-radius*.33,radius*3.8,radius*.66);
+        emitGlow(px,py,radius,strength);
+      }
+      c.restore();
       if (enemy.shieldAt != null) drawShield(c,px,py,Math.max(13,scale*enemy.scale*1.52),g.time-enemy.shieldAt);
       if (enemy.flashUntil > g.time && !motionReduced.matches) {
         const r = Math.max(12,scale*enemy.scale*.74);
         c.drawImage(g.hitGlow,px-r,py-r,r*2,r*2);
       }
-      const edge = enemy === g.lock ? Math.min(w/2,92) : 43;
-      const tagX = Math.round(Math.max(edge,Math.min(w-edge,px)));
-      const tagY = Math.round(Math.max(76,py-Math.max(8,Math.min(h*.13,scale*enemy.scale*.65))));
+      const edge = locked ? Math.min(w/2,92) : 43;
+      const offsetX = px-w*.5, offsetY = py-h*.49;
+      const screenX = w*.5+jx+zoom*(offsetX*cos-offsetY*sin);
+      const screenY = h*.49+jy+zoom*(offsetX*sin+offsetY*cos);
+      const tagX = Math.round(Math.max(edge,Math.min(w-edge,screenX)));
+      if (enemy === g.lock) {
+        const reading = TARGET_CODES[enemy.type] + " / " + Math.round(enemy.z*100) + " m";
+        if (enemy.tag.firstChild.textContent !== reading) enemy.tag.firstChild.textContent = reading;
+      }
+      const tagY = Math.round(Math.max(enemy === g.lock ? 112 : 76,screenY-Math.max(8,Math.min(h*.13,scale*enemy.scale*.65))));
       if (enemy.tagX !== tagX) {
         enemy.tagX = tagX;
         enemy.tag.style.setProperty("--x",tagX+"px");
@@ -2329,8 +2575,18 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       const r = Math.min(w,h)*.29;
       c.drawImage(g.playerGlow,x-r,y-r,r*2,r*2);
     }
-    drawMesh(c,FIGHTER,FLIGHT_PALETTES.ally,...player,size,.05+Math.sin(g.motionTime*.73)*.11,.47,Math.sin(g.motionTime*.73)*.054);
+    drawMesh(c,FIGHTER,FLIGHT_PALETTES.ally,...player,size,.05+Math.sin(time*.73)*.11,.47,Math.sin(time*.73)*.054);
+    const [playerX,playerY,playerScale] = project(...player);
+    drawBlastLight(c,playerX,playerY,playerScale*size);
+    drawOverdrive(c,player,size,time);
     drawEffects(c);
+    c.restore();
+    compositeBloom(c,w,h);
+    drawVignette(c,w,h);
+    drawCockpit(c,w,h);
+    drawWarp(c,w,h);
+    c.save();
+    c.setTransform(camera);
     c.font = "bold 18px system-ui";
     c.fillStyle = "#fff9bc";
     for (const effect of g.damage) {
@@ -2344,14 +2600,20 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       drawTargetLock(c,g.lock,x,y,scale);
     }
     c.restore();
-    drawCockpit(c,w,h);
-    drawWarp(c,w,h);
     if (!motionReduced.matches && g.pulseUntil > g.time) {
       c.fillStyle = `rgba(155,230,255,${(g.pulseUntil-g.time)*.75})`;
       c.fillRect(0,0,w,h);
     }
     if (g.impactUntil > g.time) {
       c.save();
+      if (!g.low && !reduced) {
+        c.globalAlpha = .16*Math.min(1,(g.impactUntil-g.time)/.32);
+        c.lineWidth = 2;
+        c.strokeStyle = "#4ef8ff";
+        c.strokeRect(6,4,w-12,h-8);
+        c.strokeStyle = "#ff395a";
+        c.strokeRect(3,7,w-6,h-14);
+      }
       const thickness = Math.max(6,Math.min(22,Math.min(w,h)*.06));
       c.globalAlpha = Math.min(1,(g.impactUntil-g.time)/.38);
       for (const [x,y,width,height,dx,dy] of [
@@ -2374,7 +2636,103 @@ html,body { margin:0; background:#030818; color:#edfaff; }
 
   const LOCK_DURATION = .32;
   const WARP_DURATION = .72;
-  const TARGET_CODES = { foe:"FTR", boss:"BCV", rock:"AST" };
+  const TARGET_CODES = {foe:"FTR", gunship:"GUN", drone:"UAV", stealth:"STL", elite:"ELT", boss:"BCV", rock:"AST"};
+
+  function drawAmbientSpace(c,w,h,time) {
+    const g = flight;
+    c.save();
+    c.drawImage(g.nebula,w*.12+Math.sin(time*.075)*w*.11,h*.19+Math.cos(time*.08)*h*.12,w*.73,h*.55);
+    if (!g.low) {
+      for (let i = 0; i < 7; i++) {
+        const side = i%2 ? 1 : -1;
+        const x = side*w*(.32+.13*Math.sin(i*2.1+time*.16));
+        const y = h*(.17+.30*(.5+.5*Math.sin(i*3.1+time*.09)));
+        const z = 29+i*2;
+        c.globalAlpha = .17+(i%3)*.06;
+        drawMesh(c,ASTEROID,FLIGHT_PALETTES.rock,x*z/g.focal,y*z/g.focal,z,
+          .24+(i%4)*.13,time*.27+i,.2,time*.15+i);
+      }
+    }
+    c.restore();
+  }
+
+  function drawShipLights(c,enemy,x,y,size,time) {
+    const palette = FLIGHT_PALETTES[enemy.type];
+    const pulse = .65+.35*Math.sin(time*5+enemy.seed);
+    const radius = Math.max(2,size*.11);
+    if (enemy.type === "elite" || enemy.type === "drone") {
+      c.beginPath();
+      c.ellipse(x,y,radius*2.2,radius*(1.1+.45*Math.sin(time*4)),time*.7,0,Math.PI*2);
+      c.strokeStyle = palette.edge;
+      c.lineWidth = 1.2;
+      c.stroke();
+      c.fillStyle = palette.panels[4];
+      c.beginPath();
+      c.arc(x,y,radius*.48*pulse,0,Math.PI*2);
+      c.fill();
+      emitGlow(x,y,radius*3,pulse*c.globalAlpha);
+    } else {
+      c.fillStyle = palette.panels[4];
+      c.fillRect(x-radius*2.6,y,Math.max(1,radius*.7),1.4);
+      c.fillRect(x+radius*2.1,y,Math.max(1,radius*.7),1.4);
+    }
+    drawBlastLight(c,x,y,size);
+  }
+
+  function drawBlastLight(c,x,y,size) {
+    for (const burst of flight.bursts) {
+      if (!burst.wreck || burst.age < 0 || burst.age > .24) continue;
+      const [bx,by] = project(burst.x,burst.y,burst.z);
+      const light = Math.max(0,1-Math.hypot(x-bx,y-by)/135)*(1-burst.age/.24);
+      if (light <= 0) continue;
+      c.save();
+      c.globalAlpha *= light*.6;
+      c.globalCompositeOperation = "lighter";
+      c.drawImage(flight.fireGlow,x-size,y-size,size*2,size*2);
+      c.restore();
+    }
+  }
+
+  function drawOverdrive(c,player,size,time) {
+    const g = flight;
+    if (g.phase !== "active" || g.combo < 10) return;
+    const tier = comboTier(g.combo);
+    const [x,y,scale] = project(...player);
+    const radius = scale*size*1.7;
+    c.save();
+    c.strokeStyle = COMBO_COLORS[tier];
+    c.globalAlpha = .75;
+    c.lineWidth = 2;
+    for (let i = 0; i < tier; i++) {
+      c.beginPath();
+      c.ellipse(x,y,radius+i*5,radius*.31+i*3,0,time*3+i*2,time*3+i*2+Math.PI*1.22);
+      c.stroke();
+    }
+    emitGlow(x,y,radius*.85,.44);
+    if (g.frenzyUntil > g.time) {
+      c.globalAlpha = Math.min(1,(g.frenzyUntil-g.time)*2);
+      c.textAlign = "center";
+      c.font = `900 ${Math.min(40,g.width*.072)}px system-ui`;
+      c.fillStyle = COMBO_COLORS[tier];
+      c.fillText("OVERDRIVE",g.width*.5,g.height*.54);
+      c.font = "700 14px monospace";
+      c.fillText("×"+tier*10,g.width*.5,g.height*.54+20);
+    }
+    c.restore();
+  }
+
+  function drawVignette(c,w,h) {
+    const g = flight;
+    if (!g.vignette) {
+      const r = Math.hypot(w,h)*.52;
+      g.vignette = c.createRadialGradient(w*.5,h*.48,r*.31,w*.5,h*.48,r);
+      g.vignette.addColorStop(0,"#02071900");
+      g.vignette.addColorStop(.64,"#02071925");
+      g.vignette.addColorStop(1,"#020719a3");
+    }
+    c.fillStyle = g.vignette;
+    c.fillRect(0,0,w,h);
+  }
 
   function buildShieldTexture() {
     const sprite = document.createElement("canvas");
@@ -2460,19 +2818,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       c.stroke();
     }
     c.restore();
-    // Keep the telemetry below the target, opposite the DOM label.
-    const textX = Math.max(52,Math.min(g.width-52,x));
-    const textY = Math.min(g.height-25,y+radius*.71+14);
-    if (textY < y+14) return;
-    c.fillStyle = "#03151eea";
-    c.fillRect(textX-49,textY-11,98,16);
-    c.strokeStyle = "#68fff494";
-    c.strokeRect(textX-49.5,textY-11.5,99,17);
-    c.fillStyle = progress === 1 ? "#ccfff8" : "#a7dfe7";
-    c.font = "10px monospace";
-    c.textAlign = "center";
-    c.fillText(TARGET_CODES[enemy.type]+" / "+Math.round(enemy.z*100)+" m",textX,textY);
-    c.textAlign = "start";
+
   }
 
   function buildStation() {
@@ -2508,18 +2854,27 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     const x = w*.71 + Math.sin(time*.16)*8;
     const y = h*.20 + Math.cos(time*.13)*5;
     g.station ||= buildStation();
-    c.globalAlpha = .22;
+    c.globalAlpha = .15;
     c.drawImage(g.station,x-span*.5,y-span*.22,span,span*.44);
+
+    const farX = w*.24;
+    const farY = h*.23;
+    c.globalAlpha = .11;
+    c.drawImage(g.station,farX-span*.27,farY-span*.12,span*.54,span*.24);
     if (!g.low && !motionReduced.matches) {
-      const transit = time%14;
-      if (transit < 4) {
-        const lightX = x + (transit/4-.5)*span*1.4;
-        const lightY = y + 23 - transit*7;
-        c.globalAlpha = .67*Math.sin(transit*Math.PI/4);
-        c.fillStyle = "#9affee";
-        c.fillRect(lightX,lightY,3,2);
-        c.fillStyle = "#ffa981";
-        c.fillRect(lightX-6,lightY+2,2,1);
+      const transit = time%5;
+      if (transit < 1.3) {
+        const progress = transit/1.3;
+        for (const direction of [1,-1]) {
+          const t = direction === 1 ? progress : 1-progress;
+          const px = farX+(x-farX)*t;
+          const py = farY+(y-farY)*t + direction*9;
+          c.globalAlpha = .27*Math.sin(progress*Math.PI);
+          c.strokeStyle = direction === 1 ? "#9affee" : "#ffa981";
+          c.lineWidth = 1.25;
+          pathLine(c,[px-direction*span*.12,py],[px,py]);
+          c.stroke();
+        }
       }
     }
     c.globalAlpha = 1;
@@ -2667,14 +3022,16 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     g.lastFrame = now;
     if (g.phase !== "paused") {
       g.time += dt;
-      g.motionTime += Math.max(0,dt-g.hitStop);
+      const freeze = motionReduced.matches ? 0 : Math.min(dt,g.hitStop);
+      g.hitStop = motionReduced.matches ? 0 : g.hitStop-freeze;
+      g.motionTime += dt-freeze;
+      const targetBank = g.lock ? Math.max(-.028,Math.min(.028,(g.lock.drawX || 0)*.009)) : 0;
+      g.bank = (g.bank || 0) + (targetBank-(g.bank || 0))*Math.min(1,dt*4);
       g.shake *= Math.pow(.013,dt);
       ageEffects(g.lasers,dt,() => .23);
       ageEffects(g.bursts,dt,burst => .42+burst.span*.65);
       ageEffects(g.damage,dt,() => .5);
       if (g.phase === "active") {
-        const freeze = Math.min(dt,g.hitStop);
-        g.hitStop -= freeze;
         tickFlight(dt-freeze,elapsed);
       }
     }
