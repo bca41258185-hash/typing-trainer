@@ -212,7 +212,7 @@ button { cursor:pointer; }
 .target-compose { width:100%; color:#fff; font-size:22px; overflow-wrap:anywhere; }
 .target-compose.target-error { color:#ffdce4; font-size:16px; }
 
-.flight-warning { position:absolute; z-index:5; inset:0; pointer-events:none;
+.flight-warning { position:absolute; z-index:12; inset:0; pointer-events:none;
   border-block:clamp(23px,8vh,58px) solid #02050e;
   display:flex; align-items:flex-end; justify-content:center; gap:8px; }
 .flight-warning > div { position:absolute; bottom:8%; left:50%; transform:translateX(-50%);
@@ -289,7 +289,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
 #view-game button:disabled { opacity:.44; cursor:default; }
 .flight-hud { grid-template-columns:1.4fr repeat(4,1fr) auto; }
 .flight-stage { flex:1; min-height:0; height:auto; }
-.flight-toast { position:absolute; top:0; left:0; z-index:5; text-align:center; pointer-events:none;
+.flight-toast { position:absolute; top:0; left:0; z-index:10; text-align:center; pointer-events:none;
   white-space:nowrap; background:#030916; border-radius:6px; padding:3px 8px; font-size:clamp(22px,3.4vw,30px); line-height:1.1; font-weight:900; color:#caffff;
   text-shadow:0 2px 5px #000,0 0 18px #007fa6,0 0 8px #000;
 }
@@ -429,12 +429,22 @@ html,body { margin:0; background:#030818; color:#edfaff; }
 #view-game[data-warp] #flight-hud { opacity:.42; }
 #flight-keyboard-note[data-empty] { visibility:hidden; }
 #flight-hud:has(#flight-next-key:not([hidden])) #flight-keyboard-note { display:none; }
+#flight-typed-link {
+  position:absolute; inset:0; width:100%; height:100%; z-index:5;
+  pointer-events:none; overflow:visible;
+}
+#flight-typed-link line {
+  stroke:#7cf6ff; stroke-width:1.6; stroke-linecap:round;
+  filter:drop-shadow(0 0 3px #14d7ffaa);
+}
+#flight-typed-link.locked line { stroke:#fff196; filter:drop-shadow(0 0 3px #ffd950aa); }
+#flight-typed-link[hidden] { display:none !important; }
 #flight-typed {
-  position:absolute; z-index:6; left:50%; top:62%;
+  position:absolute; z-index:6; left:50%; top:8px;
   transform:translate(-50%,0);
   box-sizing:border-box; min-width:min(72%,280px); max-width:calc(100% - 16px);
   padding:5px 10px 8px; border:2px solid #7cf6ff; border-radius:10px;
-  background:#04101ce8; color:#f4ffff; pointer-events:none;
+  background:#04101cb0; color:#f4ffff; pointer-events:none;
   box-shadow:0 0 16px #14d7ff66,0 4px 18px #000a;
   font-weight:800; line-height:1.15;
 }
@@ -465,6 +475,8 @@ html,body { margin:0; background:#030818; color:#edfaff; }
   color:#ffd36a; font-size:.42em; font-weight:800; white-space:nowrap; line-height:1;
 }
 #flight-typed .typed-ch.ok { color:#7dffc9; text-shadow:0 0 8px #0b6b48; }
+#flight-typed .typed-ch.current { background:#fff1a0; color:#102030; border-radius:4px; text-shadow:none; }
+#flight-typed .typed-ch.space { font-size:.52em; letter-spacing:0; min-width:auto; padding:0 .12em; color:#9ad4e0; }
 #flight-typed .typed-ch.homophone { color:#ff8d6a; text-decoration:line-through; }
 #flight-typed .typed-ch.wrong { color:#ff5d73; text-decoration:line-through; }
 #flight-typed .typed-ch.composing {
@@ -1623,6 +1635,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
         <div class="flight-toast" id="flight-toast" aria-hidden="true"></div>
         <div id="flight-damage-vignette" aria-hidden="true"></div>
         <div class="flight-labels" id="flight-labels"></div>
+        <svg id="flight-typed-link" hidden aria-hidden="true"><line x1="0" y1="0" x2="0" y2="0"></line></svg>
         <div id="flight-typed" class="empty" aria-live="polite">
           <small id="flight-typed-kicker">你打的字</small>
           <div id="flight-typed-body"></div>
@@ -2315,21 +2328,25 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       cell.textContent = "·";
       return cell;
     }
-    const shown = /[A-Za-z]/.test(ch) ? (CODE_TO_ZHUYIN[ch] || compositionDisplay(ch) || ch) : ch;
+    const shown = displayTypedChar(ch);
     cell.textContent = shown === "␣" ? "一聲" : shown;
+    if (isSkippableSpace(ch) || shown === "〔空格〕") cell.classList.add("space");
     if ((status === "homophone" || status === "wrong") && expected) {
       const tip = document.createElement("small");
       const reading = readingOf(expected);
-      tip.textContent = expected + (reading ? reading : "");
+      tip.textContent = describeTypedChar(expected) + (reading ? reading : "");
       cell.append(tip);
     }
     return cell;
   }
 
-  function typedWindow(chars, around, radius = 8) {
-    if (chars.length <= radius*2+2) return {begin:0, chars, dotsLeft:false, dotsRight:false};
-    const begin = Math.max(0, around-radius);
-    const end = Math.min(chars.length, Math.max(around+radius+1, begin+radius*2));
+  function typedWindow(chars, around, radius = 7) {
+    const size = radius*2+1;
+    if (chars.length <= size) return {begin:0, chars, dotsLeft:false, dotsRight:false};
+    let begin = around-radius;
+    let end = around+radius+1;
+    if (begin < 0) { end = Math.min(chars.length, end-begin); begin = 0; }
+    if (end > chars.length) { begin = Math.max(0, begin-(end-chars.length)); end = chars.length; }
     return {begin, chars:chars.slice(begin,end), dotsLeft:begin>0, dotsRight:end<chars.length};
   }
 
@@ -2402,7 +2419,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     box.classList.toggle("empty",!active && !enemy);
     kicker.textContent = composing ? "選字中" : g.raw ? "你打的注音" : "你打的字";
     const compare = Boolean(enemy && (targetChars.length > 1 || enemy.line || enemy.units));
-    const around = Math.max(cursor, typed.length-1, 0);
+    const around = Math.max(0, Math.min(targetChars.length-1, cursor));
     const windowed = typedWindow(targetChars, around);
     const shift = windowed.begin;
     body.replaceChildren();
@@ -2414,9 +2431,11 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       gk.textContent = "目標";
       goal.append(gk);
       if (windowed.dotsLeft) goal.append("…");
-      for (const ch of windowed.chars) {
-        const fullwidth = /[A-Za-z0-9]/.test(ch) ? String.fromCharCode(ch.charCodeAt(0)+0xFEE0) : ch;
-        goal.append(typedCharCell(g.raw ? ch : fullwidth,""));
+      for (let i = 0; i < windowed.chars.length; i++) {
+        const ch = windowed.chars[i];
+        const shown = g.raw ? ch : displayTypedChar(ch);
+        const current = shift+i === cursor ? "current" : "";
+        goal.append(typedCharCell(shown,current));
       }
       if (windowed.dotsRight) goal.append("…");
       const mine = document.createElement("div");
@@ -2448,93 +2467,72 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     }
   }
 
+  function typedSlotName() {
+    // Fixed at the top center so the panel never chases plates or covers the player /
+    // mothership. Plates reserve this band and sit below it.
+    return "top";
+  }
+
+  function measureTypedBox(width, height) {
+    const g = flight;
+    const box = $("flight-typed");
+    if (!box || g.phase !== "active") return null;
+    paintFlightTyped();
+    const stage = $("flight-stage").getBoundingClientRect();
+    const panel = $("flight-debug");
+    let maxRight = width-8;
+    if (panel && !panel.hidden) {
+      const pr = panel.getBoundingClientRect();
+      const left = pr.left-stage.left;
+      if (left > width*.5) maxRight = Math.min(maxRight, left-8);
+    }
+    const maxW = Math.max(200, maxRight-8);
+    box.style.transform = "none";
+    box.style.maxWidth = maxW+"px";
+    box.style.width = "max-content";
+    const boxWidth = Math.min(maxW, Math.max(box.offsetWidth || 200, 200));
+    const boxHeight = Math.max(box.offsetHeight || 56, 48);
+    const left = Math.max(8, Math.min(maxRight-boxWidth, (width-boxWidth)/2));
+    const slot = typedSlotName();
+    const playerTop = height*.78;
+    const top = slot === "top" ? 8 : Math.max(8, playerTop-boxHeight-12);
+    g.typedSlot = slot;
+    return {slot,left,top,width:boxWidth,height:boxHeight,right:left+boxWidth,bottom:top+boxHeight};
+  }
+
   function layoutFlightTyped(width, height) {
     const g = flight;
     const box = $("flight-typed");
     const input = $("flight-input");
+    const link = $("flight-typed-link");
     if (!box || !input) return;
     if (g.phase !== "active") {
       box.hidden = true;
-      box.style.top = "62%";
+      if (link) link.hidden = true;
+      box.style.top = "8px";
       box.style.left = "50%";
       return;
     }
     box.hidden = false;
     paintFlightTyped();
-    const freeze = g.composing && g.inputAnchor?.enemy === g.lock && g.inputAnchor.width === width &&
+    const freeze = g.composing && g.inputAnchor?.slot && g.inputAnchor.width === width &&
       Number.isFinite(g.inputAnchor.boxLeft);
     const plate = g.lock?.plate || g.typedTarget?.plate;
-    const stage = $("flight-stage").getBoundingClientRect();
-    const panel = $("flight-debug");
-    const pbox = panel && !panel.hidden ? (() => {
-      const pr = panel.getBoundingClientRect();
-      return {left:pr.left-stage.left,right:pr.right-stage.left,top:pr.top-stage.top,bottom:pr.bottom-stage.top};
-    })() : null;
-    const playerTop = height * .78;
-    const playerBox = g.playerBounds && Number.isFinite(g.playerBounds.top) ? {
-      left:g.playerBounds.left, right:g.playerBounds.right,
-      top:g.playerBounds.top, bottom:g.playerBounds.bottom
-    } : {left:width*.28, right:width*.72, top:playerTop, bottom:height};
-    const obstacles = [];
-    for (const enemy of g.enemies) if (enemy.plate) obstacles.push(enemy.plate);
-    if (pbox) obstacles.push(pbox);
-    obstacles.push(playerBox);
-
-    // Size to content first (so a long compare row does not wrap, then later
-    // get placed with a stale oversized height that covers the boss plate).
-    const panelReserve = pbox && pbox.left > width*.5 ? Math.max(0, width-pbox.left+8) : 0;
-    const maxW = Math.max(200, width-16-panelReserve);
-    if (!freeze) {
-      box.style.transform = "none";
-      box.style.maxWidth = maxW+"px";
-      box.style.width = "max-content";
-    }
-    const boxWidth = Math.min(maxW, Math.max(box.offsetWidth || 200, 200));
-    if (!freeze) box.style.width = boxWidth+"px";
-    const boxHeight = Math.max(box.offsetHeight || 56, 48);
-    const overlapArea = (r,o) => Math.max(0,Math.min(r.right,o.right)-Math.max(r.left,o.left)) *
-      Math.max(0,Math.min(r.bottom,o.bottom)-Math.max(r.top,o.top));
-    const clampLeft = left => Math.max(8, Math.min(width-boxWidth-8, left));
-    const score = (left, top) => {
-      const r = {left,top,right:left+boxWidth,bottom:top+boxHeight};
-      if (r.left < 4 || r.right > width-4 || r.top < 4 || r.bottom > height-4) return 1e12;
-      let cost = 0;
-      for (const o of obstacles) {
-        const area = overlapArea(r,o);
-        if (area) cost += 1e8 + area*80;
-      }
-      if (r.bottom > playerTop+6) cost += 2e7;
-      return cost;
+    const reserve = (!freeze && measureTypedBox(width,height)) || g.typedReserve || g.inputAnchor && {
+      slot:g.inputAnchor.slot, left:g.inputAnchor.boxLeft, top:g.inputAnchor.top,
+      width:Math.max(200, (g.inputAnchor.right||0)-(g.inputAnchor.boxLeft||0)),
+      height:Math.max(48,(g.inputAnchor.bottom||0)-(g.inputAnchor.top||0))
     };
-    const cx = plate ? plate.x : width/2;
-    const baseLeft = clampLeft(cx-boxWidth/2);
-    const midLeft = clampLeft((width-boxWidth)/2);
-    const spots = [];
-    const add = (left,top,pref) => {
-      left = clampLeft(left);
-      top = Math.max(8, Math.min(height-boxHeight-8, top));
-      spots.push({left,top,pref,cost:score(left,top)+pref});
-    };
-    if (plate) {
-      add(baseLeft, plate.bottom+8, 0);
-      add(baseLeft, plate.top-boxHeight-10, 1);
-    }
-    add(midLeft, playerTop-boxHeight-12, 2);
-    add(midLeft, 8, 3);
-    if (pbox) {
-      for (const [left,top,pref] of [[pbox.left-boxWidth-8, plate ? plate.bottom+8 : 8, 4],
-        [pbox.right+8, plate ? plate.top-boxHeight-10 : 8, 4]]) add(left,top,pref);
-    }
-    add(8, 8, 5);
-    add(width-boxWidth-8, 8, 5);
-    spots.sort((a,b) => a.cost-b.cost);
-    const chosen = spots[0] || {left:midLeft,top:Math.max(8,playerTop-boxHeight-12)};
-    const left = chosen.left, top = chosen.top;
+    if (!reserve) return;
+    g.typedReserve = reserve;
+    const left = reserve.left, top = reserve.top;
+    const boxWidth = reserve.width, boxHeight = reserve.height;
     if (!freeze) {
       box.style.left = left+"px";
       box.style.top = top+"px";
       box.style.transform = "none";
       box.style.width = boxWidth+"px";
+      box.style.maxWidth = boxWidth+"px";
     }
     const body = $("flight-typed-body");
     const boxRect = box.getBoundingClientRect();
@@ -2549,13 +2547,36 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       input.style.width = inputWidth+"px";
       input.style.height = inputHeight+"px";
       input.style.fontSize = Math.max(24, Math.min(40, inputHeight-8))+"px";
-      g.inputAnchor = {enemy:g.lock,width,height,boxLeft:left,top,left:left+inputLeft,bottom:top+inputTop+inputHeight,
-        plateWidth:plate && plate.right-plate.left};
+      g.inputAnchor = {slot:reserve.slot,enemy:g.lock,width,height,boxLeft:left,top,left:left+inputLeft,
+        bottom:top+inputTop+inputHeight};
     }
+    layoutTypedLink(plate, {
+      left:freeze && g.inputAnchor ? g.inputAnchor.boxLeft : left,
+      top:freeze && g.inputAnchor ? g.inputAnchor.top : top,
+      width:boxWidth, height:boxHeight
+    });
     return {left:freeze && g.inputAnchor ? g.inputAnchor.boxLeft : left,
       top:freeze && g.inputAnchor ? g.inputAnchor.top : top,
       right:(freeze && g.inputAnchor ? g.inputAnchor.boxLeft : left)+boxWidth,
       bottom:(freeze && g.inputAnchor ? g.inputAnchor.top : top)+boxHeight};
+  }
+
+  function layoutTypedLink(plate, box) {
+    const link = $("flight-typed-link");
+    if (!link) return;
+    const line = link.querySelector("line");
+    const locked = Boolean(flight.lock && plate && box);
+    link.hidden = !locked;
+    link.classList.toggle("locked",Boolean(flight.lock));
+    if (!locked || !line) return;
+    const fromX = box.left+box.width/2;
+    const fromY = plate.top >= box.top+box.height ? box.top+box.height : box.top;
+    const toX = plate.x;
+    const toY = plate.top >= box.top+box.height ? plate.top : plate.bottom;
+    line.setAttribute("x1",fromX.toFixed(1));
+    line.setAttribute("y1",fromY.toFixed(1));
+    line.setAttribute("x2",toX.toFixed(1));
+    line.setAttribute("y2",toY.toFixed(1));
   }
 
   function positionFlightToast() {
@@ -2617,7 +2638,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     toast.classList.toggle("miss",kind === "miss");
     toast.classList.toggle("impact",kind === "impact");
     flight.toastAnimation = toast.animate([{opacity:1},{opacity:1,offset:.65},{opacity:0}],
-      {duration:kind === "hit" ? 510 : 680,fill:"forwards"});
+      {duration:kind === "hit" ? 510 : kind === "impact" ? 1400 : 680,fill:"forwards"});
     positionFlightToast();
   }
 
@@ -2811,10 +2832,10 @@ html,body { margin:0; background:#030818; color:#edfaff; }
   }
 
   function compositionPrefix(value, enemy) {
-    const normalize = text => text.replace(/[\s˙]/g,"");
+    const normalize = text => normalizeTypedChar(text).replace(/[\s˙\u3000]/g,"");
     const remaining = remainingText(enemy);
     const reading = Array.from(remaining,ch => readingOf(ch) || ch).join("");
-    const options = [remaining,normalize(reading)];
+    const options = [normalize(remaining),normalize(reading)];
     let count = 0;
     for (const ch of value) {
       if (!options.some(option => option.startsWith(normalize(value.slice(0,count+ch.length))))) break;
@@ -2831,7 +2852,10 @@ html,body { margin:0; background:#030818; color:#edfaff; }
   function composeLock(value) {
     const g = flight;
     g.compositionText = value;
-    if (g.lock) g.lock.missMessage = "";
+    if (g.lock) {
+      g.lock.missMessage = "";
+      advanceIgnored(g.lock);
+    }
     const matches = enemy => compositionPrefix(value,enemy) === value.length;
     if (!g.lock && value.replace(/[\s˙]/g,"")) setFlightLock(nearestEnemy(matches));
     const target = g.lock;
@@ -3126,6 +3150,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
   }
 
   function updateBoss(enemy) {
+    advanceIgnored(enemy);
     const {line,progress} = enemy;
     const {passage} = enemy;
     // Keep formula and numeral targets legible while the original text drives input matching.
@@ -3209,6 +3234,46 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     return enemy.line?.[enemy.progress] ?? enemy.text[enemy.progress];
   }
 
+  function isSkippableSpace(ch) {
+    return typeof ch === "string" && ch !== "" && /[\s\u00A0\u3000\u2000-\u200B\u202F\u205F\uFEFF]/.test(ch);
+  }
+
+  function normalizeTypedChar(ch) {
+    return ch == null ? "" : String(ch).normalize("NFKC");
+  }
+
+  function sameTypedChar(a, b) {
+    if (a === b) return true;
+    if (isSkippableSpace(a) && isSkippableSpace(b)) return true;
+    return normalizeTypedChar(a) === normalizeTypedChar(b);
+  }
+
+  function describeTypedChar(ch) {
+    if (ch == null || ch === "") return "";
+    if (isSkippableSpace(ch)) return "〔空格〕";
+    return ch;
+  }
+
+  function displayTypedChar(ch) {
+    if (ch == null || ch === "") return ch;
+    if (isSkippableSpace(ch)) return "〔空格〕";
+    if (/[A-Za-z]/.test(ch)) return CODE_TO_ZHUYIN[ch] || compositionDisplay(ch) || ch;
+    if (/[A-Za-z0-9]/.test(ch)) return String.fromCharCode(ch.charCodeAt(0)+0xFEE0);
+    return ch;
+  }
+
+  function advanceIgnored(enemy) {
+    if (!enemy || flight.raw) return 0;
+    const length = enemy.line?.length ?? enemy.text?.length ?? 0;
+    let skipped = 0;
+    while (enemy.progress < length && isSkippableSpace(nextCharacter(enemy))) {
+      enemy.progress++;
+      skipped++;
+      if (flight.passage) flight.completed++;
+    }
+    return skipped;
+  }
+
   function readingOf(ch) {
     if (ZHUYIN_DICT[ch] || IME_READINGS[ch]) return ZHUYIN_DICT[ch] || IME_READINGS[ch];
     const group = HOMOPHONE_GROUPS.find(group => group.includes(ch));
@@ -3244,8 +3309,8 @@ html,body { margin:0; background:#030818; color:#edfaff; }
   }
 
   function wrongPickMessage({ch,expected,kind}) {
-    return (kind === "tone" ? `聲調不對，應為 ${expected}（${readingOf(expected)}）` :
-      `選錯字：是『${expected}』不是『${ch}』`) + "，按退格重選";
+    return (kind === "tone" ? `聲調不對，應為 ${describeTypedChar(expected)}（${readingOf(expected)}）` :
+      `選錯字：是『${describeTypedChar(expected)}』不是『${describeTypedChar(ch)}』`) + "，按退格重選";
   }
 
   function clearWrongPick() {
@@ -3285,12 +3350,15 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     for (const ch of value) {
       const reading = readings[index++] || "";
       if (g.phase !== "active") break;
-      const halfwidth = g.passage && /[０-９Ａ-Ｚａ-ｚ]/.test(ch) ?
-        String.fromCharCode(ch.charCodeAt(0)-0xFEE0) : ch;
-      const enemy = matchFlightInput(target => {
-        const expected = nextCharacter(target);
-        return ch === expected || halfwidth === expected;
-      });
+      if (isSkippableSpace(ch)) {
+        if (g.lock && advanceIgnored(g.lock)) {
+          if (g.lock.line) updateBoss(g.lock);
+          else updateFlightTag(g.lock);
+        }
+        continue;
+      }
+      for (const target of g.enemies) advanceIgnored(target);
+      const enemy = matchFlightInput(target => sameTypedChar(ch, nextCharacter(target)));
       if (!enemy) {
         const matches = kind => nearestEnemy(target =>
           compareReadings(reading,readingOf(nextCharacter(target))) === kind);
@@ -3303,8 +3371,8 @@ html,body { margin:0; background:#030818; color:#edfaff; }
           setFlightLock(target);
           target.clean = false;
           const targetReading = readingOf(expected);
-          const message = `打錯了：這個目標是『${expected}』${targetReading ? "（"+targetReading+"）" : ""}，你打的是『${ch}』`;
-          g.lastJudgment = `讀音打錯（${expected}／${ch}）`;
+          const message = `打錯了：這個目標是『${describeTypedChar(expected)}』${targetReading ? "（"+targetReading+"）" : ""}，你打的是『${describeTypedChar(ch)}』`;
+          g.lastJudgment = `讀音打錯（${describeTypedChar(expected)}／${describeTypedChar(ch)}）`;
           missFlight(expected,message,ch);
         }
         break;
@@ -3314,6 +3382,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       g.correct++;
       if (/^\p{Script=Han}$/u.test(ch)) g.scoredUnits++;
       enemy.progress++;
+      advanceIgnored(enemy);
       captureFlightTyped(enemy);
       const destroy = enemy.progress === (enemy.line?.length ?? enemy.text.length);
       if (g.passage) {
@@ -4549,6 +4618,13 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     }).sort((a,b) => a.y-b.y);
 
     const placed = bracket ? [bracket] : [];
+    if (g.phase === "active") {
+      const reserve = measureTypedBox(width,height);
+      if (reserve) {
+        g.typedReserve = reserve;
+        placed.push({left:reserve.left-6,right:reserve.right+6,top:reserve.top-4,bottom:reserve.bottom+8});
+      }
+    }
     if (g.lock?.plate && !g.lock.line) {
       const last = g.lock.plate;
       placed.push({left:last.left-8,right:last.right+8,top:last.bottom,bottom:Math.min(height-8,last.bottom+64)});
@@ -4563,7 +4639,8 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     for (const plate of plates) {
       const {enemy,halfWidth:hw,halfHeight:hh} = plate;
       const hasToast = flight.toastTarget === enemy && flight.toastAnimation?.playState === "running";
-      const top = enemy === g.lock || hasToast ? 46 : 7;
+      const typedBottom = g.typedReserve && g.typedReserve.slot === "top" ? g.typedReserve.bottom+6 : 0;
+      const top = Math.max(typedBottom, enemy === g.lock || hasToast ? 46 : 7);
       const bottom = enemy.line ? height*.72 : height-7-(enemy === g.lock ? 44 : 0);
       const marker = enemy.dangerMarker;
       const danger = enemy.screen.danger;
@@ -4638,6 +4715,39 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       }
     }
     if (g.phase === "active") layoutFlightTyped(width,height);
+  }
+
+  function drawSprintStreaks(c, ordered) {
+    const g = flight;
+    if (!g.use3d || g.demo || g.warningUntil || motionReduced.matches || !["active","paused"].includes(g.phase)) return;
+    const aim = playerScreenPoint();
+    c.save();
+    c.setTransform(g.ratio,0,0,g.ratio,0,0);
+    for (const enemy of ordered) {
+      const sprint = Math.max(0,(approachProgress(enemy)-ENEMY_SPRINT_START)/(1-ENEMY_SPRINT_START));
+      if (sprint <= 0 || !enemy.screen) continue;
+      const {x,y} = enemy.screen;
+      const dx = x-aim.x, dy = y-aim.y;
+      const distance = Math.max(1,Math.hypot(dx,dy));
+      const ux = dx/distance, uy = dy/distance;
+      const px = -uy, py = ux;
+      const length = 30+sprint*120+(enemy.screen.radius || 16)*.45;
+      const streaks = g.low ? 3 : 5;
+      for (let i = 0; i < streaks; i++) {
+        const offset = (i-(streaks-1)/2)*(8+sprint*11);
+        const grow = length*(.5+.16*(i%3)+sprint*.55);
+        const sx = x+px*offset-ux*8, sy = y+py*offset-uy*8;
+        c.strokeStyle = i%2 ? "#fff8dc" : "#ffd36a";
+        c.globalAlpha = .38+sprint*.55;
+        c.lineWidth = g.low ? 1.5 : Math.min(6.5,1.3+sprint*3.6);
+        c.lineCap = "round";
+        c.beginPath();
+        c.moveTo(sx+ux*grow,sy+uy*grow);
+        c.lineTo(sx,sy);
+        c.stroke();
+      }
+    }
+    c.restore();
   }
 
   function drawTagTethers(c, ordered) {
@@ -4811,12 +4921,17 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       const beacon = glow(root,light,0,.13,0,type === "boss" ? 1.5 : 1.85);
       const arrival = glow(root,light,0,0,0,2.5,.65);
       const warpBar = part(root,"box",additive(light),0,0,0,.095,.078,4.5);
+      const warpStreaks = [0,1,2,3].map(i => {
+        const bar = part(root,"box",additive(i%2 ? 0xfff6d2 : 0xffd36a),0,0,0,.05,.04,5);
+        bar.visible = false;
+        return bar;
+      });
       const dangerRing = glow(root,0xff274a,0,0,.2,2.7,1.7);
       dangerRing.material.map = ringTexture;
       const reticle = glow(root,0x52ffef,0,0,.4,2.7,1.7);
       reticle.material.map = cornersTexture;
       const flash = glow(root,0xffffff,0,0,.25,1.9);
-      return {type,root,hull,jets,pods,turrets,plating,rotor,beacon,arrival,warpBar,dangerRing,reticle,flash,
+      return {type,root,hull,jets,pods,turrets,plating,rotor,beacon,arrival,warpBar,warpStreaks,dangerRing,reticle,flash,
         x:0,y:0,flashing:false,wreckCount:0,anchor:{},
         screen:{x:0,y:0,radius:0,danger:false,tetherX:0,tetherY:0}};
     }
@@ -5063,6 +5178,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     function hideShipMarkers(ship) {
       ship.reticle.visible = ship.dangerRing.visible = false;
       ship.arrival.visible = ship.warpBar.visible = ship.flash.visible = false;
+      if (ship.warpStreaks) for (const bar of ship.warpStreaks) bar.visible = false;
     }
 
     function strike(shot) {
@@ -5464,10 +5580,24 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       ship.arrival.position.z = -1.7;
       ship.arrival.scale.set(boss ? 6 : 3.4,1.15,1);
       const sprint = Math.max(0,(approachProgress(enemy)-ENEMY_SPRINT_START)/(1-ENEMY_SPRINT_START));
-      ship.warpBar.scale.z = 2+thrust*7+sprint*34;
-      ship.warpBar.scale.x = ship.warpBar.scale.y = .11+.22*sprint;
+      ship.warpBar.scale.z = 2+thrust*7+sprint*46;
+      ship.warpBar.scale.x = ship.warpBar.scale.y = .12+.28*sprint;
       ship.warpBar.position.z = 1+ship.warpBar.scale.z*.5;
-      ship.warpBar.material.opacity = .22+thrust*.48+sprint*.55;
+      ship.warpBar.material.opacity = .22+thrust*.48+sprint*.7;
+      if (ship.warpStreaks) {
+        const show = !reduced && sprint > 0;
+        ship.warpStreaks.forEach((bar,i) => {
+          bar.visible = show;
+          if (!show) return;
+          const lateral = [-1.15,-.42,.42,1.18][i];
+          const lift = [.14,-.1,.18,-.12][i];
+          const grow = 10+sprint*(48+(i%3)*10);
+          bar.scale.z = grow;
+          bar.scale.x = bar.scale.y = .07+.16*sprint;
+          bar.position.set(lateral*(boss ? 1.8 : 1), lift, 1.2+grow*.5);
+          bar.material.opacity = .35+sprint*.6;
+        });
+      }
       const pulse = reduced ? 0 : Math.sin(g.motionTime*3)*.05;
       ship.dangerRing.visible = danger;
       ship.dangerRing.material.opacity = .49+pulse;
@@ -5666,6 +5796,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       ink.setTransform(pixelRatio,0,0,pixelRatio,0,0);
       ink.clearRect(0,0,width,height);
       drawTagTethers(ink,ordered);
+      drawSprintStreaks(ink,ordered);
 
       ink.font = "bold 18px system-ui";
       ink.fillStyle = "#fff9bc";
@@ -6041,6 +6172,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     drawCockpit(c,w,h);
     drawWarp(c,w,h);
     drawTagTethers(c,ordered);
+    drawSprintStreaks(c,ordered);
     c.save();
     c.setTransform(camera);
     c.font = "bold 18px system-ui";
@@ -6069,13 +6201,15 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     const aim = playerScreenPoint();
     const dx = x-aim.x, dy = y-aim.y;
     const distance = Math.max(1,Math.hypot(dx,dy));
-    const length = 12+thrust*38+sprint*78;
+    const length = 12+thrust*38+sprint*96;
     const side = (enemy.slot ?? 0)%2 ? 1 : -1;
     x += side*Math.min(42,scale*1.1)*(1-sprint);
-    const tailX = x+dx/distance*length, tailY = y+dy/distance*length;
-    c.globalAlpha = .32+.46*thrust+.48*sprint;
+    const ux = dx/distance, uy = dy/distance;
+    const px = -uy, py = ux;
+    const tailX = x+ux*length, tailY = y+uy*length;
+    c.globalAlpha = .32+.46*thrust+.55*sprint;
     c.strokeStyle = sprint ? "#ffe7a8" : "#a6eaff";
-    c.lineWidth = g.low ? 1.4 : Math.min(12,1.4+scale*.2+sprint*6);
+    c.lineWidth = g.low ? 1.4 : Math.min(14,1.4+scale*.2+sprint*7);
     if (!g.low) {
       const jet = c.createLinearGradient(tailX,tailY,x,y);
       jet.addColorStop(0,"#4b87ff00");
@@ -6089,6 +6223,22 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     c.moveTo(tailX,tailY);
     c.lineTo(x,y);
     c.stroke();
+    if (sprint > 0) {
+      const streaks = g.low ? 3 : 5;
+      for (let i = 0; i < streaks; i++) {
+        const offset = (i-(streaks-1)/2)*Math.min(18,5+scale*.22+sprint*8);
+        const grow = length*(.55+.18*(i%3)+sprint*.55);
+        const sx = x+px*offset, sy = y+py*offset;
+        c.strokeStyle = i%2 ? "#fff6d2" : "#ffd36a";
+        c.globalAlpha = .28+sprint*.55;
+        c.lineWidth = g.low ? 1.2 : Math.min(5,1+sprint*3);
+        c.beginPath();
+        c.moveTo(sx+ux*grow,sy+uy*grow);
+        c.lineTo(sx,sy);
+        c.stroke();
+      }
+    }
+    c.globalAlpha = 1;
   }
 
   function drawAmbientSpace(c,w,h,time) {
