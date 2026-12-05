@@ -241,6 +241,10 @@ html,body { margin:0; background:#030818; color:#edfaff; }
 #view-game button:focus-visible, #view-game select:focus-visible { outline:2px solid var(--ice); outline-offset:2px; }
 #view-game button:hover:not(:disabled), .flight-nav [aria-current="page"] { border-color:var(--ice); color:var(--ice); }
 #flight-difficulty-control { display:inline-block; }
+#flight-damage-edge {
+  position:fixed; inset:0; z-index:6; pointer-events:none; opacity:0;
+  box-shadow:inset 0 0 clamp(35px,7vw,120px) 8px #ff163bc9;
+}
 #flight-difficulty:disabled { pointer-events:none; }
 #view-game button:disabled { opacity:.44; cursor:default; }
 .flight-hud { grid-template-columns:1.4fr repeat(4,1fr) auto; }
@@ -1233,7 +1237,9 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       }
     }
     $("flight-quality").value = preference;
-    $("view-game").dataset.quality = low ? "low" : "high";
+    const reducedQuality = flight.use3d && renderer3d.automaticLow;
+    $("flight-quality-runtime").hidden = !reducedQuality;
+    $("view-game").dataset.quality = low || reducedQuality ? "low" : "high";
   }
 
   function renderGame() {
@@ -1276,7 +1282,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
           <h2>設定</h2><p>調整難度、畫質與注音提示，再返回上一個畫面。</p>
           <div class="flight-controls settings-fields">
           <label>難度 <span id="flight-difficulty-control"><select id="flight-difficulty"><option value="casual">休閒</option><option value="standard">標準</option><option value="rapid">極速</option></select></span></label>
-          <label>畫質 <select id="flight-quality"><option value="auto">自動</option><option value="high">高</option><option value="low">低</option></select></label>
+          <label>畫質 <select id="flight-quality"><option value="auto">自動</option><option value="high">高</option><option value="low">低</option></select><span id="flight-quality-runtime" hidden>（效能調整：低）</span></label>
           <label><input type="checkbox" id="flight-hints"> 注音提示</label>
           <label><input type="checkbox" id="flight-keyboard-position"> 顯示鍵盤位置提示（英文鍵位）</label>
           </div>
@@ -1290,7 +1296,8 @@ html,body { margin:0; background:#030818; color:#edfaff; }
             <div class="flight-actions"><button id="flight-start"></button><button id="flight-next" hidden>下一關</button><button id="flight-return">返回</button></div>
           </div>
         </div>
-      </div>`;
+      </div>
+      <div id="flight-damage-edge" aria-hidden="true"></div>`;
     const canvas = $("flight-canvas");
     flight = {
       ctx:canvas.getContext("2d"), phase:"ready", panel:"bridge", time:0, motionTime:0, lastFrame:0,
@@ -2239,9 +2246,9 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     surface.classList.add(kind);
   }
 
-  function removeEnemy(enemy) {
+  function removeEnemy(enemy,collision = false) {
     const g = flight;
-    flightEffect("remove",enemy);
+    flightEffect("remove",enemy,collision);
     enemy.tag.remove();
     g.enemies.splice(g.enemies.indexOf(enemy),1);
     if (g.lock === enemy) {
@@ -2282,7 +2289,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       sound("overdrive");
     }
     g.shotSide *= -1;
-    flightEffect("spawnLaser3d",enemy);
+    flightEffect("spawnLaser3d",enemy,destroy);
     const hit = {x:enemy.drawX ?? enemy.x, y:enemy.drawY ?? enemy.y, z:enemy.z, age:0, power,
       side:g.shotSide, tier:comboTier(g.combo)};
     g.lasers.push(hit);
@@ -2309,7 +2316,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
         store.campaign.lines[g.mission.id] = (store.campaign.lines[g.mission.id] || 0) + 1;
         if (g.mission.subject === LAW_SUBJECT && enemy.clean) store.lawClears[enemy.line.join("")] = true;
         g.bossKills = Number(g.boss);
-        finishFlight();
+        finishFlight(true);
         if (g.boss && !motionReduced.matches) {
           g.hitStop = .080;
           g.pulseUntil = g.time + .18;
@@ -2382,10 +2389,11 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     syncFlightNavigation();
   }
 
-  function finishFlight() {
+  function finishFlight(keepImpact = false) {
     const g = flight;
     if (!["active","paused"].includes(g.phase)) return;
     g.phase = "ended";
+    if (!keepImpact) flightEffect("pause");
     $("flight-input").disabled = true;
     syncFlightDifficulty();
     resetFlightInput("finish");
@@ -2641,7 +2649,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
         enemy.z = Math.max(partial && !enemy.units ? 5.4 : 5,enemy.z-dt*closingRate(enemy));
         if (enemy.z > 5) continue;
         createBurst(enemy,false);
-        removeEnemy(enemy);
+        removeEnemy(enemy,true);
         queueReplacement();
         damageShield(g.lessonIndex === 0 ? 8 : 12);
         if (g.phase !== "active") return;
@@ -2688,7 +2696,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     showToast("敵艦撞擊","impact");
     flightStatus(amount ? "護盾遭到撞擊，剩餘 " + flight.hp + "。" : "敵艦通過航道。");
     paintFlightHud();
-    if (!flight.hp) finishFlight();
+    if (!flight.hp) finishFlight(true);
     flight.shake = 11;
     flight.impactUntil = flight.time + .54;
   }
@@ -3213,7 +3221,8 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       const halfWidth = enemy.tag.offsetWidth*scale/2;
       const halfHeight = enemy.tag.offsetHeight*scale/2;
       const offset = Math.min(82,anchor.radius)+(enemy.line ? 15 : 9)+halfHeight;
-      return {enemy, halfWidth, halfHeight, x:anchor.x, y:anchor.y+(enemy.line ? offset : -offset)};
+      const y = anchor.passageY == null ? anchor.y+(enemy.line ? offset : -offset) : anchor.passageY+halfHeight;
+      return {enemy, halfWidth, halfHeight, x:anchor.x, y};
     }).sort((a,b) => a.y-b.y);
 
     const placed = bracket ? [bracket] : [];
@@ -3226,7 +3235,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       const clampY = y => Math.round(Math.max(hh+top,Math.min(bottom-hh,y)));
       const {x,y,radius} = enemy.screen;
       const ownCore = {left:x-radius*.65,right:x+radius*.65,top:y-radius*.45,bottom:y+radius*.45};
-      const obstacles = enemy.line ? [ownCore] : [...placed,ownCore];
+      const obstacles = enemy.line ? (enemy.screen.passageY == null ? [ownCore] : []) : [...placed,ownCore];
 
       // Each obstacle contributes the nearest legal offset on each side.
       const xs = [clampX(plate.x),clampX(0),clampX(width)];
@@ -3307,9 +3316,9 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     const STAR_COUNT = 2000;
     const Z_SCALE = .68;
     const palettes = {
-      player:[0x315985,0x4de7ff], foe:[0x923f59,0xff596c], gunship:[0xa04f36,0xffa257],
-      drone:[0x415d96,0x77c7ff], stealth:[0x564471,0xdb7fff], elite:[0xa87932,0xffdc77],
-      cruiser:[0x397388,0x74fff0], boss:[0x606497,0xff71b7], rock:[0x58556c,0x252137]
+      player:[0x084e9a,0x1aceff], foe:[0x9e2546,0xff465d], gunship:[0x9a391a,0xff954e],
+      drone:[0x493c9d,0x8d92ff], stealth:[0x793a93,0xdb7fff], elite:[0x9c5720,0xffc45d],
+      cruiser:[0x98432f,0xffa168], boss:[0x844297,0xff71b7], rock:[0x58556c,0x252137]
     };
     let gpu, scene, camera, canvas, overlay, ink, rim, player, stars, streaks, scenery, rocks;
     let position, view, origin, destination, direction, glowTexture, geometry, materials;
@@ -3317,7 +3326,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     const ships = new Map();
     const pools = new Map();
     const ordered = [];
-    const bolts = [], bursts = [];
+    const bursts = [];
     const aperture = {left:0,top:0,right:0,bottom:0};
     const damageScreen = {x:0,y:0,radius:0};
     const laserColor = 0x70efff;
@@ -3358,9 +3367,9 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       const [color,light] = palettes[type];
       const skin = material(color,light,.09);
       const dark = material(0x203149,color,.16);
-      const trim = material(light,light,.9);
+      const trim = material(light,light,.48);
       const p = (shape,paint,x,y,z,w,h,d,rx,ry,rz) => part(hull,shape,paint,x,y,z,w,h,d,rx,ry,rz);
-      const jets = [], pods = [];
+      const jets = [], pods = [], turrets = [], plating = [];
       let rotor;
       function engine(x,y,z,size) {
         p("tube",dark,x,y,z,size,size*1.8,size,Math.PI/2);
@@ -3372,8 +3381,13 @@ html,body { margin:0; background:#030818; color:#edfaff; }
         p("diamond",paint,x*side,y,z,w,h,d,0,side*sweep,side*.09);
       }
       function turret(x,y,z,size) {
-        p("tube",dark,x,y,z,size,size*.32,size);
-        for (const side of [-1,1]) p("box",trim,x+side*size*.23,y+size*.15,z-size*.22,size*.12,size*.12,size*.8);
+        const mount = new T.Group();
+        mount.position.set(x,y,z);
+        hull.add(mount);
+        part(mount,"tube",dark,0,0,0,size,size*.32,size);
+        for (const side of [-1,1]) part(mount,"box",trim,side*size*.23,size*.15,size*.33,size*.13,size*.13,size);
+        turrets.push(mount);
+
       }
       if (type === "player" || type === "foe" || type === "elite") {
         const ally = type === "player";
@@ -3421,35 +3435,45 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       } else {
         p("box",dark,0,0,.22,2.50,.66,4.75);
         p("diamond",skin,0,0,-.69,4.65,.67,4.68);
-        p("box",skin,0,.36,.64,1.15,.51,1.62);
+        plating.push(p("box",skin,0,.36,.64,1.15,.51,1.62));
         p("box",trim,0,.51,-.20,.93,.16,.09);
-        rotor = p("ring",trim,0,.1,-.08,2.68,2.68,1.02);
-        rotor.rotation.y = .2;
+        rotor = p("ring",material(0x863280,0xe64da6,.28),0,.15,-.08,2.68,2.68,1.02);
+        rotor.rotation.set(.77,.2,0);
         for (const side of [-1,1]) {
           wing(side,1.51,-.02,.3,2.36,.55,3.41,.53);
-          p("box",dark,side*1.5,0,.68,.78,.57,2.83);
+          plating.push(p("box",dark,side*1.5,0,.68,.78,.57,2.83));
           p("box",trim,side*1.9,.13,.25,.055,.11,1.81);
           turret(side*.91,.41,-.75,.48);
+          turret(side*1.48,.31,.90,.4);
+          for (let i=0;i<4;i++) p("box",trim,side*(.76+i*.21),.34,.17,.10,.05,.17);
           engine(side*1.47,0,2.01,.53);
           engine(side*.55,-.07,2.62,.43);
         }
         hull.rotation.set(.42,.37,0);
       }
       const beacon = glow(root,light,0,.13,0,type === "boss" ? 4 : 1.85);
-      const arrival = glow(root,0x9cdfff,0,0,0,2.5,.65);
+      const arrival = glow(root,light,0,0,0,2.5,.65);
+      const warpBar = part(root,"box",additive(light),0,0,0,.095,.078,4.5);
+      const dangerRing = glow(root,0xff274a,0,0,.2,2.7,1.7);
+      dangerRing.material.map = ringTexture;
+      const warning = glow(hull,0xff153e,0,0,1.12,2.7,1.45);
       const reticle = glow(root,0x52ffef,0,0,.4,2.7,1.7);
+      reticle.material.map = cornersTexture;
       const flash = glow(root,0xffffff,0,0,.25,1.9);
-      return {root,hull,jets,pods,rotor,beacon,arrival,reticle,flash,x:0,y:0,flashing:false,
+      return {type,root,hull,jets,pods,turrets,plating,rotor,beacon,arrival,warpBar,dangerRing,warning,reticle,flash,
+        x:0,y:0,flashing:false,wreckCount:0,anchor:{},
         screen:{x:0,y:0,radius:0,danger:false,tetherX:0,tetherY:0}};
     }
 
     function resetStar(i, initial) {
       const array = stars.geometry.attributes.position.array;
       const a = Math.random()*Math.PI*2;
-      const r = 1.5+Math.sqrt(Math.random())*60;
-      array[i] = Math.cos(a)*r*1.35;
+      const layer = i/3%3;
+      const far = 42+layer*(layer === 2 ? 52 : 40);
+      const r = 1.5+Math.sqrt(Math.random())*far*.57;
+      array[i] = Math.cos(a)*r*1.6;
       array[i+1] = Math.sin(a)*r;
-      array[i+2] = -4-Math.random()*(initial ? 126 : 17)-(initial ? 0 : 109);
+      array[i+2] = initial ? -4-Math.random()*(far-4) : -far+Math.random()*6;
     }
 
     function stream() {
@@ -3469,7 +3493,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       starGeometry.setAttribute("color",new T.BufferAttribute(colors,3));
       stars = new T.Points(starGeometry,new T.PointsMaterial({vertexColors:true,size:.16,
         transparent:true,opacity:.92,blending:T.AdditiveBlending,depthWrite:false}));
-      streaks = new T.LineSegments(buffer(STAR_COUNT),new T.LineBasicMaterial({color:0x72aeff,
+      streaks = new T.LineSegments(buffer(STAR_COUNT*2),new T.LineBasicMaterial({color:0x72aeff,
         transparent:true,opacity:.35,blending:T.AdditiveBlending,depthWrite:false}));
       stars.frustumCulled = streaks.frustumCulled = false;
       for (let i=0;i<STAR_COUNT*3;i+=3) resetStar(i,true);
@@ -3513,28 +3537,344 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       return new T.MeshBasicMaterial({color,opacity,transparent:true,depthWrite:false,blending:T.AdditiveBlending});
     }
 
-    function effects() {
-      for (let i=0;i<8;i++) {
-        const mesh = new T.Mesh(geometry.box,additive(laserColor));
-        mesh.visible = false;
-        scene.add(mesh);
-        bolts.push({mesh,start:new T.Vector3(),end:new T.Vector3(),age:1});
+    const SPARKS_PER_BURST = 50;
+    const SMOKE_COUNT = 160;
+    const SHOT_COUNT = 16;
+    const BURST_COUNT = 8;
+    const WRECK_COUNT = 12;
+    const shots = [], wrecks = [], smoke = [];
+    let smokeCloud, shield, edgeFlash, damageAge, fxTime, smokeCursor;
+    let chips, chipPose, chipColor;
+    let ringTexture, cornersTexture, damageOverlay, perfSum, perfFrames, automaticLow;
+    let flameStart, flameEnd;
+
+    function particleCloud(count,size,blending) {
+      const geo = new T.BufferGeometry();
+      for (const attribute of ["position","color"]) {
+        geo.setAttribute(attribute,new T.BufferAttribute(new Float32Array(count*3),3).setUsage(T.DynamicDrawUsage));
       }
-      for (let i=0;i<6;i++) {
+      const points = new T.Points(geo,new T.PointsMaterial({
+        map:glowTexture,vertexColors:true,size,transparent:true,depthWrite:false,blending
+      }));
+      points.frustumCulled = false;
+      return points;
+    }
+
+    function markerTexture(corners) {
+      const image = document.createElement("canvas");
+      image.width = image.height = 128;
+      const pen = image.getContext("2d");
+      pen.strokeStyle = "white";
+      pen.lineWidth = corners ? 4 : 3;
+      pen.beginPath();
+      if (corners) {
+        for (const x of [8,120]) for (const y of [8,120]) {
+          pen.moveTo(x,y === 8 ? 28 : 100);
+          pen.lineTo(x,y);
+          pen.lineTo(x === 8 ? 28 : 100,y);
+        }
+      } else {
+        pen.ellipse(64,64,58,49,0,0,Math.PI*2);
+      }
+      pen.stroke();
+      return new T.CanvasTexture(image);
+    }
+
+    function effects() {
+      for (let i=0;i<SHOT_COUNT;i++) {
         const root = new T.Group();
         root.visible = false;
-        const flash = glow(root,0xffba82,0,0,0,1);
-        const core = part(root,"sphere",additive(0xffd2a5),0,0,0,1,1,1);
-        const geo = new T.BufferGeometry();
-        const coords = new Float32Array(45*3);
-        const velocity = Float32Array.from(coords,() => Math.random()*2-1);
-        geo.setAttribute("position",new T.BufferAttribute(coords,3).setUsage(T.DynamicDrawUsage));
-        const sparks = new T.Points(geo,new T.PointsMaterial({color:0xffa365,
-          size:.09,transparent:true,blending:T.AdditiveBlending,depthWrite:false}));
-        sparks.frustumCulled = false;
+        scene.add(root);
+        const beam = part(root,"box",additive(laserColor),0,0,0,1,1,1);
+        const tail = part(root,"box",additive(laserColor,.32),0,0,0,1,1,1);
+        const body = part(root,"tube",material(0xaa7660,0xfe631d,.44),0,0,0,.17,.52,.17,Math.PI/2);
+        const flame = glow(root,0xff8b42,0,0,-.30,.91);
+        shots.push({root,beam,tail,body,flame,start:new T.Vector3(),end:new T.Vector3(),
+          previous:new T.Vector3(),age:0,life:0});
+      }
+      for (let i=0;i<BURST_COUNT;i++) {
+        const root = new T.Group();
+        root.visible = false;
+        const flash = glow(root,0xff8444,0,0,0,1);
+        const core = part(root,"sphere",additive(0xffc789),0,0,0,1,1,1);
+        const ring = part(root,"shock",additive(0xff9b5c),0,0,0,1,1,1);
+        const sparks = particleCloud(SPARKS_PER_BURST,.42,T.AdditiveBlending);
+        const velocity = new Float32Array(SPARKS_PER_BURST*3);
         root.add(sparks);
         scene.add(root);
-        bursts.push({root,flash,core,sparks,velocity,age:1,size:1});
+        bursts.push({root,flash,core,ring,sparks,velocity,age:0,life:0,size:1});
+      }
+      chipPose = new T.Object3D();
+      chipColor = new T.Color();
+      chips = ["chip","box"].map(shape => {
+        const mesh = new T.InstancedMesh(geometry[shape],additive(0xffffff,.78),bursts.length*5);
+        mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+        mesh.frustumCulled = false;
+        mesh.count = 0;
+        scene.add(mesh);
+        return mesh;
+      });
+      for (let i=0;i<WRECK_COUNT;i++) {
+        wrecks.push({age:0,life:0,mesh:null,ship:null,velocity:new T.Vector3(),
+          paint:new T.MeshStandardMaterial({color:0x9f4a35,emissive:0xbd341c,emissiveIntensity:.35,
+            roughness:.8,transparent:true,depthWrite:false})});
+      }
+      smokeCloud = particleCloud(SMOKE_COUNT,.43,T.NormalBlending);
+      smokeCloud.material.opacity = .55;
+      scene.add(smokeCloud);
+      for (let i=0;i<SMOKE_COUNT;i++) smoke.push({age:1,position:new T.Vector3()});
+      shield = part(scene,"sphere",additive(0x44bfff),0,0,0,1,1,1);
+      shield.material.wireframe = true;
+      shield.visible = false;
+      edgeFlash = 0;
+    }
+
+    function activeSlot(pool) {
+      return pool.find(item => item.age >= item.life) || pool[0];
+    }
+
+    function launch(kind,start,end,target=null) {
+      const shot = shots.find(item => item.age >= item.life) ||
+        shots.find(item => item.kind === "tracer") ||
+        shots.find(item => !item.destroy && !item.armor) || shots[0];
+      clearShot(shot);
+      shot.kind = kind;
+      shot.root.name = kind;
+      shot.start.copy(start);
+      shot.previous.copy(start);
+      shot.end.copy(end);
+      shot.target = target;
+      shot.age = 0;
+      shot.life = kind === "missile" ? .30 : kind === "laser" ? .115 : .95;
+      shot.smokeAt = 0;
+      return shot;
+    }
+
+    function spawnExplosion3d(pos,size,delay=0,heavy=false) {
+      const burst = activeSlot(bursts);
+      burst.root.position.copy(pos);
+      burst.size = size;
+      burst.age = -delay;
+      burst.life = heavy ? .74 : .40;
+      burst.heavy = heavy;
+      for (let i=0;i<burst.velocity.length;i++) burst.velocity[i] = Math.random()*2-1;
+    }
+
+    function releaseShipEffect(ship) {
+      if (!--ship.wreckCount && ship.retired) pools.get(ship.type).push(ship);
+    }
+
+    function releaseWreck(wreck) {
+      if (!wreck.mesh) return;
+      const {mesh,ship,parent} = wreck;
+      mesh.removeFromParent();
+      if (parent) {
+        parent.add(mesh);
+        mesh.position.copy(wreck.localPosition);
+        mesh.quaternion.copy(wreck.localRotation);
+        mesh.scale.copy(wreck.localScale);
+        mesh.material = wreck.originalPaint;
+        mesh.visible = false;
+      }
+      releaseShipEffect(ship);
+      wreck.mesh = wreck.ship = wreck.parent = wreck.originalPaint = null;
+      wreck.age = wreck.life;
+    }
+
+    function spawnDebris3d(ship,mesh,fromHull) {
+      const wreck = activeSlot(wrecks);
+      releaseWreck(wreck);
+      wreck.mesh = mesh;
+      wreck.ship = ship;
+      ship.wreckCount++;
+      wreck.age = 0;
+      wreck.life = fromHull ? .72 : ship.type === "boss" ? .92 : .34;
+      wreck.parent = fromHull ? mesh.parent : null;
+      (wreck.localPosition ??= new T.Vector3()).copy(mesh.position);
+      (wreck.localRotation ??= new T.Quaternion()).copy(mesh.quaternion);
+      (wreck.localScale ??= new T.Vector3()).copy(mesh.scale);
+      wreck.originalPaint = mesh.material;
+      scene.attach(mesh);
+      if (fromHull) mesh.material = wreck.paint;
+      else hideShipMarkers(ship);
+      mesh.visible = true;
+      wreck.velocity.set(fromHull ? Math.sign(mesh.position.x || 1)*2.6 : mesh.position.x > 0 ? 4 : -4,
+        fromHull ? 1.9 : -.5,fromHull ? 2.5 : ship.type === "boss" ? -1 : 14);
+    }
+
+    function hideShipMarkers(ship) {
+      ship.reticle.visible = ship.dangerRing.visible = ship.warning.visible = false;
+      ship.arrival.visible = ship.warpBar.visible = ship.flash.visible = false;
+    }
+
+    function strike(shot) {
+      const {type,destroy,ship,segment} = shot;
+      const boss = type === "boss";
+      const heavy = destroy || shot.kind === "missile";
+      spawnExplosion3d(shot.end,boss ? (destroy ? 3.9 : 1.1) :
+        destroy ? (type === "cruiser" ? 2.4 : 1.48) : heavy ? 1.27 : .63,0,heavy);
+      if (ship && ships.get(shot.target) === ship && !ship.retired) {
+        ship.hitAge = 0;
+        ship.visibleProgress = Math.max(ship.visibleProgress,segment+1);
+      }
+      if (shot.armor) {
+        spawnDebris3d(ship,shot.armor,true);
+        releaseShipEffect(ship);
+        shot.armor = null;
+      }
+      if (boss && destroy) {
+        for (let i=0;i<4;i++) {
+          destination.copy(shot.end);
+          destination.x += (i-1.5)*2.25;
+          destination.y += i%2 ? .9 : -.6;
+          spawnExplosion3d(destination,2.25,.10+i*.115,true);
+        }
+      }
+      if (shot.wreck) {
+        const wreckShip = shot.wreck;
+        if (boss) {
+          for (const plate of wreckShip.plating) spawnDebris3d(wreckShip,plate,true);
+          spawnDebris3d(wreckShip,wreckShip.root,false);
+        } else {
+          scene.remove(wreckShip.root);
+        }
+        releaseShipEffect(wreckShip);
+        shot.wreck = null;
+      }
+    }
+
+    function updateShots(dt) {
+      for (const shot of shots) {
+        if (shot.age >= shot.life) continue;
+        const {root,body,flame,beam,tail,target,kind} = shot;
+        const missile = kind === "missile";
+        if (target && ships.has(target)) {
+          destination.copy(ships.get(target).root.position).add(shot.offset);
+          shot.end.lerp(destination,Math.min(1,dt*18));
+        }
+        shot.age += dt;
+        if (shot.age >= shot.life) {
+          root.visible = false;
+          if (kind !== "tracer") strike(shot);
+          shot.target = shot.ship = null;
+          continue;
+        }
+        const progress = shot.age/shot.life;
+        root.visible = true;
+        root.position.lerpVectors(shot.start,shot.end,progress);
+        if (missile) {
+          root.position.x += shot.side*Math.sin(progress*Math.PI)*1.75;
+          root.position.y += Math.sin(progress*Math.PI)*1.05;
+        }
+        direction.subVectors(root.position,shot.previous);
+        if (direction.lengthSq() > 1e-6) root.lookAt(destination.copy(root.position).add(direction));
+        shot.previous.copy(root.position);
+        body.visible = flame.visible = missile;
+        beam.visible = tail.visible = !missile;
+        if (missile) {
+          flame.material.opacity = .82;
+          if (shot.age >= shot.smokeAt) {
+            for (let i=0;i<(low ? 2 : 5);i++) {
+              const puff = smoke[smokeCursor++ % SMOKE_COUNT];
+              puff.position.copy(root.position).addScaledVector(direction,-i*.18);
+              puff.age = 0;
+            }
+            shot.smokeAt = shot.age+.025;
+          }
+        } else {
+          const tracer = kind === "tracer";
+          beam.material.color.setHex(tracer ? 0xff783e : laserColor);
+          tail.material.color.copy(beam.material.color);
+          beam.scale.set(tracer ? .035 : .062,tracer ? .035 : .062,tracer ? .75 : 2.25);
+          tail.scale.set(.091,.091,tracer ? 1.15 : 3.65);
+          tail.position.z = -tail.scale.z*.54;
+        }
+      }
+    }
+
+    function updateEffects(dt) {
+      updateShots(dt);
+      for (const mesh of chips) mesh.count = 0;
+      for (const burst of bursts) {
+        burst.age += dt;
+        burst.root.visible = burst.age >= 0 && burst.age < burst.life;
+        if (!burst.root.visible) continue;
+        const t = burst.age/burst.life;
+        const fade = 1-t;
+        const radius = burst.size*(.75+t*2.5);
+        burst.flash.material.opacity = fade**2*.75;
+        burst.flash.scale.set(radius*1.45,radius*1.45,1);
+        burst.core.material.opacity = fade**5*.69;
+        burst.core.scale.setScalar(radius*.66);
+        burst.ring.quaternion.copy(camera.quaternion);
+        burst.ring.scale.setScalar(radius);
+        burst.ring.material.opacity = fade**2*.67;
+        burst.sparks.material.opacity = fade;
+        const points = burst.sparks.geometry.attributes.position;
+        const colors = burst.sparks.geometry.attributes.color;
+        const count = (burst.heavy ? SPARKS_PER_BURST : 20)*(low ? .4 : 1);
+        burst.sparks.geometry.setDrawRange(0,count);
+        for (let i=0;i<count;i++) {
+          const k = i*3;
+          const speed = burst.age*burst.size*(burst.heavy ? 5.1 : 6.3);
+          points.setXYZ(i,burst.velocity[k]*speed,burst.velocity[k+1]*speed,burst.velocity[k+2]*speed);
+          const warmth = Math.min(1,t+i/count*.54);
+          colors.setXYZ(i,flameStart.r+(flameEnd.r-flameStart.r)*warmth,
+            flameStart.g+(flameEnd.g-flameStart.g)*warmth,flameStart.b+(flameEnd.b-flameStart.b)*warmth);
+        }
+        points.needsUpdate = colors.needsUpdate = true;
+        if (!burst.heavy) continue;
+        chipColor.setHex(0xfe6b37).multiplyScalar(fade);
+        for (let i=0;i<(low ? 4 : 10);i++) {
+          const mesh = chips[i%2];
+          chipPose.position.fromArray(burst.velocity,i*3).multiplyScalar(burst.age*burst.size*5.4)
+            .add(burst.root.position);
+          chipPose.rotation.set(burst.age*(i+5),burst.age*(12-i),0);
+          chipPose.scale.setScalar(burst.size*(.035+(i%4)*.017)*fade);
+          chipPose.updateMatrix();
+          mesh.setMatrixAt(mesh.count,chipPose.matrix);
+          mesh.setColorAt(mesh.count++,chipColor);
+        }
+      }
+      for (const mesh of chips) {
+        mesh.visible = mesh.count > 0;
+        mesh.instanceMatrix.needsUpdate = true;
+        if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      }
+      for (const wreck of wrecks) {
+        if (!wreck.mesh) continue;
+        wreck.age += dt;
+        if (wreck.age >= wreck.life) { releaseWreck(wreck); continue; }
+        const life = 1-wreck.age/wreck.life;
+        wreck.mesh.position.addScaledVector(wreck.velocity,dt);
+        wreck.mesh.rotation.z += dt*(wreck.parent ? 5 : .8);
+        wreck.mesh.rotation.x += dt*1.65;
+        if (wreck.parent) wreck.paint.opacity = life;
+        else wreck.mesh.scale.copy(wreck.localScale).multiplyScalar(wreck.ship.type === "boss" ? .35+.65*life : life);
+      }
+      const points = smokeCloud.geometry.attributes.position;
+      const colors = smokeCloud.geometry.attributes.color;
+      let count = 0;
+      for (const puff of smoke) {
+        if (puff.age >= .32) continue;
+        puff.age += dt;
+        const fade = Math.max(0,1-puff.age/.32);
+        points.setXYZ(count,puff.position.x,puff.position.y+puff.age*.5,puff.position.z);
+        colors.setXYZ(count++,fade*.32,fade*.26,fade*.24);
+      }
+      points.needsUpdate = colors.needsUpdate = true;
+      smokeCloud.geometry.setDrawRange(0,count);
+      if (edgeFlash > 0) {
+        edgeFlash = Math.max(0,edgeFlash-dt*2.1);
+        damageOverlay.style.opacity = edgeFlash;
+      }
+      damageAge += dt;
+      shield.visible = damageAge < .31;
+      if (shield.visible) {
+        shield.position.copy(player.root.position);
+        shield.position.z -= .68;
+        shield.scale.set(2.55+damageAge*2.2,1.54+damageAge,1.18);
+        shield.material.opacity = .51*(1-damageAge/.31);
       }
     }
 
@@ -3546,10 +3886,14 @@ html,body { margin:0; background:#030818; color:#edfaff; }
         canvas = container.querySelector("#flight-gl");
         overlay = container.querySelector("#flight-projection");
         ink = overlay.getContext("2d");
+        damageOverlay = $("flight-damage-edge");
         gpu = new T.WebGLRenderer({canvas,antialias:!low,alpha:false,powerPreference:"high-performance"});
         canvas.addEventListener("webglcontextlost",contextLost);
         gpu.outputEncoding = T.sRGBEncoding;
-        gpu.setClearColor(0x040917);
+        gpu.setClearColor(0x020511);
+        gpu.toneMapping = T.LinearToneMapping;
+        gpu.toneMappingExposure = .82;
+        automaticLow = false;
         scene = new T.Scene();
         scene.fog = new T.FogExp2(0x070d23,.007);
         camera = new T.PerspectiveCamera(65,1,.14,230);
@@ -3562,7 +3906,8 @@ html,body { margin:0; background:#030818; color:#edfaff; }
           box:new T.BoxGeometry(), cone:new T.ConeGeometry(.5,1,5), tube:new T.CylinderGeometry(.5,.5,1,8),
           diamond:new T.OctahedronGeometry(.5), sphere:new T.SphereGeometry(.5,16,10),
           ring:new T.TorusGeometry(.5,.041,5,24), orbit:new T.RingGeometry(.40,.50,40),
-          rock:new T.IcosahedronGeometry(.5)
+          rock:new T.IcosahedronGeometry(.5), chip:new T.TetrahedronGeometry(.5),
+          shock:new T.RingGeometry(.46,.50,32)
         };
         geometry.orbit.rotateX(-Math.PI*.43);
         materials = new Map();
@@ -3577,14 +3922,19 @@ html,body { margin:0; background:#030818; color:#edfaff; }
         ctx.fillStyle = gradient;
         ctx.fillRect(0,0,64,64);
         glowTexture = new T.CanvasTexture(texture);
-        const sun = new T.DirectionalLight(0xffe4d2,1.12);
+        ringTexture = markerTexture(false);
+        cornersTexture = markerTexture(true);
+        flameStart = new T.Color(0xfff3bd);
+        flameEnd = new T.Color(0xf13a18);
+        const sun = new T.DirectionalLight(0xffe4d2,1.01);
         sun.position.set(-3,5,4);
-        rim = new T.DirectionalLight(0x659dff,.74);
+        rim = new T.DirectionalLight(0x659dff,.48);
         rim.position.set(2,-2,-5);
         rim.visible = !low;
-        scene.add(new T.AmbientLight(0x9dbcf7,.63),sun,rim);
+        scene.add(new T.AmbientLight(0x9dbcf7,.28),sun,rim);
         player = makeShip("player");
         player.hull.rotation.x = .40;
+        player.hull.add(player.flash);
         scene.add(player.root);
         stream();
         backdrop();
@@ -3618,8 +3968,11 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     function syncEnemies(g) {
       for (const [enemy,ship] of ships) {
         if (g.enemies.includes(enemy)) continue;
-        scene.remove(ship.root);
-        pools.get(enemy.type).push(ship);
+        const pendingImpact = shots.some(shot => shot.wreck === ship);
+        if (!pendingImpact && !wrecks.some(wreck => wreck.mesh === ship.root)) scene.remove(ship.root);
+        hideShipMarkers(ship);
+        ship.retired = true;
+        if (!ship.wreckCount) pools.get(enemy.type).push(ship);
         ships.delete(enemy);
       }
       for (const enemy of g.enemies) {
@@ -3629,9 +3982,17 @@ html,body { margin:0; background:#030818; color:#edfaff; }
         ship.root.rotation.set(0,0,0);
         ship.x = ship.y = 0;
         ship.fresh = true;
+        ship.retired = false;
+        ship.hitAge = 1;
+        ship.visibleProgress = enemy.progress;
+        for (const plate of ship.plating) plate.visible = true;
+        ship.visualEntry = enemy.entry === 1 ? 1 : 0;
+        ship.fireAt = fxTime + 1.2;
+        ship.turretIndex = 0;
+        ship.root.visible = true;
         if (enemy.units) {
           while (ship.pods.length < enemy.units.length) {
-            ship.pods.push(part(ship.hull,"box",material(0x9fdbdb,0x44cbbb,.36),0,.32,0,1.1,.23,.53));
+            ship.pods.push(part(ship.hull,"box",material(0xbb6348,0xff6538,.25),0,.38,0,1.34,.28,.59));
           }
         }
         ships.set(enemy,ship);
@@ -3658,11 +4019,16 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       const spread = Math.min(8.8,camera.aspect*6.1);
       const x = (lane[0]*spread+enemy.x)*(.23+.77*approach)+Math.sin(phase)*.57*weave;
       const laneY = lane[1] ? -.95 : 2.15;
-      const y = boss ? -enemy.y : laneY*(.42+.58*approach)-enemy.y+Math.cos(phase*.72+enemy.seed)*.37*weave;
+      const y = boss ? 4.15 : laneY*(.42+.58*approach)-enemy.y+Math.cos(phase*.72+enemy.seed)*.37*weave;
       const velocityX = dt && !ship.fresh ? clamp((x-ship.x)/dt,-3,3) : 0;
       const velocityY = dt && !ship.fresh ? clamp((y-ship.y)/dt,-3,3) : 0;
       ship.x = x; ship.y = y; ship.fresh = false;
-      ship.root.position.set(x,y,-enemy.z*Z_SCALE);
+      ship.visualEntry = Math.min(1,ship.visualEntry+dt/(boss ? 2.4 : .44));
+      const arriving = 1-ship.visualEntry;
+      ship.hitAge += dt;
+      const recoil = Math.max(0,1-ship.hitAge/.18);
+      const depth = boss ? 22+Math.pow(arriving,2)*54 : enemy.z*Z_SCALE+recoil*.44;
+      ship.root.position.set(boss ? 0 : x,y,-depth);
       if (!boss) {
         ship.root.rotation.y += (Math.PI+.12*velocityX-ship.root.rotation.y)*(enemy.entry < 1 ? 1 : damping);
         ship.root.rotation.z += (-.19*velocityX-ship.root.rotation.z)*damping;
@@ -3670,12 +4036,16 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       } else {
         ship.rotor.rotation.z = g.motionTime*.21;
       }
-      const scale = boss ? Math.min(1.08,camera.aspect*.87) : enemy.units ? 1.2 : 1.25;
+      const scale = boss ? Math.min(3.55,camera.aspect*2.0) : enemy.units ? 1.2 : 1.25;
       ship.root.scale.setScalar(scale);
-      ship.pods.forEach((pod,i) => {
-        pod.visible = i < enemy.units.length && i >= enemy.progress;
-        pod.position.z = -.68+i*(1.55/Math.max(1,enemy.units.length-1));
-      });
+      ship.hull.scale.z = reduced ? 1 : 1+arriving**3*1.3;
+      for (let i=0;i<ship.pods.length;i++) {
+        const pod = ship.pods[i];
+        if (pod.parent !== ship.hull) continue;
+        pod.visible = i < enemy.units.length && i >= ship.visibleProgress;
+        pod.position.z = -.66+i*(1.48/Math.max(1,enemy.units.length-1));
+      }
+      if (boss) updateTurrets(ship,g);
       const danger = !g.demo && g.phase === "active" && !enemy.line && enemy.entry === 1 &&
         (enemy.z < 9 || (enemy === closest && enemy.z < 14));
       const threat = danger && enemy.z < 9;
@@ -3686,15 +4056,23 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       enemy.tag.classList.toggle("urgent",urgent);
       if (danger) enemy.tag.style.setProperty("--danger-distance",Math.min(100,(14-enemy.z)/9*100)+"%");
       ship.beacon.visible = !low;
-      ship.beacon.material.opacity = boss ? .12+.04*Math.sin(g.motionTime*3) : .24;
-      const arrived = g.time-enemy.arrived;
-      ship.arrival.visible = !reduced && (enemy.entry < 1 || arrived < .23);
-      ship.arrival.material.opacity = enemy.entry < 1 ? .52 : .7*(1-arrived/.23);
-      ship.reticle.visible = danger || enemy === g.lock;
-      ship.reticle.material.color.setHex(danger ? 0xff254f : 0x52ffef);
-      ship.reticle.material.opacity = danger ? .64 : .36;
-      ship.flash.visible = enemy.flashUntil > g.time;
-      ship.flash.material.opacity = clamp((enemy.flashUntil-g.time)*6,0,1);
+      ship.beacon.material.opacity = boss ? .13 : .19;
+      ship.arrival.visible = ship.warpBar.visible = !reduced && arriving > .04 && g.phase !== "paused";
+      ship.arrival.material.opacity = .65*arriving;
+      ship.arrival.scale.set(boss ? 5.2 : 2.7,.65,1);
+      ship.warpBar.scale.z = 3+arriving*12;
+      ship.warpBar.material.opacity = arriving*.76;
+      const alarm = clamp((15-enemy.z)/10,0,1)*(.78+.22*Math.sin(g.motionTime*11));
+      ship.dangerRing.visible = ship.warning.visible = danger;
+      ship.dangerRing.material.opacity = alarm*.83;
+      ship.warning.material.opacity = alarm*.82;
+      ship.dangerRing.scale.set(2.85+alarm*.35,1.68+alarm*.28,1);
+      ship.reticle.visible = enemy === g.lock && g.phase !== "paused";
+      const contraction = 1+clamp(1-(g.time-g.lockAt)/.25,0,1)*.52;
+      ship.reticle.scale.set((boss ? 4.95 : 2.77)*contraction,(boss ? 1.94 : 1.73)*contraction,1);
+      ship.reticle.material.opacity = .91;
+      ship.flash.visible = recoil > 0;
+      ship.flash.material.opacity = recoil*.50;
       if (ship.flashing !== ship.flash.visible) {
         ship.flashing = ship.flash.visible;
         const hitPaint = material(0xe7f6ff,0xd4efff,.68);
@@ -3706,7 +4084,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       }
       for (const jet of ship.jets) {
         jet.halo.visible = !low;
-        jet.halo.material.opacity = .65+.15*Math.sin(g.motionTime*5+enemy.seed);
+        jet.halo.material.opacity = .49+.16*Math.sin(g.motionTime*5+enemy.seed);
       }
       const screen = ship.screen;
       const visible = projectToScreen(ship.root.position,screen);
@@ -3717,10 +4095,11 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       }
       const hullRadius = screen.radius;
       destination.copy(ship.root.position);
-      destination.y += (boss ? .67 : .52)*scale;
-      projectToScreen(destination,ship.anchor ||= {});
+      destination.y += (boss ? -.27 : .52)*scale;
+      projectToScreen(destination,ship.anchor);
       screen.tetherX = ship.anchor.x;
       screen.tetherY = ship.anchor.y;
+      screen.passageY = boss ? Math.min(height*.58,screen.y+hullRadius*scale*.66) : null;
       screen.radius = hullRadius*scale*(boss ? 2.27 : enemy.units ? .89 : .94);
       screen.danger = danger;
       enemy.screen = screen;
@@ -3730,23 +4109,37 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       ordered.push(enemy);
     }
 
+    function updateTurrets(ship,g) {
+      for (const turret of ship.turrets) turret.lookAt(player.root.position);
+      if (ship.visualEntry < .85 || g.phase !== "active" || fxTime < ship.fireAt) return;
+      ship.fireAt = fxTime+.68;
+      const index = ship.turretIndex++ % ship.turrets.length;
+      const turret = ship.turrets[index];
+      origin.set(0,.07,.42);
+      turret.localToWorld(origin);
+      destination.copy(player.root.position);
+      destination.x += (index%2 ? -1 : 1)*2.6;
+      destination.z = -.52;
+      launch("tracer",origin,destination);
+    }
+
     function updateStream(dt,g,pulse,reduced) {
       const count = low ? STAR_COUNT/2 : STAR_COUNT;
       const points = stars.geometry.attributes.position;
       const lines = streaks.geometry.attributes.position;
       const advance = dt*(reduced ? 3 : 9+g.speed*12+pulse*52);
-      const length = reduced ? 0 : Math.max(0,g.speed-.69)**2*.93+pulse*11;
+      const length = reduced ? 0 : Math.max(0,g.speed-.67)**2*2.65+pulse*14;
       let segments = 0;
       for (let i=0; i<count*3; i+=3) {
         const p = points.array;
-        p[i+2] += advance;
+        p[i+2] += advance*(1-i/3%3*.23);
         if (p[i+2] > -.8) resetStar(i,false);
-        if (length < .035 || i%6) continue;
+        if (length < .035 || (low && i%6)) continue;
         const j = segments++*6;
         lines.array[j] = lines.array[j+3] = p[i];
         lines.array[j+1] = lines.array[j+4] = p[i+1];
         lines.array[j+2] = p[i+2];
-        lines.array[j+5] = p[i+2]-length;
+        lines.array[j+5] = p[i+2]-length*(1-i/3%3*.27);
       }
       points.needsUpdate = lines.needsUpdate = true;
       stars.geometry.setDrawRange(0,count);
@@ -3763,15 +4156,15 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       });
     }
 
-    function updatePlayer(g,dt,damping,pulse,reduced) {
+    function updatePlayer(g,dt,damping,pulse,warp,reduced) {
       const target = ships.get(g.lock)?.root.position;
-      const aim = target && !reduced ? clamp(target.x*.032,-.33,.33) : 0;
+      const aim = target && !reduced && !g.passage ? clamp(target.x*.032,-.33,.33) : 0;
       yaw += (aim-yaw)*damping;
       bank += (-aim*.65-bank)*damping;
       recoil *= Math.exp(-dt*18);
       shake *= Math.exp(-dt*19);
-      const vibration = reduced ? 0 : shake;
-      fov += (65+pulse*7-fov)*damping;
+      const vibration = reduced || g.passage ? 0 : shake;
+      fov = reduced ? 65 : fov+((65+(g.passage ? warp : pulse)*5.4)-fov)*damping;
       camera.fov = fov;
       camera.position.set(yaw*.27+Math.sin(g.time*137)*vibration,Math.cos(g.time*117)*vibration*.57,0);
       camera.rotation.set(0,-yaw*.20,bank*.12);
@@ -3779,18 +4172,19 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       camera.updateMatrixWorld();
       const depth = 3.55;
       const heightAtShip = depth*Math.tan(fov*Math.PI/360);
-      const shipScale = clamp(camera.aspect*.54,.30,.71);
+      const shipScale = .66;
       player.root.scale.setScalar(shipScale);
-      player.root.position.set(yaw*.69,-heightAtShip*.56,-depth+recoil);
+      player.root.position.set(yaw*.69,-heightAtShip*.645,-depth+recoil);
       player.root.rotation.set(0,-yaw,bank);
-      player.arrival.visible = player.reticle.visible = false;
+      player.arrival.visible = player.warpBar.visible = player.reticle.visible = player.dangerRing.visible = player.warning.visible = false;
       player.beacon.visible = !low;
       player.beacon.material.opacity = .32;
       player.flash.visible = recoil > .025;
-      player.flash.position.set(.83*muzzleSide,.32,-.82);
-      player.flash.material.opacity = clamp(recoil*4,0,1);
+      player.flash.position.set(.83*muzzleSide,-.02,-.86);
+      player.flash.scale.set(.83,.83,1);
+      player.flash.material.opacity = clamp(recoil*7,0,1);
       for (const jet of player.jets) {
-        const length = .42+g.speed*.32+pulse*.52;
+        const length = .42+g.speed*.32+pulse*1.24;
         jet.flame.scale.y = length;
         jet.flame.position.z = jet.z+jet.size*.85+length*.49;
         jet.halo.visible = !low;
@@ -3799,36 +4193,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       }
     }
 
-    function updateEffects(dt) {
-      for (const bolt of bolts) {
-        bolt.age += dt;
-        bolt.mesh.visible = bolt.age < .12;
-        if (!bolt.mesh.visible) continue;
-        const travel = bolt.age/.12;
-        bolt.mesh.position.lerpVectors(bolt.start,bolt.end,travel);
-        direction.subVectors(bolt.end,bolt.start);
-        bolt.mesh.scale.set(.065,.065,Math.min(2.1,direction.length()*.24));
-        bolt.mesh.lookAt(bolt.end);
-      }
-      for (const burst of bursts) {
-        burst.age += dt;
-        burst.root.visible = burst.age > 0 && burst.age < .50;
-        if (!burst.root.visible) continue;
-        const life = 1-burst.age*2;
-        burst.flash.material.opacity = life*life;
-        const radius = burst.size*(.65+burst.age*2.9);
-        burst.flash.scale.set(radius,radius,1);
-        burst.core.material.opacity = life**5*.65;
-        burst.core.scale.setScalar(radius*.52);
-        burst.sparks.material.opacity = life;
-        const points = burst.sparks.geometry.attributes.position;
-        burst.sparks.geometry.setDrawRange(0,low ? 18 : 45);
-        for (let i=0;i<points.array.length;i++) points.array[i] = burst.velocity[i]*burst.age*burst.size*3;
-        points.needsUpdate = true;
-      }
-    }
-
-    function update(g,dt) {
+    function update(g,dt,elapsed) {
       if (g.phase === "paused" && paused) return false;
       paused = g.phase === "paused";
       syncEnemies(g);
@@ -3838,12 +4203,25 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       const combo = clamp(((g.pulseUntil || 0)-g.time)/.18,0,1);
       const pulse = reduced ? 0 : Math.max(warp,combo,g.frenzyUntil > g.time ? .48 : 0);
       $("view-game").toggleAttribute("data-warp",warp>.58 && !reduced);
-      updatePlayer(g,dt,damping,pulse,reduced);
+      updatePlayer(g,dt,damping,pulse,warp,reduced);
       updateStream(dt,g,pulse,reduced);
-      updateEffects(dt);
+      const effectStep = paused ? 0 : Math.min(.10,elapsed);
+      fxTime += effectStep;
+      if (!paused && !low && g.phase === "active" && elapsed > 0) {
+        perfSum += elapsed;
+        if (++perfFrames === 60) {
+          if (perfSum/60 > .024) {
+            low = automaticLow = true;
+            rim.visible = false;
+            syncFlightQuality();
+          }
+          perfSum = perfFrames = 0;
+        }
+      }
       ordered.length = 0;
       const closest = nearestEnemy(enemy => enemy.entry === 1);
       for (const [enemy,ship] of ships) updateEnemy(enemy,ship,g,dt,damping,reduced,closest);
+      updateEffects(effectStep);
       const locked = g.lock?.screen;
       if (locked) {
         const {x,y,radius:r} = locked;
@@ -3855,7 +4233,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       ink.setTransform(pixelRatio,0,0,pixelRatio,0,0);
       ink.clearRect(0,0,width,height);
       drawTagTethers(ink,ordered);
-      if (locked) drawTargetLock(ink,aperture);
+
       ink.font = "bold 18px system-ui";
       ink.fillStyle = "#fff9bc";
       for (const effect of g.damage) {
@@ -3865,13 +4243,6 @@ html,body { margin:0; background:#030818; color:#edfaff; }
         ink.fillText("−"+effect.amount,damageScreen.x+7,damageScreen.y-14-effect.age*42);
       }
       ink.globalAlpha = 1;
-      if (g.impactUntil > g.time) {
-        ink.strokeStyle = "#ff3656";
-        ink.lineWidth = 6;
-        ink.globalAlpha = (g.impactUntil-g.time)*1.2;
-        ink.strokeRect(2,2,width-4,height-4);
-        ink.globalAlpha = 1;
-      }
       return true;
     }
 
@@ -3879,35 +4250,47 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       gpu.render(scene,camera);
     }
 
-    function spawnLaser3d(enemy) {
+    function spawnLaser3d(enemy,destroy) {
       const ship = ships.get(enemy);
       if (!ship) return;
-      const bolt = bolts.find(item => item.age >= .12) || bolts[0];
       muzzleSide = flight.shotSide;
-      origin.set(.83*muzzleSide,-.02,-.88);
+      origin.set(.83*muzzleSide,-.02,-.86);
       player.hull.localToWorld(origin);
-      bolt.start.copy(origin);
-      bolt.end.copy(ship.root.position);
-      bolt.age = 0;
-      recoil = motionReduced.matches ? .04 : .16;
-      spawnExplosion3d(bolt.end,enemy.type === "boss" ? 1.5 : .63,.11);
+      const segment = enemy.progress-1;
+      const pod = ship.pods[segment];
+      if (pod?.parent === ship.hull) pod.getWorldPosition(destination);
+      else {
+        destination.copy(ship.root.position);
+        if (enemy.type === "boss" && !destroy) {
+          destination.set(((segment%7)-3)*.46,.36,segment%2 ? .74 : -.50);
+          ship.hull.localToWorld(destination);
+        }
+      }
+      const missile = flight.combo >= 5 || (enemy.type === "cruiser" && destroy);
+      const shot = launch(missile ? "missile" : "laser",origin,destination,destroy ? null : enemy);
+      (shot.offset ??= new T.Vector3()).subVectors(shot.end,ship.root.position);
+      shot.side = muzzleSide;
+      shot.type = enemy.type;
+      shot.destroy = destroy;
+      shot.ship = ship;
+      shot.segment = segment;
+      if (!destroy && pod?.parent === ship.hull) {
+        ship.wreckCount++;
+        shot.armor = pod;
+      }
+      if (destroy) {
+        ship.wreckCount++;
+        shot.wreck = ship;
+      }
+      recoil = motionReduced.matches ? .038 : .135;
     }
 
-    function spawnExplosion3d(pos,size,delay=0) {
-      const burst = bursts.find(item => item.age >= .50) || bursts[0];
-      burst.root.position.copy(pos);
-      burst.size = size;
-      burst.age = -delay;
-    }
-
-    function spawnDebris3d() {
-      // D2 can add detached mesh fragments here.
-    }
-
-    function remove(enemy) {
+    function remove(enemy,collision) {
       const ship = ships.get(enemy);
-      if (ship) spawnExplosion3d(ship.root.position,enemy.type === "boss" ? 4.8 : 2,.11);
-      spawnDebris3d(enemy);
+      if (!ship || !collision) return;
+      destination.copy(ship.root.position);
+      spawnExplosion3d(destination,1.26,0,true);
+      spawnDebris3d(ship,ship.root,false);
     }
 
     function miss() {
@@ -3916,27 +4299,47 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     }
 
     function impact() {
-      shake = .10;
+      shake = motionReduced.matches ? 0 : .115;
+      damageAge = 0;
+      edgeFlash = .86;
     }
 
     function reset() {
       paused = false;
-      recoil = shake = yaw = bank = 0;
+      recoil = shake = yaw = bank = fxTime = perfSum = perfFrames = smokeCursor = 0;
       fov = 65;
       muzzleSide = 1;
       pause();
     }
 
+    function clearShot(shot) {
+      if (shot.armor) shot.ship.visibleProgress = Math.max(shot.ship.visibleProgress,shot.segment+1);
+      if (shot.wreck?.retired) scene.remove(shot.wreck.root);
+      if (shot.wreck || shot.armor) releaseShipEffect(shot.ship);
+      shot.wreck = shot.armor = shot.ship = shot.target = null;
+      shot.destroy = false;
+      shot.age = shot.life;
+      shot.root.visible = false;
+    }
+
     function pause() {
-      shake = 0;
-      for (const bolt of bolts) {
-        bolt.age = 1;
-        bolt.mesh.visible = false;
-      }
+      shake = recoil = edgeFlash = 0;
+      damageAge = 1;
+      damageOverlay.style.opacity = 0;
+      shield.visible = false;
+      for (const shot of shots) clearShot(shot);
       for (const burst of bursts) {
-        burst.age = 1;
+        burst.age = burst.life;
         burst.root.visible = false;
       }
+      for (const wreck of wrecks) releaseWreck(wreck);
+      for (const [enemy,ship] of ships) {
+        ship.hitAge = 1;
+        ship.visibleProgress = enemy.progress;
+      }
+      for (const puff of smoke) puff.age = 1;
+      for (const mesh of chips) mesh.visible = false;
+      smokeCloud.geometry.setDrawRange(0,0);
     }
 
     function dispose() {
@@ -3946,11 +4349,16 @@ html,body { margin:0; background:#030818; color:#edfaff; }
         if (node.geometry && !node.isSprite) geometries.add(node.geometry);
         if (node.material) paints.add(node.material);
       }
+      if (gpu && shield) pause();
+      if (chips) for (const mesh of chips) mesh.dispose();
       scene?.traverse(collect);
+      for (const wreck of wrecks) paints.add(wreck.paint);
       for (const pool of pools.values()) for (const ship of pool) ship.root.traverse(collect);
       for (const geo of geometries) geo.dispose();
       for (const paint of paints) paint.dispose();
       glowTexture?.dispose();
+      ringTexture?.dispose();
+      cornersTexture?.dispose();
       canvas?.removeEventListener("webglcontextlost",contextLost);
       if (gpu) {
         gpu.dispose();
@@ -3962,11 +4370,13 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       width = height = pixelRatio = 0;
       ships.clear();
       pools.clear();
-      bolts.length = bursts.length = ordered.length = 0;
+      shots.length = bursts.length = ordered.length = wrecks.length = smoke.length = 0;
+      shield = smokeCloud = ringTexture = cornersTexture = chips = null;
+      automaticLow = false;
     }
 
     return {init,resize,syncEnemies,update,render,dispose,reset,pause,remove,miss,impact,spawnLaser3d,
-      spawnExplosion3d,spawnDebris3d, get info() { return gpu?.info; }};
+      spawnExplosion3d,spawnDebris3d, get automaticLow() { return automaticLow; }, get info() { return gpu?.info; }};
   })();
 
   function showFlightRenderer(enabled) {
@@ -3975,6 +4385,10 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     $("flight-canvas").style.visibility = enabled ? "hidden" : "";
     $("flight-gl").hidden = $("flight-projection").hidden = !enabled;
     $("flight-stage").classList.toggle("webgl-flight",enabled);
+    if (!enabled) {
+      $("flight-quality-runtime").hidden = true;
+      $("view-game").dataset.quality = flight.low ? "low" : "high";
+    }
   }
 
   function fallbackFlight3d(error) {
@@ -3989,22 +4403,22 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     if (error) console.warn("WebGL flight unavailable",error.message);
   }
 
-  function flightEffect(name,enemy) {
+  function flightEffect(name,...args) {
     if (!flight.use3d) return;
-    try { renderer3d[name](enemy); }
+    try { renderer3d[name](...args); }
     catch (error) { fallbackFlight3d(error); }
   }
 
-  function drawFlightFrame(dt) {
+  function drawFlightFrame(dt,elapsed = dt) {
     const g = flight;
     if (g.use3d) {
       try {
         const w = g.canvasWidth, h = g.canvasHeight;
         if (!w || !h) return;
-        const ratio = g.low ? 1 : Math.min(devicePixelRatio || 1,1.5);
+        const ratio = g.low || renderer3d.automaticLow ? 1 : Math.min(devicePixelRatio || 1,1.5);
         if (renderer3d.resize(w,h,ratio) && g.lock?.passage) centerPassageCursor(g.lock);
         Object.assign(g,{width:w,height:h,ratio});
-        if (renderer3d.update(g,g.phase === "paused" ? 0 : dt)) renderer3d.render();
+        if (renderer3d.update(g,g.phase === "paused" ? 0 : dt,elapsed)) renderer3d.render();
         return;
       } catch (error) {
         fallbackFlight3d(error);
@@ -4657,7 +5071,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       sound("lock");
     }
     advanceFlightSpeed(dt);
-    drawFlightFrame(dt);
+    drawFlightFrame(dt,elapsed);
     flightFrame = requestAnimationFrame(animateFlight);
   }
 
