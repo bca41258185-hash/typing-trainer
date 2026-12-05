@@ -1,0 +1,8 @@
+sources/
+screenshot.png
+*.log
+PROMPT_*.md
+PROMPT_CHECK.md
+arch-content-notes.md
+agy_check.log
+.DS_Store

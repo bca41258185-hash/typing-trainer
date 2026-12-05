@@ -1,0 +1,1633 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>打字訓練</title>
+<style>
+
+:root {
+  --bg: #f3ebe0;
+  --paper: #fffaf3;
+  --ink: #3a2f28;
+  --muted: #7a6a5e;
+  --line: #e4d6c6;
+  --sage: #5c8a66;
+  --sage-s: #dceade;
+  --terra: #c45c3e;
+  --terra-s: #f6ddd5;
+  --gold: #c9a06a;
+  --ok: #2d7a4a;
+  --ok-s: #d5efde;
+  --bad: #c4473a;
+  --bad-s: #f8d6d1;
+  --shadow: 0 8px 28px rgba(80, 50, 30, .08);
+  --finger-lp: #f0c4c8;
+  --finger-lr: #f0d0a8;
+  --finger-lm: #e4e4b0;
+  --finger-li: #b8dcc8;
+  --finger-ri: #b4d4e6;
+  --finger-rm: #c8c0e8;
+  --finger-rr: #e4c4d4;
+  --finger-rp: #ecd4bc;
+  --finger-th: #ddd6ca;
+  font-family: system-ui, "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", "Heiti TC", sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); }
+body { min-height: 100vh; }
+button, select, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+.hidden { display: none !important; }
+
+#app { max-width: 1080px; margin: 0 auto; padding: 16px 18px 48px; }
+
+header.app {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px;
+  margin-bottom: 18px;
+}
+header.app h1 { font-size: 1.35rem; margin: 0; letter-spacing: .04em; font-weight: 700; }
+header.app .sub { color: var(--muted); font-size: .9rem; margin: 2px 0 0; }
+.brand { flex: 1 1 auto; min-width: 180px; }
+nav.tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+nav.tabs button, .btn {
+  border: 1px solid var(--line); background: var(--paper);
+  border-radius: 999px; padding: 8px 16px; box-shadow: var(--shadow);
+}
+nav.tabs button.active, .btn.primary {
+  background: var(--ink); color: #fffaf3; border-color: var(--ink);
+}
+.btn.primary:hover { filter: brightness(1.08); }
+.btn.ghost { background: transparent; box-shadow: none; }
+.btn.danger { color: var(--bad); border-color: #e8b8b0; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn.sage { background: var(--sage); color: #fff; border-color: var(--sage); }
+
+.pills { display: flex; gap: 10px 16px; flex-wrap: wrap; color: var(--muted); font-size: .92rem; }
+.pills .hi { color: var(--terra); font-weight: 700; }
+.pills .ok { color: var(--sage); font-weight: 700; }
+
+.card {
+  background: var(--paper); border: 1px solid var(--line);
+  border-radius: 16px; padding: 18px 18px 16px; box-shadow: var(--shadow);
+}
+.card h2 { margin: 0 0 6px; font-size: 1.12rem; }
+.lead { margin: 0 0 14px; color: var(--muted); line-height: 1.6; }
+
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.toolbar button { border-radius: 10px; }
+
+.grid-lessons {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 10px;
+}
+.lesson {
+  text-align: left; border: 1px solid var(--line); background: #fff;
+  border-radius: 14px; padding: 12px 14px; box-shadow: none;
+  display: flex; flex-direction: column; gap: 4px; min-height: 108px;
+}
+.lesson .num { font-size: .75rem; color: var(--muted); letter-spacing: .04em; }
+.lesson .title { font-weight: 700; }
+.lesson .meta { font-size: .82rem; color: var(--muted); }
+.lesson.passed { border-color: #bad9c2; background: var(--sage-s); }
+.lesson.locked { opacity: .55; cursor: not-allowed; background: #f3eee8; }
+.lesson.next { outline: 2px solid var(--terra); }
+.lesson:not(.locked):hover { border-color: var(--gold); }
+
+.form-grid { display: grid; gap: 14px; grid-template-columns: 1fr 1fr; }
+@media (max-width: 720px) { .form-grid { grid-template-columns: 1fr; } }
+label.field { display: flex; flex-direction: column; gap: 6px; font-size: .9rem; }
+label.field span { color: var(--muted); }
+select, input[type="number"], input[type="text"], textarea#custom-text, textarea#typer {
+  border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px;
+  background: #fff; width: 100%;
+}
+textarea#custom-text { min-height: 90px; resize: vertical; }
+.full { grid-column: 1 / -1; }
+.row-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+
+.stats {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+  margin-bottom: 12px;
+}
+@media (max-width: 560px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+.stat { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+.stat .k { font-size: .78rem; color: var(--muted); }
+.stat .v { font-size: 1.35rem; font-weight: 700; letter-spacing: .02em; }
+.stat .v.warn { color: var(--terra); }
+.stat .v.good { color: var(--sage); }
+
+.practice-top { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
+.toggles { display: flex; gap: 8px; flex-wrap: wrap; }
+.toggles label { display: flex; align-items: center; gap: 6px; font-size: .86rem; color: var(--muted); user-select: none; }
+
+.hint-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  background: var(--terra-s); border-radius: 12px; padding: 8px 12px; margin-bottom: 10px;
+  font-size: .92rem;
+}
+.hint-bar .finger { font-weight: 700; color: var(--terra); }
+.hint-bar .bump { color: var(--muted); font-size: .85rem; }
+.lesson-note { background: #fff6e8; border: 1px solid #edd7b0; border-radius: 12px; padding: 8px 12px; margin-bottom: 10px; font-size: .9rem; color: #6a542e; }
+
+.passage-wrap {
+  background: #fff; border: 1px solid var(--line); border-radius: 16px;
+  padding: 18px 16px; min-height: 148px; max-height: 280px; overflow: auto;
+  margin-bottom: 12px; line-height: 2.05; font-size: 1.28rem;
+  letter-spacing: .03em; cursor: text; white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.passage-wrap.en { font-family: "Cascadia Mono", "Sarasa Mono TC", "Noto Sans Mono", ui-monospace, Menlo, Consolas, monospace; letter-spacing: 0; line-height: 1.9; font-size: 1.22rem; }
+.ch { border-radius: 3px; padding: 1px 0; }
+.ch.space { border-bottom: 1px dotted #d0c4b6; }
+.ch.ok { color: var(--ok); background: var(--ok-s); }
+.ch.bad { color: var(--bad); background: var(--bad-s); text-decoration: underline; }
+.ch.done { color: #b0a398; }
+.ch.now { background: #ffe08a; outline: 2px solid var(--gold); border-radius: 3px; }
+.ime-preview { color: var(--muted); background: #eee7dc; border-radius: 4px; margin-left: 2px; padding: 0 4px; }
+
+.input-wrap { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+.input-wrap .lbl { font-size: .82rem; color: var(--muted); }
+#typer { font-size: 1.05rem; min-height: 54px; }
+
+.keyboard {
+  background: var(--paper); border: 1px solid var(--line); border-radius: 16px;
+  padding: 10px 8px 12px; overflow-x: auto;
+}
+.kb-row { display: flex; justify-content: center; gap: 4px; margin: 4px 0; }
+.key {
+  --f: #efe8de;
+  background: var(--f);
+  border: 1px solid rgba(80,50,30,.12);
+  border-radius: 8px; min-width: 42px; height: 46px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  font-size: .78rem; position: relative; user-select: none; flex: 0 0 auto;
+  box-shadow: 0 2px 0 rgba(80,50,30,.12);
+}
+.key .sub { font-size: .62rem; color: var(--muted); line-height: 1; }
+.key.wide { min-width: 70px; }
+.key.space { min-width: min(320px, 46vw); }
+.key.bump::after {
+  content: ""; position: absolute; bottom: 6px; width: 10px; height: 2px;
+  background: #6a5a4e; border-radius: 2px;
+}
+.key.next { outline: 3px solid var(--terra); transform: translateY(-2px); background: #fff; z-index: 1; }
+.key.shift-on { outline: 3px solid var(--gold); }
+.key.flash-bad { background: #e07070 !important; color: #fff; }
+.key[data-finger="lp"] { --f: var(--finger-lp); }
+.key[data-finger="lr"] { --f: var(--finger-lr); }
+.key[data-finger="lm"] { --f: var(--finger-lm); }
+.key[data-finger="li"] { --f: var(--finger-li); }
+.key[data-finger="ri"] { --f: var(--finger-ri); }
+.key[data-finger="rm"] { --f: var(--finger-rm); }
+.key[data-finger="rr"] { --f: var(--finger-rr); }
+.key[data-finger="rp"] { --f: var(--finger-rp); }
+.key[data-finger="th"] { --f: var(--finger-th); }
+.kb-legend { display: flex; flex-wrap: wrap; gap: 8px 12px; justify-content: center; margin-top: 8px; font-size: .75rem; color: var(--muted); }
+.kb-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
+
+.result-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin: 12px 0 16px; }
+.result-grid .stat .v { font-size: 1.6rem; }
+.miss-list { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 0; }
+.miss-item { background: var(--bad-s); border-radius: 999px; padding: 4px 10px; font-size: .9rem; }
+.miss-item kbd { font-weight: 700; padding-right: 6px; }
+.goal-met { background: var(--sage-s); color: #215c36; padding: 8px 12px; border-radius: 10px; margin: 8px 0; }
+.goal-miss { background: var(--terra-s); color: #8a3a28; padding: 8px 12px; border-radius: 10px; margin: 8px 0; }
+
+.chart-wrap { width: 100%; overflow: hidden; }
+#speed-chart, #history-chart { width: 100%; height: 180px; display: block; }
+.heat-tools { display: flex; gap: 8px; align-items: center; margin: 8px 0; flex-wrap: wrap; }
+table.hist { width: 100%; border-collapse: collapse; font-size: .86rem; }
+table.hist th, table.hist td { border-bottom: 1px solid var(--line); padding: 7px 6px; text-align: left; }
+table.hist th { color: var(--muted); font-weight: 600; }
+.empty { color: var(--muted); padding: 20px 0; text-align: center; }
+
+footer.note { margin-top: 22px; color: var(--muted); font-size: .8rem; text-align: center; }
+
+@media (max-width: 640px) {
+  .passage-wrap { font-size: 1.12rem; max-height: 220px; }
+  .kb-row { gap: 2px; }
+  .key { min-width: 0; flex: 0 1 42px; padding: 0; height: 36px; font-size: .66rem; }
+  .key.wide { min-width: 46px; }
+  .key.space { min-width: 140px; }
+  header.app h1 { font-size: 1.18rem; }
+}
+
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="app">
+    <div class="brand">
+      <h1>打字訓練</h1>
+      <p class="sub">盲打課程與速度練習，資料只存在這個瀏覽器</p>
+    </div>
+    <nav class="tabs" id="nav">
+      <button data-view="lessons" class="active">盲打課程</button>
+      <button data-view="speed">速度訓練</button>
+      <button data-view="history">練習紀錄</button>
+    </nav>
+  </header>
+  <div class="pills" id="streak-bar"></div>
+  <div style="height:14px"></div>
+
+  <section id="view-lessons" class="view"></section>
+  <section id="view-speed" class="view hidden"></section>
+  <section id="view-practice" class="view hidden"></section>
+  <section id="view-result" class="view hidden"></section>
+  <section id="view-history" class="view hidden"></section>
+
+  <footer class="note">單機頁面，無需上網。更新檔案後重新開啟即可。練習紀錄保存在本機 localStorage。</footer>
+</div>
+<script>
+
+(function () {
+  "use strict";
+
+  const STORAGE_KEY = "typing-trainer:v1";
+  const PASS_ACC = 95;
+  const PASS_COMPLETION = 0.95;
+
+  const FINGER = {
+    Backquote:"lp", Digit1:"lp", Digit2:"lr", Digit3:"lm", Digit4:"li", Digit5:"li",
+    Digit6:"ri", Digit7:"ri", Digit8:"rm", Digit9:"rr", Digit0:"rp", Minus:"rp", Equal:"rp", Backspace:"rp",
+    Tab:"lp", KeyQ:"lp", KeyW:"lr", KeyE:"lm", KeyR:"li", KeyT:"li", KeyY:"ri", KeyU:"ri", KeyI:"rm", KeyO:"rr", KeyP:"rp",
+    BracketLeft:"rp", BracketRight:"rp", Backslash:"rp",
+    CapsLock:"lp", KeyA:"lp", KeyS:"lr", KeyD:"lm", KeyF:"li", KeyG:"li", KeyH:"ri", KeyJ:"ri", KeyK:"rm", KeyL:"rr",
+    Semicolon:"rp", Quote:"rp", Enter:"rp",
+    ShiftLeft:"lp", KeyZ:"lp", KeyX:"lr", KeyC:"lm", KeyV:"li", KeyB:"li", KeyN:"ri", KeyM:"ri", Comma:"rm", Period:"rr", Slash:"rp", ShiftRight:"rp",
+    Space:"th"
+  };
+  const FINGER_NAME = {
+    lp:"左手小指", lr:"左手無名指", lm:"左手中指", li:"左手食指",
+    ri:"右手食指", rm:"右手中指", rr:"右手無名指", rp:"右手小指", th:"大拇指"
+  };
+
+  const CODE_TO_ZHUYIN = {
+    Digit1:"ㄅ", Digit2:"ㄉ", Digit3:"ˇ", Digit4:"ˋ", Digit5:"ㄓ",
+    Digit6:"ˊ", Digit7:"˙", Digit8:"ㄚ", Digit9:"ㄞ", Digit0:"ㄢ", Minus:"ㄦ",
+    KeyQ:"ㄆ", KeyW:"ㄊ", KeyE:"ㄍ", KeyR:"ㄐ", KeyT:"ㄔ",
+    KeyY:"ㄗ", KeyU:"ㄧ", KeyI:"ㄛ", KeyO:"ㄟ", KeyP:"ㄣ",
+    KeyA:"ㄇ", KeyS:"ㄋ", KeyD:"ㄎ", KeyF:"ㄑ", KeyG:"ㄕ",
+    KeyH:"ㄘ", KeyJ:"ㄨ", KeyK:"ㄜ", KeyL:"ㄠ", Semicolon:"ㄤ",
+    KeyZ:"ㄈ", KeyX:"ㄌ", KeyC:"ㄏ", KeyV:"ㄒ", KeyB:"ㄖ",
+    KeyN:"ㄙ", KeyM:"ㄩ", Comma:"ㄝ", Period:"ㄡ", Slash:"ㄥ",
+    Space:" "
+  };
+  const ZHUYIN_TO_CODE = {};
+  Object.keys(CODE_TO_ZHUYIN).forEach(function (c) { ZHUYIN_TO_CODE[CODE_TO_ZHUYIN[c]] = c; });
+
+  const KEY_LAYOUT = [
+    [
+      ["Backquote","`","~",""],["Digit1","1","!","ㄅ"],["Digit2","2","@","ㄉ"],["Digit3","3","#","ˇ"],["Digit4","4","$","ˋ"],
+      ["Digit5","5","%","ㄓ"],["Digit6","6","^","ˊ"],["Digit7","7","&","˙"],["Digit8","8","*","ㄚ"],["Digit9","9","(","ㄞ"],
+      ["Digit0","0",")","ㄢ"],["Minus","-","_","ㄦ"],["Equal","=","+",""]
+    ],
+    [
+      ["KeyQ","Q","","ㄆ"],["KeyW","W","","ㄊ"],["KeyE","E","","ㄍ"],["KeyR","R","","ㄐ"],["KeyT","T","","ㄔ"],
+      ["KeyY","Y","","ㄗ"],["KeyU","U","","ㄧ"],["KeyI","I","","ㄛ"],["KeyO","O","","ㄟ"],["KeyP","P","","ㄣ"],
+      ["BracketLeft","[","{",""],["BracketRight","]","}",""],["Backslash","\\","|",""]
+    ],
+    [
+      ["KeyA","A","","ㄇ"],["KeyS","S","","ㄋ"],["KeyD","D","","ㄎ"],["KeyF","F","","ㄑ"],["KeyG","G","","ㄕ"],
+      ["KeyH","H","","ㄘ"],["KeyJ","J","","ㄨ"],["KeyK","K","","ㄜ"],["KeyL","L","","ㄠ"],["Semicolon",";",":","ㄤ"],
+      ["Quote","'","\"",""],["Enter","換行","",""]
+    ],
+    [
+      ["ShiftLeft","Shift","",""],["KeyZ","Z","","ㄈ"],["KeyX","X","","ㄌ"],["KeyC","C","","ㄏ"],["KeyV","V","","ㄒ"],["KeyB","B","","ㄖ"],
+      ["KeyN","N","","ㄙ"],["KeyM","M","","ㄩ"],["Comma",",","<","ㄝ"],["Period",".",">","ㄡ"],["Slash","/","?","ㄥ"],["ShiftRight","Shift","",""]
+    ]
+  ];
+
+  const SHIFT_PAIRS = {
+    "~":"`","!":"1","@":"2","#":"3","$":"4","%":"5","^":"6","&":"7","*":"8","(":"9",")":"0","_":"-","+":"=",
+    "{":"[","}":"]","|":"\\",":":";","\"":"'","<":",",">":".","?":"/"
+  };
+
+  function charToCode(ch) {
+    if (ch === " ") return { code: "Space", shift: false };
+    if (ZHUYIN_TO_CODE[ch]) return { code: ZHUYIN_TO_CODE[ch], shift: false };
+    if (ch === "\n") return { code: "Enter", shift: false };
+    const shiftNeeded = SHIFT_PAIRS[ch] != null || (ch >= "A" && ch <= "Z");
+    let base = ch;
+    if (SHIFT_PAIRS[ch]) base = SHIFT_PAIRS[ch];
+    if (ch >= "A" && ch <= "Z") base = ch.toLowerCase();
+    const letter = base.length === 1 && /[a-z]/.test(base);
+    if (letter) return { code: "Key" + base.toUpperCase(), shift: shiftNeeded };
+    const map = {
+      "`":"Backquote","1":"Digit1","2":"Digit2","3":"Digit3","4":"Digit4","5":"Digit5",
+      "6":"Digit6","7":"Digit7","8":"Digit8","9":"Digit9","0":"Digit0","-":"Minus","=":"Equal",
+      "[":"BracketLeft","]":"BracketRight","\\":"Backslash",";":"Semicolon","'":"Quote",
+      ",":"Comma",".":"Period","/":"Slash"
+    };
+    if (map[base]) return { code: map[base], shift: shiftNeeded };
+    return null;
+  }
+
+  const EN_WORDS = "the be to of and a in that have I it for not on with he as you do at this but his by from they we say her she or an will my one all would there their what so up out if about who get which go me when make can like time no just him know take people into year your good some could them see other than then now look only come its over think also back after use two how our work first well way even new want because any these give day most us time water sound well still around form also small every found thought keep school world animal house mother father family friend city night morning light dark food book paper plant river mountain street train plane ship room door window table chair happy young long short high low left right under above before between never always often again together change number part place point same different next last early late start stop begin end open close read write listen speak walk run jump sit stand think feel know learn practice type keyboard finger home row speed accuracy".split(" ");
+
+  const EN_SENTENCES = [
+    "The best way to learn touch typing is to keep your eyes on the text and let your fingers find the keys.",
+    "Place your left index finger on F and your right index finger on J. Those two keys have small bumps to help you return home.",
+    "Practice a little every day. Speed will come after accuracy, not the other way around.",
+    "When you make a mistake, stay calm and continue. The goal is a steady rhythm, not a perfect first try.",
+    "A good typist looks at the screen, not the keyboard, and trusts the muscle memory built by short, focused lessons.",
+    "Please send the meeting notes before Friday so everyone can review them over the weekend.",
+    "The library opens at nine in the morning and closes at eight in the evening on weekdays.",
+    "If you can type without looking down, you save attention for thinking, writing, and solving problems."
+  ];
+
+  const ZH_DAILY = [
+    "今天天氣很好，下班後我想去公園散步。",
+    "請幫我在超商取件，謝謝。",
+    "這週末有空一起吃飯嗎？",
+    "捷運站出口人很多，走路時請注意安全。",
+    "我把鑰匙放在桌子上，出門前再確認一次。",
+    "晚上想煮一鍋湯，順便把剩下的青菜用掉。",
+    "信件已經寄出，大概兩到三天就會送到。",
+    "開會前先把資料整理好，簡報就不會手忙腳亂。",
+    "這家咖啡店的蛋糕很好吃，下次可以再來。",
+    "下雨了，記得帶傘，也要小心路滑。",
+    "請把視窗關掉，冷氣比較不容易外洩。",
+    "我明天早上九點到，如果會晚到會先傳訊息。",
+    "書架上的書可以借，看完再放回原位就好。",
+    "手機快沒電了，先找個地方充電。",
+    "週末想整理房間，把不用的東西分出來。",
+    "這條路施工中，我們改走旁邊的巷子。",
+    "請稍等一下，我把文件印出來再一起看。",
+    "晚上早點休息，明天精神會比較好。"
+  ];
+
+  const ZH_ESSAY = [
+    "城市裡有很多容易被忽略的路徑。轉進巷子以後，陽光從陽台之間落下，地面出現一塊一塊溫熱的光。有人在騎樓喝茶，有人低頭趕路，店鋪的門簾隨著風輕輕擺動。我喜歡這種不趕著到達的走路方式，因為沿途的細節會自己跑出來：門牌的字體、舊牆的顏色、樹上新長的葉子。只要放慢一點，原本熟悉的街道也會變得像第一次看見。",
+    "練習打字和學一種手藝很像。剛開始手指會打架，眼神忍不住往鍵盤看，正確率也不穩定。可是只要每天留下一小段專注的時間，身體就會慢慢記住位置。有一天你會發現，自己可以一邊想句子，一邊讓手指把字送出來。那種流暢不是突然出現的，而是一次一次把基本功做熟以後，才長出來的速度。"
+  ];
+
+  // 由 arch-content.json 內嵌，讓建築練習可離線使用。
+  const ARCH_CONTENT = {
+    "建築結構": [
+      "隔震層拉長建築物的振動週期，使地震變形主要集中於隔震層。",
+      "拱藉由拱形將載重主要轉成軸向壓力傳到支承，屬於型抗結構。",
+      "理想細長壓桿的歐拉臨界挫屈力為 Pcr＝π²EI/(KL)²。",
+      "平面桁架無外力的節點若僅連接兩根不共線桿件，兩根桿件皆為零力桿。",
+      "結構的韌性比等於極限變形除以降伏變形，用來衡量變形能力。",
+      "窗台縮短柱的有效淨高時，短柱容易因吸引較大剪力而發生脆性破壞。",
+      "增設壓力筋、加密箍筋與繫筋及降低軸壓，都有助於提升鋼筋混凝土構件的韌性。",
+      "三水準地震依中小度、設計及最大考量排列，回歸期依序為 30、475、2500 年。",
+      "受彎斷面採低於平衡配筋比的適量拉力筋，可使鋼筋先降伏而保有破壞預警。",
+      "韌性設計所用鋼筋的抗拉強度與降伏強度比值 fu/fy 應至少為 1.25。",
+      "強柱弱梁檢核中，接頭處柱端標稱彎矩強度總和應至少為梁端總和的 1.2 倍。",
+      "鋼構斷面只要有任一板件屬於細長板件，整個斷面就歸為細長斷面。",
+      "鋼構梁的減弱式接頭藉由局部削弱梁斷面，使塑鉸移離梁柱接頭。",
+      "土壤液化的典型條件為疏鬆砂土、地下水飽和與強烈地震搖動。",
+      "鋼筋混凝土受彎強度計算中，混凝土最外受壓纖維的極限壓應變取 0.003。"
+    ],
+    "建築環境控制": [
+      "總吸音力相同時，室內餘響時間與室容積成正比。",
+      "室容積相同時，增加室內總吸音力可以縮短餘響時間。",
+      "在質量控制條件下，單層隔音材料的面密度越大，隔音效果越好。",
+      "自由聲場中，與同一點音源的距離加倍，聲級約降低 6 dB。",
+      "光源的發光效率等於光通量除以消耗功率，單位為 lm/W。",
+      "輝度隨觀察方向而定，表示該方向所見發光表面的明亮程度。",
+      "依歷屆試題，教室採光面積最低為樓地板面積的 1/5，達 1/4 已超過門檻。",
+      "空氣中的水分含量保持不變時，溫度上升會使相對濕度降低。",
+      "每小時換氣次數等於每小時換氣風量除以室內空間容積。",
+      "空調計算外氣與間隙風負荷時，兩者都要計入顯熱與潛熱。",
+      "給水設計應分別檢查器具適用水壓與建築物最高容許水壓。",
+      "排水通氣管用來平衡排水管內的壓力，以維持存水彎封水。",
+      "評估建築物的電梯運送需求時，應依尖峰時段集中使用量計算。",
+      "不透水鋪面減少地表蒸發散熱，大量使用會加重都市熱島效應。",
+      "住宅廚房有火器且溫度變化較大，宜選用定溫式住宅用火災警報器。"
+    ],
+    "敷地計畫與都市設計": [
+      "敷地計畫與都市設計考試為 4 小時，作答時要預留檢查圖面的時間。",
+      "敷地計畫與都市設計採申論題 30 分與設計題 70 分的雙題結構。",
+      "敷地設計以全區規劃為核心，單棟建築平面圖依題目指定交付。",
+      "全區配置圖必須畫清楚各機能區的位置及人車進出基地的位置。",
+      "題目要求機能組織圖時，須交代各分區的水平連繫和各樓層的垂直關係。",
+      "題目要求全區剖立面時，應依指定方向表達樓層高度與建築天際線。",
+      "題目要求局部透視圖時，應依指定處數表現外部空間的使用情境。",
+      "人車動線應分流，配置圖上要各自標明行人入口與車輛出入口。",
+      "配置量體前，先按題目指定的退縮條件畫出退縮線與沿街開放空間。",
+      "建蔽率等於建築面積除以基地面積，用以檢查建築占地是否符合上限。",
+      "容積率等於計入容積的總樓地板面積除以基地面積，用以檢查總量上限。",
+      "建蔽率與容積率各有上限，應依題目條件分別列式檢討。",
+      "停車配置先把車位、車道和停車模組的實際尺寸換成圖上的紙格。",
+      "配置無障礙車位時，應靠近出入口並銜接連續的無障礙通路。",
+      "規劃大型車動線應先檢查進出與迴轉空間，並確保停等車輛不會回堵到道路。"
+    ],
+    "建築設計與計畫": [
+      "打格子法是在開考後於繪圖試卷上畫出 2 cm×2 cm 的方格。",
+      "採 2 cm 方格時，一格代表的實際長度以公尺計，等於比例分母 ÷ 50。",
+      "採 2 cm 方格時，每格代表的實際面積為（比例分母 ÷ 50）² ㎡。",
+      "比例 1/200 的圖上，2 cm 方格每邊實長為 4 m，每格為 16 ㎡。",
+      "比例 1/300 的圖上，2 cm 方格每邊實長為 6 m，每格為 36 ㎡。",
+      "比例 1/400 的圖上，2 cm 方格每邊實長為 8 m，每格為 64 ㎡。",
+      "題目指定圖面比例時，應照指定比例作圖並換算每格的尺寸。",
+      "格線應在開考鈴響後再畫，開考前不得在試卷上預畫格線。",
+      "把每個空間的需求面積除以每格實際面積，就能換成配置所需的紙格數。",
+      "紙格大小與實際面積固定時，同一空間所占格數與比例分母的平方成反比。",
+      "初估含走廊及樓電梯核的總格數時，可將淨紙格數乘以講義建議值 1.3。",
+      "建築設計與計畫的應試時間為 8 小時，交卷前要留時間核對圖面。",
+      "建築設計與計畫的卷面配分為建築計畫 30 分與設計圖面 70 分。",
+      "計畫書列出的空間用途與需求量，應在設計圖面上逐項落實。",
+      "遇到題目要求交代結構柱網時，應在平面圖標出柱中心線與柱距。"
+    ],
+    "營建法規": [
+      "高層建築物達 25 層或 90 公尺即納入防火避難綜合檢討適用範圍，僅供 H-2 組使用者除外。",
+      "供 B-2 組使用的總樓地板面積達 3 萬平方公尺，即納入防火避難綜合檢討適用範圍。",
+      "與地下公共運輸系統相連的地下街或地下商場，納入防火避難綜合檢討適用範圍。",
+      "防火避難性能設計經認可後，得於認可範圍內免適用指定章節的防火避難規定。",
+      "架空走廊穿越道路時，廊身與路面的垂直淨距離不得小於 4.6 公尺。",
+      "其他居室及浴廁的天花板高度一致時，其淨高不得小於 2.1 公尺。",
+      "其他居室及浴廁天花板高低不同時，至少一半高度須大於 2.1 公尺，最低處不得小於 1.7 公尺。",
+      "小學校舍等供兒童使用的樓梯，其樓梯及平臺寬度應為 1.40 公尺以上。",
+      "居室的有效採光面積未達其樓地板面積的 5%，即符合無窗戶居室的判定條件之一。",
+      "起造人申請建造執照或雜項執照時，應備具土地權利證明文件。"
+    ],
+    "施工與構造": [
+      "建築物是否應為防火構造，應依使用類組及規模對照防火構造規定表。",
+      "防火時效表示主要結構構件、防火設備或防火區劃構造遭遇火災時的耐火時間。",
+      "防火門窗周邊 15 公分範圍內的牆壁，應以不燃材料建造。",
+      "常時關閉式防火門的單一門扇面積，不得超過 3 平方公尺。",
+      "地下建築物管路貫穿防火區劃時，貫穿部位與區劃的合成構造應具 2 小時以上防火時效。",
+      "高層建築物防災中心的區劃牆及防火門窗應具 2 小時以上防火時效。",
+      "基樁以整支施工為原則，必須接合時，接頭不得設在基礎版面下 3 公尺以內。",
+      "鋼骨鋼筋混凝土構造的鋼骨斷面穿孔及補強，應事先在工廠內完成。",
+      "木材是異向性材料，力學性質會隨受力方向與木紋方向的關係而變化。",
+      "木構造的韌性可藉接合部變形提供，並受接合方式影響。"
+    ]
+  };
+
+  const COMMON_ZHUYIN_SYL = [
+    "ㄨㄛˇ","ㄋㄧˇ","ㄊㄚ","ㄉㄜ˙","ㄕˋ","ㄅㄨˋ","ㄧˇ","ㄗㄞˋ","ㄧㄡˇ","ㄇㄟˊ",
+    "ㄏㄠˇ","ㄇㄚˇ","ㄨㄛˋ","ㄌㄞˊ","ㄑㄩˋ","ㄎㄢˋ","ㄕㄨㄛ","ㄊㄧㄥ","ㄒㄧㄝˇ","ㄉㄨˊ",
+    "ㄗㄨㄛˋ","ㄨㄢˊ","ㄍㄨㄥ","ㄗㄨㄛˋ","ㄒㄧㄥˊ","ㄗㄡˇ","ㄆㄠˇ","ㄔˉ","ㄏㄜ","ㄕㄨㄟˇ",
+    "ㄊㄧㄢ","ㄉㄧˋ","ㄖㄣˊ","ㄐㄧㄚ","ㄒㄩㄝˊ","ㄒㄧㄠˇ","ㄉㄚˋ","ㄉㄨㄛ","ㄕㄠˇ","ㄎㄨㄞˋ",
+    "ㄇㄢˋ","ㄓㄨˋ","ㄧˋ","ㄨㄣˋ","ㄆㄧㄥˊ","ㄅㄧˇ","ㄘㄜˋ","ㄌㄧㄢˋ","ㄒㄧˊ","ㄍㄨㄥ"
+  ];
+
+  function uniqChars(s) { return Array.from(new Set(s.replace(/ /g, "").split(""))); }
+
+  const EN_LESSONS = [
+    { id:"en-01", title:"起始列：F 與 J", keys:"fj", hint:"把左右食指放在 F 與 J 的凸點上，不要低頭看鍵盤。" },
+    { id:"en-02", title:"起始列：D 與 K", keys:"dkfj", new:"dk", hint:"中指放在 D 與 K，食指仍守住凸點。" },
+    { id:"en-03", title:"起始列：S 與 L", keys:"sldkfj", new:"sl", hint:"無名指負責 S 與 L。" },
+    { id:"en-04", title:"起始列：A 與 ;", keys:"a;sldkfj", new:"a;", hint:"小指負責 A 與分號，先求準再求快。" },
+    { id:"en-05", title:"起始列：G 與 H", keys:"ghasdfjkl;", new:"gh", hint:"G、H 由食指內伸，打完立刻回到 F、J。" },
+    { id:"en-06", title:"起始列總複習", keys:"asdfghjkl;", hint:"只看螢幕，用凸點確認食指有沒有回家。" },
+    { id:"en-07", title:"上排：R 與 U", keys:"ruasdfghjkl;", new:"ru", hint:"食指往上打 R、U，打完回到起始列。" },
+    { id:"en-08", title:"上排：E 與 I", keys:"eiruasdfghjkl;", new:"ei", hint:"中指往上就是 E 與 I。" },
+    { id:"en-09", title:"上排：W 與 O", keys:"woeiruasdfghjkl;", new:"wo", hint:"無名指往上是 W 與 O。" },
+    { id:"en-10", title:"上排：Q 與 P", keys:"qpwoweiruasdfghjkl;", new:"qp", hint:"小指往上是 Q 與 P，動作放小一點。" },
+    { id:"en-11", title:"上排：T 與 Y", keys:"tyqwertyuiopasdfghjkl;", new:"ty", hint:"T、Y 仍由食指負責，打完要回家。" },
+    { id:"en-12", title:"下排：V 與 M", keys:"vmasdfghjkl;", new:"vm", hint:"食指向下打 V、M。" },
+    { id:"en-13", title:"下排：C 與 ,", keys:"c,vmasdfghjkl;", new:"c,", hint:"中指向下是 C 與逗點。" },
+    { id:"en-14", title:"下排：X 與 .", keys:"x.c,vmasdfghjkl;", new:"x.", hint:"無名指向下是 X 與句點。" },
+    { id:"en-15", title:"下排：Z 與 /", keys:"z/x.c,vmasdfghjkl;", new:"z/", hint:"小指向下是 Z 與斜線。" },
+    { id:"en-16", title:"下排：B 與 N", keys:"bnasdfghjkl;zxcvbnm,./", new:"bn", hint:"B、N 由食指向內下方伸，打完回凸點。" },
+    { id:"en-17", title:"二十六字母總複習", keys:"abcdefghijklmnopqrstuvwxyz", hint:"字母都齊了，繼續盯著文字，不要偷看鍵盤。" },
+    { id:"en-18", title:"數字列", keys:"1234567890abcdefghijklmnopqrstuvwxyz", new:"1234567890", hint:"數字在最上排，打完數字立刻回 F、J。" },
+    { id:"en-19", title:"常用符號", keys:".,;:'\"?!-()", hint:"符號多半在右手小指與無名指附近，慢慢對位置。" },
+    { id:"en-20", title:"單字練習", type:"words", hint:"把已學過的字母組成單字，維持起始列歸位。" },
+    { id:"en-21", title:"句子練習", type:"sentences", hint:"完整句子會有空格與標點，節奏比速度重要。" }
+  ];
+
+  const ZY_LESSONS = [
+    { id:"zy-01", title:"起始列：ㄑ 與 ㄨ（F / J）", keys:"ㄑㄨ", hint:"注音的 F 是 ㄑ、J 是 ㄨ。食指仍放在凸點上。請將輸入法切成英文，本課比對鍵位。" },
+    { id:"zy-02", title:"起始列：ㄎ 與 ㄜ（D / K）", keys:"ㄎㄜㄑㄨ", new:"ㄎㄜ", hint:"中指是 ㄎ、ㄜ。輸入法請保持英文，不要開始組字。" },
+    { id:"zy-03", title:"起始列：ㄋ 與 ㄠ（S / L）", keys:"ㄋㄠㄎㄜㄑㄨ", new:"ㄋㄠ", hint:"無名指是 ㄋ、ㄠ。" },
+    { id:"zy-04", title:"起始列：ㄇ 與 ㄤ（A / ;）", keys:"ㄇㄤㄋㄠㄎㄜㄑㄨ", new:"ㄇㄤ", hint:"小指是 ㄇ、ㄤ。" },
+    { id:"zy-05", title:"起始列：ㄕ 與 ㄘ（G / H）", keys:"ㄕㄘㄇㄋㄎㄑㄕㄘㄨㄜㄠㄤ", new:"ㄕㄘ", hint:"食指內伸打 ㄕ、ㄘ，打完回凸點。" },
+    { id:"zy-06", title:"起始列總複習", keys:"ㄇㄋㄎㄑㄕㄘㄨㄜㄠㄤ", hint:"大千起始列：ㄇㄋㄎㄑㄕ ㄘㄨㄜㄠㄤ。" },
+    { id:"zy-07", title:"上排聲母與介音", keys:"ㄆㄊㄍㄐㄔㄗㄧㄛㄟㄣㄇㄋㄎㄑㄕㄘㄨㄜㄠㄤ", new:"ㄆㄊㄍㄐㄔㄗㄧㄛㄟㄣ", hint:"上排由 ㄆ 到 ㄣ，對應 Q 到 P。" },
+    { id:"zy-08", title:"下排聲母與韻母", keys:"ㄈㄌㄏㄒㄖㄙㄩㄝㄡㄥㄇㄋㄎㄑㄕㄘㄨㄜㄠㄤ", new:"ㄈㄌㄏㄒㄖㄙㄩㄝㄡㄥ", hint:"下排由 ㄈ 到 ㄥ，對應 Z 到 /。" },
+    { id:"zy-09", title:"數字列：聲母與韻", keys:"ㄅㄉㄓㄚㄞㄢㄦㄇㄋㄎㄑㄕㄘㄨㄜㄠㄤ", new:"ㄅㄉㄓㄚㄞㄢㄦ", hint:"1 2 5 是 ㄅㄉㄓ，8 9 0 - 是 ㄚㄞㄢㄦ。" },
+    { id:"zy-10", title:"聲調：ˇ ˋ ˊ ˙", keys:"ˇˋˊ˙ㄅㄉㄓㄚ", new:"ˇˋˊ˙", hint:"聲調在數字列：3 是 ˇ，4 是 ˋ，6 是 ˊ，7 是 ˙。" },
+    { id:"zy-11", title:"全部注音符號", type:"zy-all", hint:"三十七個注音符號與聲調一次複習，只看螢幕上的符號。" },
+    { id:"zy-12", title:"聲調組合練習", type:"zy-syl", hint:"練習「聲母＋韻母＋聲調」的連續擊鍵，先求順序正確。" },
+    { id:"zy-13", title:"中文句子（開啟輸入法）", type:"zh-ime", hint:"這一課請打開注音輸入法，組字過程不會被算成錯字。打完整的中文句子。" }
+  ];
+
+  const ALL_ZHUYIN = "ㄅㄆㄇㄈㄉㄊㄋㄌㄍㄎㄏㄐㄑㄒㄓㄔㄕㄖㄗㄘㄙㄧㄨㄩㄚㄛㄜㄝㄞㄟㄠㄡㄢㄣㄤㄥㄦˇˋˊ˙";
+
+
+  function $(id) { return document.getElementById(id); }
+  function todayStr() {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return y + "-" + m + "-" + day;
+  }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;" }[c];
+    });
+  }
+  function shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+  function randOf(s) { return s[Math.floor(Math.random() * s.length)]; }
+
+  function defaultStore() {
+    return {
+      version: 1,
+      lessons: { en: {}, zy: {} },
+      history: [],
+      keyStats: {},
+      zyKeyStats: {},
+      daily: {},
+      streak: { count: 0, last: null },
+      settings: {
+        hideKeyboard: false,
+        hideFeedback: false,
+        goalEn: 40,
+        goalZh: 40,
+        lastCustom: "",
+        lastSetId: "en-words",
+        lastTime: 60
+      }
+    };
+  }
+
+  let store = defaultStore();
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      store = Object.assign(defaultStore(), parsed);
+      store.settings = Object.assign(defaultStore().settings, parsed.settings || {});
+      store.lessons = Object.assign({ en:{}, zy:{} }, parsed.lessons || {});
+      store.streak = Object.assign({ count:0, last:null }, parsed.streak || {});
+    }
+  } catch (e) { store = defaultStore(); }
+
+  function saveStore() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(store)); } catch (e) {}
+  }
+
+  function passageSets() {
+    const archSets = Object.keys(ARCH_CONTENT).map(function (subject) {
+      return { id: "arch:" + subject, label: subject, lang: "zh", items: ARCH_CONTENT[subject] };
+    });
+    return [
+      { group: "英文", sets: [
+        { id: "en-words", label: "常用單字", lang: "en", items: EN_WORDS },
+        { id: "en-sentences", label: "常用句子", lang: "en", items: EN_SENTENCES }
+      ]},
+      { group: "中文", sets: [
+        { id: "zh-daily", label: "日常句子", lang: "zh", items: ZH_DAILY },
+        { id: "zh-essay", label: "短文練習", lang: "zh", items: ZH_ESSAY }
+      ]},
+      { group: "建築", sets: archSets },
+      { group: "自訂", sets: [
+        { id: "custom", label: "自訂文章", lang: "auto", items: [] }
+      ]}
+    ];
+  }
+
+  function findSet(id) {
+    const groups = passageSets();
+    for (let i = 0; i < groups.length; i++) {
+      for (let j = 0; j < groups[i].sets.length; j++) {
+        if (groups[i].sets[j].id === id) return groups[i].sets[j];
+      }
+    }
+    return null;
+  }
+
+  function joinItems(items, lang, minChars) {
+    const parts = shuffle(items);
+    let text = parts.join(lang === "en" ? " " : "");
+    let guard = 0;
+    while (text.length < minChars && items.length && guard < 30) {
+      text += (lang === "en" ? " " : "") + shuffle(items).join(lang === "en" ? " " : "");
+      guard++;
+    }
+    return text.replace(/\s+/g, " ").trim();
+  }
+
+  function generateKeyDrill(chars, length, emphasis) {
+    const pool = chars.replace(/\s/g, "");
+    const emp = (emphasis || "").replace(/\s/g, "") || pool;
+    const out = [];
+    let n = 0;
+    while (n < length) {
+      const glen = 4 + Math.floor(Math.random() * 2);
+      for (let j = 0; j < glen && n < length; j++) {
+        const use = (Math.random() < 0.6) ? emp : pool;
+        out.push(randOf(use));
+        n++;
+      }
+      if (n < length) { out.push(" "); n++; }
+    }
+    return out.join("").trim();
+  }
+
+  function generateWeakDrill(lang) {
+    const stats = lang === "zy" ? store.zyKeyStats : store.keyStats;
+    const rows = Object.keys(stats).map(function (k) {
+      const s = stats[k];
+      const hits = s.hits || 0;
+      const errors = s.errors || 0;
+      const total = hits + errors;
+      const errRate = total ? errors / total : 0;
+      const avg = s.timeCount ? s.timeSum / s.timeCount : 0;
+      return { k: k, errRate: errRate, avg: avg, total: total };
+    }).filter(function (r) { return r.total >= 4 && r.k !== "Space"; });
+    rows.sort(function (a, b) {
+      return (b.errRate - a.errRate) || (b.avg - a.avg);
+    });
+    const keys = rows.slice(0, 6).map(function (r) { return r.k; });
+    if (lang === "en") {
+      const chars = keys.map(function (code) {
+        if (code.indexOf("Key") === 0) return code.slice(3).toLowerCase();
+        const key = KEY_LAYOUT.flat().find(function (entry) { return entry[0] === code; });
+        return code === "Enter" ? "" : key?.[1] || "";
+      }).join("");
+      const fallback = chars || "asdfjkl;";
+      return { text: generateKeyDrill(fallback + "asdfjkl;", 160, fallback), label: "弱鍵加強（英文）", lang: "en", inputMode: "keys" };
+    }
+    const zyChars = keys.map(function (code) { return CODE_TO_ZHUYIN[code] || ""; }).join("");
+    const fallback = zyChars || "ㄑㄨㄎㄜ";
+    return { text: generateKeyDrill(fallback + "ㄇㄋㄎㄑㄕㄘㄨㄜㄠㄤ", 140, fallback), label: "弱鍵加強（注音鍵位）", lang: "zy", inputMode: "keys" };
+  }
+
+  function lessonPassed(track, id) {
+    return !!(store.lessons[track] && store.lessons[track][id] && store.lessons[track][id].passed);
+  }
+  function lessonUnlocked(list, track, index) {
+    if (index === 0) return true;
+    return lessonPassed(track, list[index - 1].id);
+  }
+
+  let view = "lessons";
+  let lessonTrack = "en";
+  let session = null;
+  let tickTimer = null;
+  let kbMode = "en";
+
+  function setView(name) {
+    view = name;
+    ["lessons", "speed", "practice", "result", "history"].forEach(function (v) {
+      const el = $("view-" + v);
+      if (el) el.classList.toggle("hidden", v !== name);
+    });
+    document.querySelectorAll("nav.tabs button").forEach(function (b) {
+      b.classList.toggle("active", b.getAttribute("data-view") === (["practice", "result"].includes(name) ? (session.kind === "lesson" ? "lessons" : "speed") : name));
+    });
+    if (name === "lessons") renderLessons();
+    if (name === "speed") renderSpeed();
+    if (name === "history") renderHistory();
+  }
+
+  function formatTime(ms) {
+    const s = Math.max(0, Math.round(ms / 1000));
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return m + ":" + String(r).padStart(2, "0");
+  }
+
+  function elapsedMs() {
+    if (!session || !session.startedAt) return 0;
+    if (session.endedAt) return session.endedAt - session.startedAt;
+    return Date.now() - session.startedAt;
+  }
+
+  function statsOf(sess) {
+    const typed = sess.typed || "";
+    const target = sess.target || "";
+    let correct = 0;
+    const n = typed.length;
+    for (let i = 0; i < n; i++) {
+      if (typed[i] === target[i]) correct++;
+    }
+    const attempts = sess.hits + sess.errors;
+    const mins = elapsedMs() / 60000;
+    const acc = attempts ? (sess.hits / attempts) * 100 : 100;
+    let speed = 0;
+    let unit = "WPM";
+    if (sess.lang === "zh") {
+      speed = mins ? correct / mins : 0;
+      unit = "字/分";
+    } else if (sess.lang === "zy") {
+      speed = mins ? correct / mins : 0;
+      unit = "符號/分";
+    } else {
+      speed = mins ? (correct / 5) / mins : 0;
+      unit = "WPM";
+    }
+    return { correct: correct, errors: sess.errors, typed: n, acc: acc, speed: speed, unit: unit, mins: mins };
+  }
+
+  function updateStreakOnFinish() {
+    const t = todayStr();
+    const last = store.streak.last;
+    if (last === t) {
+      // keep
+    } else if (last) {
+      const prev = new Date(t + "T00:00:00");
+      const dlast = new Date(last + "T00:00:00");
+      const diff = Math.round((prev - dlast) / 86400000);
+      if (diff === 1) store.streak.count = (store.streak.count || 0) + 1;
+      else store.streak.count = 1;
+      store.streak.last = t;
+    } else {
+      store.streak.count = 1;
+      store.streak.last = t;
+    }
+  }
+
+  function recordDaily(speed, lang) {
+    const t = todayStr();
+    if (!store.daily[t]) store.daily[t] = { enBest: 0, zhBest: 0, zyBest: 0, count: 0 };
+    store.daily[t].count++;
+    if (lang === "en") store.daily[t].enBest = Math.max(store.daily[t].enBest || 0, speed);
+    else if (lang === "zy") store.daily[t].zyBest = Math.max(store.daily[t].zyBest || 0, speed);
+    else store.daily[t].zhBest = Math.max(store.daily[t].zhBest || 0, speed);
+  }
+
+  function renderStreak() {
+    const t = todayStr();
+    const d = store.daily[t] || {};
+    let streak = store.streak.count || 0;
+    if (store.streak.last && store.streak.last !== t) {
+      const prev = new Date(t + "T00:00:00");
+      const dlast = new Date(store.streak.last + "T00:00:00");
+      const diff = Math.round((prev - dlast) / 86400000);
+      if (diff > 1) streak = 0;
+    }
+    const parts = [];
+    parts.push("連續練習 <span class=\"hi\">" + streak + "</span> 天");
+    if (d.enBest) parts.push("今日英文最佳 <span class=\"ok\">" + d.enBest.toFixed(0) + " WPM</span>");
+    if (d.zhBest) parts.push("今日中文最佳 <span class=\"ok\">" + d.zhBest.toFixed(0) + " 字/分</span>");
+    if (d.zyBest) parts.push("今日注音鍵位最佳 <span class=\"ok\">" + d.zyBest.toFixed(0) + " 符號/分</span>");
+    $("streak-bar").innerHTML = parts.join("<span>｜</span>");
+  }
+
+
+  function renderLessons() {
+    const list = lessonTrack === "en" ? EN_LESSONS : ZY_LESSONS;
+    const track = lessonTrack;
+    let html = "<div class=\"card\">";
+    html += "<h2>盲打課程</h2>";
+    html += "<p class=\"lead\">從起始列開始，正確率達到 " + PASS_ACC + "% 且完成至少 95% 的題目即可解鎖下一課。建議先求準、再求快，眼睛看螢幕、不要看鍵盤。</p>";
+    html += "<div class=\"toolbar\">";
+    html += "<button class=\"btn " + (track === "en" ? "primary" : "") + "\" data-track=\"en\">英文鍵盤</button>";
+    html += "<button class=\"btn " + (track === "zy" ? "primary" : "") + "\" data-track=\"zy\">注音鍵位（大千）</button>";
+    html += "</div>";
+    if (track === "zy") {
+      html += "<p class=\"lead\">注音課程前段練習大千鍵位。使用實體鍵盤時請切到英文，手機也可點螢幕上的注音按鍵。最後一課請開啟中文輸入法。</p>";
+    }
+    html += "<div class=\"grid-lessons\">";
+    list.forEach(function (ls, i) {
+      const unlocked = lessonUnlocked(list, track, i);
+      const rec = (store.lessons[track] || {})[ls.id] || {};
+      const passed = !!rec.passed;
+      let cls = "btn lesson";
+      if (!unlocked) cls += " locked";
+      if (passed) cls += " passed";
+      if (unlocked && !passed) cls += " next";
+      const status = !unlocked ? "尚未解鎖" : passed ? ("已通過　最佳 " + (rec.bestAcc || 0).toFixed(0) + "%") : "可練習";
+      html += "<button class=\"" + cls + "\" data-lid=\"" + esc(ls.id) + "\" " + (unlocked ? "" : "disabled") + ">";
+      html += "<span class=\"num\">第 " + (i + 1) + " 課</span>";
+      html += "<span class=\"title\">" + esc(ls.title) + "</span>";
+      html += "<span class=\"meta\">" + status + "</span>";
+      html += "</button>";
+    });
+    html += "</div></div>";
+    $("view-lessons").innerHTML = html;
+    $("view-lessons").querySelectorAll("[data-track]").forEach(function (b) {
+      b.addEventListener("click", function () { lessonTrack = b.getAttribute("data-track"); renderLessons(); });
+    });
+    $("view-lessons").querySelectorAll("[data-lid]").forEach(function (b) {
+      b.addEventListener("click", function () { startLesson(track, b.getAttribute("data-lid")); });
+    });
+  }
+
+  function renderSpeed() {
+    const groups = passageSets();
+    const s = store.settings;
+    let opts = "";
+    groups.forEach(function (g) {
+      opts += "<optgroup label=\"" + esc(g.group) + "\">";
+      g.sets.forEach(function (set) {
+        opts += "<option value=\"" + esc(set.id) + "\"" + (s.lastSetId === set.id ? " selected" : "") + ">" + esc(set.label) + "</option>";
+      });
+      opts += "</optgroup>";
+    });
+    let html = "<div class=\"card\">";
+    html += "<h2>速度訓練</h2>";
+    html += "<p class=\"lead\">計時從第一次輸入或開始組字算起。可設定目標速度，英文與注音鍵位的紀錄可用來做弱鍵加強。</p>";
+    html += "<div class=\"form-grid\">";
+    html += "<label class=\"field\"><span>文章</span><select id=\"set-id\">" + opts + "</select></label>";
+    html += "<label class=\"field\"><span>時間</span><select id=\"time-opt\">";
+    [{v:60,t:"1 分鐘"},{v:180,t:"3 分鐘"},{v:300,t:"5 分鐘"},{v:0,t:"完成一段"}].forEach(function (o) {
+      html += "<option value=\"" + o.v + "\"" + (Number(s.lastTime) === o.v ? " selected" : "") + ">" + o.t + "</option>";
+    });
+    html += "</select></label>";
+    html += "<label class=\"field\"><span>英文目標（WPM）</span><input type=\"number\" id=\"goal-en\" min=\"10\" max=\"200\" value=\"" + esc(s.goalEn) + "\"></label>";
+    html += "<label class=\"field\"><span>中文目標（字／分鐘）</span><input type=\"number\" id=\"goal-zh\" min=\"10\" max=\"200\" value=\"" + esc(s.goalZh) + "\"></label>";
+    html += "<label class=\"field full\"><span>自訂文章（選擇「自訂文章」時使用，會自動記住上次貼上的內容）</span><textarea id=\"custom-text\" placeholder=\"把要練習的文字貼在這裡\">" + esc(s.lastCustom || "") + "</textarea></label>";
+    html += "</div>";
+    html += "<div class=\"row-actions\">";
+    html += "<button class=\"btn primary\" id=\"btn-start-speed\">開始練習</button>";
+    html += "<button class=\"btn\" id=\"btn-weak-en\">弱鍵加強（英文）</button>";
+    html += "<button class=\"btn\" id=\"btn-weak-zy\">弱鍵加強（注音鍵位）</button>";
+    html += "</div></div>";
+    html += "<div style=\"height:14px\"></div>";
+    html += "<div class=\"card\"><h2>最近速度</h2><p class=\"lead\">最近 20 次練習的速度曲線。</p>";
+    html += "<div class=\"chart-wrap\"><svg id=\"speed-chart\" viewBox=\"0 0 640 180\" preserveAspectRatio=\"none\"></svg></div></div>";
+    $("view-speed").innerHTML = html;
+    drawChart($("speed-chart"), store.history.slice(-20));
+    $("custom-text").addEventListener("input", function (e) {
+      store.settings.lastCustom = e.target.value;
+      saveStore();
+    });
+    $("btn-start-speed").addEventListener("click", startSpeedFromForm);
+    $("btn-weak-en").addEventListener("click", function () { startWeak("en"); });
+    $("btn-weak-zy").addEventListener("click", function () { startWeak("zy"); });
+  }
+
+  function startSpeedFromForm() {
+    const setId = $("set-id").value;
+    const time = Number($("time-opt").value);
+    store.settings.lastSetId = setId;
+    store.settings.lastTime = time;
+    store.settings.goalEn = Number($("goal-en").value) || 40;
+    store.settings.goalZh = Number($("goal-zh").value) || 40;
+    const custom = $("custom-text").value;
+    store.settings.lastCustom = custom;
+    saveStore();
+    const set = findSet(setId);
+    if (!set) return;
+    startSpeed(set, time, custom);
+  }
+
+  function startSpeed(set, time, custom) {
+    const normalized = (custom || "").replace(/\r\n?/g, "\n").replace(/\t/g, " ").trim();
+    const isCustom = set.id === "custom";
+    if (isCustom && !normalized) {
+      alert("請先在自訂文章欄貼上要練習的文字。");
+      $("custom-text").focus();
+      return;
+    }
+    const lang = isCustom ? (/\p{Script=Han}/u.test(normalized) ? "zh" : "en") : set.lang;
+    const makePassage = isCustom ? () => normalized : () => {
+      if (set.id === "en-words") return shuffle(set.items).slice(0, 48).join(" ");
+      if (set.id === "zh-essay") return randOf(set.items);
+      let text = "";
+      const parts = shuffle(set.items);
+      const length = lang === "en" ? 280 : 160;
+      for (const part of parts) {
+        if (text && lang === "en") text += " ";
+        text += part;
+        if (text.length >= length) break;
+      }
+      return text;
+    };
+    beginSession({
+      kind: "speed",
+      lang: lang,
+      inputMode: lang === "zh" ? "ime" : "keys",
+      target: makePassage(),
+      more: makePassage,
+      label: set.label,
+      setId: set.id,
+      duration: time,
+      goal: lang === "en" ? store.settings.goalEn : store.settings.goalZh,
+      hint: lang === "zh" ? "請使用注音或其他中文輸入法。組字過程不會被算成錯字。" : "眼睛看文章，手指回起始列。空格也算一個字元。"
+    });
+  }
+
+  function startWeak(lang) {
+    const drill = generateWeakDrill(lang);
+    beginSession({
+      kind: "weak",
+      lang: drill.lang,
+      inputMode: drill.inputMode,
+      target: drill.text,
+      more: () => generateWeakDrill(lang).text,
+      label: drill.label,
+      setId: "weak-" + lang,
+      duration: 60,
+      goal: lang === "en" ? store.settings.goalEn : null,
+      hint: "針對最近較慢或較常打錯的鍵所產生的練習。限時 1 分鐘。"
+    });
+  }
+
+  function startLesson(track, id) {
+    const list = track === "en" ? EN_LESSONS : ZY_LESSONS;
+    const index = list.findIndex(function (ls) { return ls.id === id; });
+    if (index < 0 || !lessonUnlocked(list, track, index)) return;
+    const ls = list[index];
+    let target, lang, inputMode;
+    if (ls.type === "words") {
+      lang = "en"; inputMode = "keys";
+      target = joinItems(EN_WORDS, "en", 240);
+    } else if (ls.type === "sentences") {
+      lang = "en"; inputMode = "keys";
+      target = joinItems(EN_SENTENCES, "en", 200);
+    } else if (ls.type === "zy-all") {
+      lang = "zy"; inputMode = "keys";
+      target = generateKeyDrill(ALL_ZHUYIN, 140, ALL_ZHUYIN);
+    } else if (ls.type === "zy-syl") {
+      lang = "zy"; inputMode = "keys";
+      target = shuffle(COMMON_ZHUYIN_SYL.concat(COMMON_ZHUYIN_SYL)).slice(0, 36).join(" ");
+    } else if (ls.type === "zh-ime") {
+      lang = "zh"; inputMode = "ime";
+      target = joinItems(ZH_DAILY, "zh", 120);
+    } else if (track === "zy") {
+      lang = "zy"; inputMode = "keys";
+      target = generateKeyDrill(ls.keys, 120, ls.new || ls.keys);
+    } else {
+      lang = "en"; inputMode = "keys";
+      target = generateKeyDrill(ls.keys, 140, ls.new || ls.keys);
+    }
+    beginSession({
+      kind: "lesson",
+      track: track,
+      lessonId: ls.id,
+      lang: lang,
+      inputMode: inputMode,
+      target: target,
+      label: ls.title,
+      setId: ls.id,
+      duration: 0,
+      goal: null,
+      hint: ls.hint || "",
+      showBump: /f/i.test(ls.keys || "") || /ㄑ|fj/.test(ls.keys || "") || track === "en"
+    });
+  }
+
+
+  function beginSession(opts) {
+    session = {
+      kind: opts.kind,
+      track: opts.track || null,
+      lessonId: opts.lessonId || null,
+      lang: opts.lang,
+      inputMode: opts.inputMode,
+      target: Array.from(opts.target),
+      more: opts.more,
+      typed: [],
+      hits: 0,
+      errors: 0,
+      label: opts.label,
+      setId: opts.setId,
+      duration: opts.duration || 0,
+      goal: opts.goal,
+      hint: opts.hint || "",
+      showBump: !!opts.showBump,
+      startedAt: null,
+      endedAt: null,
+      composing: false,
+      composePreview: "",
+      misses: Object.create(null),
+      lastKeyAt: null,
+      hideKeyboard: !!store.settings.hideKeyboard,
+      hideFeedback: !!store.settings.hideFeedback,
+      ended: false
+    };
+    kbMode = (opts.lang === "zy") ? "zy" : "en";
+    setView("practice");
+    renderPractice();
+    const typer = $("typer");
+    if (typer && !matchMedia("(pointer: coarse)").matches) typer.focus({ preventScroll: true });
+  }
+
+  function renderPractice() {
+    const s = session;
+    let html = "<div class=\"practice-top\">";
+    html += "<div><strong>" + esc(s.label) + "</strong></div>";
+    html += "<div class=\"toggles\">";
+    html += "<label><input type=\"checkbox\" id=\"tog-kb\"" + (s.hideKeyboard ? " checked" : "") + "> 隱藏鍵盤（盲打）</label>";
+    html += "<label><input type=\"checkbox\" id=\"tog-fb\"" + (s.hideFeedback ? " checked" : "") + "> 隱藏對錯回饋</label>";
+    html += "<button class=\"btn ghost\" id=\"btn-stop\">結束</button>";
+    html += "</div></div>";
+    html += "<div class=\"stats\">";
+    html += statBox("速度", "0", "stat-speed");
+    html += statBox("正確率", "100%", "stat-acc");
+    html += statBox("錯字數", "0", "stat-err");
+    html += statBox(s.duration ? "剩餘時間" : "已用時間", s.duration ? formatTime(s.duration * 1000) : "0:00", "stat-time");
+    html += "</div>";
+    if (s.hint) html += "<div class=\"lesson-note\">" + esc(s.hint) + "</div>";
+    html += "<div class=\"hint-bar\" id=\"finger-bar\"><div>" + (s.lang === "zh" ? "下一個字元：" : "下一個鍵：") + "<span class=\"finger\" id=\"finger-name\">準備開始</span></div><div class=\"bump\" id=\"bump-note\"></div></div>";
+    html += "<div class=\"passage-wrap" + (s.lang === "en" ? " en" : "") + "\" id=\"passage\"></div>";
+    const inputLabel = s.lang === "zy" ? "實體鍵盤請在這裡輸入，手機可點下方注音按鍵" : "點這裡開始輸入";
+    html += "<label class=\"input-wrap\"><span class=\"lbl\">" + inputLabel + "</span><textarea id=\"typer\" inputmode=\"" + (s.lang === "zy" ? "none" : "text") + "\"" + " autocomplete=\"off\" autocorrect=\"off\" autocapitalize=\"off\" spellcheck=\"false\" lang=\"" + (s.inputMode === "ime" ? "zh-Hant" : "en") + "\"></textarea></label>";
+    html += "<div class=\"keyboard\" id=\"keyboard\"></div>";
+    $("view-practice").innerHTML = html;
+    $("keyboard").innerHTML = keyboardHTML(kbMode, s.lang === "zy");
+    $("finger-bar").classList.toggle("hidden", s.hideKeyboard);
+    $("tog-kb").addEventListener("change", function () {
+      session.hideKeyboard = $("tog-kb").checked;
+      store.settings.hideKeyboard = session.hideKeyboard;
+      saveStore();
+      $("keyboard").classList.toggle("hidden", session.hideKeyboard || s.lang === "zh");
+      $("finger-bar").classList.toggle("hidden", session.hideKeyboard);
+    });
+    $("tog-fb").addEventListener("change", function () {
+      session.hideFeedback = $("tog-fb").checked;
+      store.settings.hideFeedback = session.hideFeedback;
+      saveStore();
+      paintPassage();
+      updateLive();
+    });
+    $("btn-stop").addEventListener("click", function () { finishSession("stop"); });
+    $("keyboard").classList.toggle("hidden", session.hideKeyboard || s.lang === "zh");
+    bindTyper();
+    paintPassage();
+    updateLive();
+    highlightNext();
+  }
+
+  function statBox(k, v, id) {
+    return "<div class=\"stat\"><div class=\"k\">" + k + "</div><div class=\"v\" id=\"" + id + "\">" + v + "</div></div>";
+  }
+
+  function keyboardHTML(mode, interactive = false) {
+    let html = "";
+    KEY_LAYOUT.forEach(function (row) {
+      html += "<div class=\"kb-row\">";
+      row.forEach(function (k) {
+        const code = k[0], en = k[1], sh = k[2], zy = k[3];
+        const finger = FINGER[code] || "";
+        const bump = (code === "KeyF" || code === "KeyJ") ? " bump" : "";
+        const main = (mode === "zy" && zy) ? zy : en;
+        const sub = mode === "zy" ? (zy ? en : "") : sh;
+        const tag = interactive && zy ? "button" : "div";
+        html += "<" + tag + " class=\"key" + bump + "\" data-code=\"" + code + "\" data-finger=\"" + finger + "\">";
+        html += "<span>" + esc(main) + "</span>";
+        if (sub) html += "<span class=\"sub\">" + esc(sub) + "</span>";
+        html += "</" + tag + ">";
+      });
+      html += "</div>";
+    });
+    html += '<div class="kb-row">' + (interactive
+      ? '<button class="key space" data-code="Space" data-finger="th">空白鍵</button><button class="key wide" data-code="Backspace">退格</button>'
+      : '<div class="key space" data-code="Space" data-finger="th">空白鍵</div>') + '</div>';
+    html += "<div class=\"kb-legend\">";
+    const items = [["lp","左小指"],["lr","左無名指"],["lm","左中指"],["li","左食指"],["th","拇指"],["ri","右食指"],["rm","右中指"],["rr","右無名指"],["rp","右小指"]];
+    items.forEach(function (it) {
+      html += "<span><i style=\"background:var(--finger-" + it[0] + ")\"></i>" + it[1] + "</span>";
+    });
+    html += "</div>";
+    return html;
+  }
+
+  function paintPassage() {
+    if (!session) return;
+    const target = session.target;
+    const typed = session.typed;
+    const hide = session.hideFeedback;
+    let html = "";
+    const first = Math.max(0, Math.floor(typed.length / 200) * 200 - 80);
+    const last = Math.min(target.length, first + 420);
+    for (let i = first; i < last; i++) {
+      const ch = target[i];
+      let cls = "ch";
+      if (ch === " ") cls += " space";
+      if (i < typed.length) {
+        if (!hide) cls += (typed[i] === ch ? " ok" : " bad");
+        else cls += " done";
+      } else if (i === typed.length) {
+        cls += " now";
+      }
+      const shown = ch === "\n" ? "↵" : esc(ch);
+      html += "<span class=\"" + cls + "\">" + shown + "</span>";
+      if (i === typed.length && session.composing && session.composePreview) {
+        html += "<span class=\"ime-preview\">" + esc(session.composePreview) + "</span>";
+      }
+      if (ch === "\n") html += "<br>";
+    }
+    const el = $("passage");
+    if (!el) return;
+    el.innerHTML = html;
+    const now = el.querySelector(".now");
+    if (now) {
+      const offset = now.getBoundingClientRect().top - el.getBoundingClientRect().top;
+      if (offset < 0 || offset + now.offsetHeight > el.clientHeight) {
+        el.scrollTop += offset - el.clientHeight / 2;
+      }
+    }
+  }
+
+  function highlightNext() {
+    if (!session) return;
+    document.querySelectorAll(".key.next, .key.shift-on").forEach(function (k) {
+      k.classList.remove("next"); k.classList.remove("shift-on");
+    });
+    const ch = session.target[session.typed.length];
+    const bar = $("finger-name");
+    const bump = $("bump-note");
+    if (ch == null) {
+      if (bar) bar.textContent = "本段結束";
+      if (bump) bump.textContent = "";
+      return;
+    }
+    const info = session.lang === "zh" ? null : charToCode(ch);
+    if (info) {
+      const keyEl = document.querySelector("#keyboard .key[data-code=\"" + info.code + "\"]");
+      if (keyEl) keyEl.classList.add("next");
+      if (info.shift) {
+        const finger = FINGER[info.code];
+        const shift = finger.startsWith("l") ? "ShiftRight" : "ShiftLeft";
+        document.querySelector('#keyboard [data-code="' + shift + '"]').classList.add("shift-on");
+      }
+      const fname = FINGER_NAME[FINGER[info.code] || ""] || "";
+      let label = fname || "這一鍵";
+      if (kbMode === "zy" && CODE_TO_ZHUYIN[info.code]) label += "　（" + CODE_TO_ZHUYIN[info.code] + "）";
+      else if (ch === " ") label += "　（空白）";
+      else if (ch === "\n") label += "　（換行）";
+      else label += "　（" + ch + "）";
+      if (info.shift) label += "　先按 Shift";
+      if (bar) bar.textContent = label;
+    } else if (bar) bar.textContent = ch === "\n" ? "換行" : ch === " " ? "空白" : ch;
+    if (bump) {
+      bump.textContent = (session.showBump || session.lang !== "zh") ? "左右食指放在 F 與 J 的凸點" : "";
+    }
+  }
+
+  function flashKey(code, ok) {
+    const el = document.querySelector("#keyboard .key[data-code=\"" + code + "\"]");
+    if (!el) return;
+    if (!ok) {
+      el.classList.add("flash-bad");
+      setTimeout(function () { el.classList.remove("flash-bad"); }, 140);
+    }
+  }
+
+  function recordKey(code, ok, dt) {
+    if (!code) return;
+    const bag = session.lang === "zy" ? store.zyKeyStats : store.keyStats;
+    if (!bag[code]) bag[code] = { hits: 0, errors: 0, timeSum: 0, timeCount: 0 };
+    if (ok) bag[code].hits++; else bag[code].errors++;
+    if (ok && dt && dt < 2000) {
+      bag[code].timeSum += dt;
+      bag[code].timeCount++;
+    }
+  }
+
+  function startClock() {
+    if (session.startedAt) return;
+    session.startedAt = Date.now();
+    startTick();
+  }
+
+  function commitChars(value) {
+    if (session.ended) return;
+    if (session.duration && elapsedMs() >= session.duration * 1000) {
+      finishSession("time");
+      return;
+    }
+    const nextTyped = Array.from(value);
+    if (nextTyped.length) startClock();
+    if (session.duration && nextTyped.length >= session.target.length) {
+      const more = session.more();
+      session.target.push(...Array.from((session.lang === "zh" ? "" : " ") + more));
+    }
+    nextTyped.length = Math.min(nextTyped.length, session.target.length);
+    const prev = session.typed;
+    const now = Date.now();
+    const dt = session.lastKeyAt ? now - session.lastKeyAt : 0;
+    let changed = false;
+    for (let i = 0; i < nextTyped.length; i++) {
+      if (prev[i] === nextTyped[i]) continue;
+      const expected = session.target[i];
+      const ok = nextTyped[i] === expected;
+      if (ok) session.hits++;
+      else {
+        session.errors++;
+        session.misses[expected] = (session.misses[expected] || 0) + 1;
+      }
+      const info = session.lang === "zh" ? null : charToCode(expected);
+      if (info) {
+        recordKey(info.code, ok, changed ? 0 : dt);
+        if (!session.hideFeedback) flashKey(info.code, ok);
+      }
+      changed = true;
+    }
+    if (changed) session.lastKeyAt = now;
+    session.typed = nextTyped;
+    paintPassage();
+    highlightNext();
+    updateLive();
+    if (nextTyped.length === session.target.length && !session.duration) finishSession("complete");
+  }
+
+  function startTick() {
+    if (tickTimer) clearInterval(tickTimer);
+    tickTimer = setInterval(function () {
+      if (!session || session.ended) { clearInterval(tickTimer); return; }
+      updateLive();
+      if (session.duration && session.startedAt) {
+        const left = session.duration * 1000 - elapsedMs();
+        if (left <= 0) finishSession("time");
+      }
+    }, 100);
+  }
+
+  function updateLive() {
+    if (!session) return;
+    const st = statsOf(session);
+    const speedEl = $("stat-speed");
+    const accEl = $("stat-acc");
+    const errEl = $("stat-err");
+    const timeEl = $("stat-time");
+    if (!speedEl) return;
+    const speedTxt = st.mins && st.typed ? st.speed.toFixed(0) + " " + st.unit : "—";
+    speedEl.textContent = speedTxt;
+    if (session.goal) {
+      speedEl.classList.toggle("good", st.speed >= session.goal && session.startedAt);
+      speedEl.classList.toggle("warn", session.startedAt && st.speed < session.goal);
+    }
+    accEl.textContent = st.acc.toFixed(0) + "%";
+    accEl.classList.toggle("warn", st.acc < PASS_ACC && st.typed > 0);
+    accEl.classList.toggle("good", st.acc >= PASS_ACC && st.typed > 0);
+    errEl.textContent = session.hideFeedback ? "—" : String(st.errors);
+    if (session.hideFeedback) {
+      accEl.textContent = "—";
+      accEl.classList.remove("warn", "good");
+    }
+    if (session.duration) {
+      const left = session.startedAt ? Math.max(0, session.duration * 1000 - elapsedMs()) : session.duration * 1000;
+      timeEl.textContent = formatTime(left);
+    } else {
+      timeEl.textContent = formatTime(elapsedMs());
+    }
+  }
+
+
+  function bindTyper() {
+    const typer = $("typer");
+    const active = session;
+    let commitTimer;
+    let beforeComposition, afterComposition;
+    const isRaw = active.lang === "zy";
+
+    function syncInput() {
+      if (session !== active || active.ended) return;
+      commitChars(typer.value);
+      const committed = active.typed.join("");
+      if (typer.value !== committed) typer.value = committed;
+    }
+
+    function pressRawKey(code) {
+      const current = active.typed;
+      if (code === "Backspace") typer.value = current.slice(0, -1).join("");
+      else if (CODE_TO_ZHUYIN[code]) typer.value = current.join("") + CODE_TO_ZHUYIN[code];
+      else return false;
+      syncInput();
+      return true;
+    }
+
+    $("passage").addEventListener("click", function () { typer.focus(); });
+    typer.addEventListener("keydown", function (e) {
+      if (!isRaw || active.composing || e.isComposing || e.keyCode === 229) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (pressRawKey(e.code)) e.preventDefault();
+    });
+    if (isRaw) {
+      $("keyboard").addEventListener("click", function (e) {
+        const key = e.target.closest("button[data-code]");
+        if (key && !active.ended) pressRawKey(key.dataset.code);
+      });
+    }
+
+    typer.addEventListener("compositionstart", function () {
+      if (commitTimer !== undefined) {
+        clearTimeout(commitTimer);
+        commitTimer = undefined;
+        if (!isRaw) syncInput();
+      }
+      if (active.ended) return;
+      beforeComposition = typer.value.slice(0, typer.selectionStart);
+      afterComposition = typer.value.slice(typer.selectionEnd);
+      active.composing = true;
+      active.composePreview = "";
+      if (!isRaw && !active.ended) startClock();
+    });
+    typer.addEventListener("compositionupdate", function (e) {
+      if (isRaw || active.ended) return;
+      active.composePreview = e.data || "";
+      paintPassage();
+    });
+    typer.addEventListener("compositionend", function (e) {
+      active.composing = false;
+      active.composePreview = "";
+      if (active.ended) return;
+      if (!isRaw && (typer.value === beforeComposition + e.data + afterComposition ||
+          (!e.data && typer.value === active.typed.join("")))) {
+        syncInput();
+        return;
+      }
+      // Wait for the final DOM value when the keyboard commits after compositionend.
+      commitTimer = setTimeout(function () {
+        commitTimer = undefined;
+        if (active.ended || active.composing) return;
+        if (isRaw) typer.value = active.typed.join("");
+        else syncInput();
+      }, 0);
+    });
+    typer.addEventListener("input", function (e) {
+      if (active.composing || e.isComposing || active.ended) return;
+      clearTimeout(commitTimer);
+      commitTimer = undefined;
+      if (isRaw) typer.value = active.typed.join("");
+      else syncInput();
+    });
+    typer.addEventListener("paste", function (e) { e.preventDefault(); });
+    typer.addEventListener("drop", function (e) { e.preventDefault(); });
+  }
+
+  function finishSession(reason) {
+    if (!session || session.ended) return;
+    session.ended = true;
+    session.endedAt = reason === "time" ? session.startedAt + session.duration * 1000 : Date.now();
+    if (tickTimer) { clearInterval(tickTimer); tickTimer = null; }
+    if (!session.hits && !session.errors) {
+      setView(session.kind === "lesson" ? "lessons" : "speed");
+      return;
+    }
+    const st = statsOf(session);
+    const rec = {
+      at: new Date().toISOString(),
+      day: todayStr(),
+      kind: session.kind,
+      lang: session.lang,
+      label: session.label,
+      setId: session.setId,
+      duration: session.duration,
+      elapsed: elapsedMs(),
+      speed: st.speed,
+      unit: st.unit,
+      acc: st.acc,
+      errors: st.errors,
+      typed: st.typed,
+      correct: st.correct,
+      misses: session.misses,
+      goal: session.goal,
+      reason: reason
+    };
+    store.history.push(rec);
+    if (store.history.length > 200) store.history = store.history.slice(-200);
+    updateStreakOnFinish();
+    recordDaily(st.speed, session.lang);
+
+    if (session.kind === "lesson" && session.lessonId) {
+      const track = session.track;
+      if (!store.lessons[track]) store.lessons[track] = {};
+      const prev = store.lessons[track][session.lessonId] || { bestAcc: 0, bestSpeed: 0, passed: false, attempts: 0 };
+      prev.attempts += 1;
+      prev.bestAcc = Math.max(prev.bestAcc || 0, st.acc);
+      prev.bestSpeed = Math.max(prev.bestSpeed || 0, st.speed);
+      const finished = session.typed.length >= session.target.length * PASS_COMPLETION;
+      if (finished && st.acc >= PASS_ACC) prev.passed = true;
+      rec.passed = finished && st.acc >= PASS_ACC;
+      const list = track === "en" ? EN_LESSONS : ZY_LESSONS;
+      const next = list[list.findIndex(function (ls) { return ls.id === session.lessonId; }) + 1];
+      rec.nextLesson = prev.passed && next ? next.id : null;
+      rec.finishedLesson = finished;
+      store.lessons[track][session.lessonId] = prev;
+    }
+    saveStore();
+    renderStreak();
+    renderResult(rec);
+    setView("result");
+  }
+
+  function renderResult(rec) {
+    let html = "<div class=\"card\">";
+    html += "<h2>本次結果</h2>";
+    html += "<p class=\"lead\">" + esc(rec.label) + "　·　" + (rec.reason === "time" ? "時間到" : rec.reason === "complete" ? "已完成本段" : "提前結束") + "</p>";
+    html += "<div class=\"result-grid\">";
+    html += statBox("速度", rec.speed.toFixed(1) + " " + rec.unit, "r-speed");
+    html += statBox("正確率", rec.acc.toFixed(1) + "%", "r-acc");
+    html += statBox("錯字數", String(rec.errors), "r-err");
+    html += statBox("用時", formatTime(rec.elapsed), "r-time");
+    html += statBox("完成字數", rec.correct + " / " + rec.typed, "r-done");
+    html += "</div>";
+    if (rec.goal) {
+      if (rec.speed >= rec.goal) html += "<div class=\"goal-met\">已達到目標速度 " + rec.goal + " " + rec.unit + "。</div>";
+      else html += "<div class=\"goal-miss\">尚未達到目標 " + rec.goal + " " + rec.unit + "，可以再練一次，或先做弱鍵加強。</div>";
+    }
+    if (rec.kind === "lesson") {
+      if (rec.passed) html += "<div class=\"goal-met\">已通過本課。" + (rec.nextLesson ? "下一課已解鎖。" : "已完成此系列課程。") + "</div>";
+      else if (rec.finishedLesson === false) html += "<div class=\"goal-miss\">請盡量打完整課，並把正確率練到 " + PASS_ACC + "%，才能解鎖下一課。</div>";
+      else html += "<div class=\"goal-miss\">正確率還不到 " + PASS_ACC + "%，再練一次這一課吧。</div>";
+    }
+    const misses = Object.keys(rec.misses || {}).sort(function (a, b) { return rec.misses[b] - rec.misses[a]; }).slice(0, 8);
+    html += "<h2 style=\"margin-top:12px;font-size:1rem\">最常打錯</h2>";
+    if (!misses.length) html += "<p class=\"lead\">這次沒有錯字，很厲害。</p>";
+    else {
+      html += "<div class=\"miss-list\">";
+      misses.forEach(function (ch) {
+        let shown = ch === " " ? "空白" : ch === "\n" ? "換行" : ch;
+        if (rec.lang === "zy" && ZHUYIN_TO_CODE[ch] && ch !== " ") {
+          const key = KEY_LAYOUT.flat().find(function (k) { return k[0] === ZHUYIN_TO_CODE[ch]; });
+          if (key) shown += "（" + key[1] + "）";
+        }
+        html += "<span class=\"miss-item\"><kbd>" + esc(shown) + "</kbd>" + rec.misses[ch] + " 次</span>";
+      });
+      html += "</div>";
+    }
+    html += "<div class=\"row-actions\">";
+    html += "<button class=\"btn primary\" id=\"btn-again\">再來一次</button>";
+    if (rec.kind === "speed") html += "<button class=\"btn\" id=\"btn-other\">換一篇</button>";
+    if (rec.nextLesson) html += "<button class=\"btn\" id=\"btn-next-lesson\">下一課</button>";
+    html += "<button class=\"btn\" id=\"btn-back\">回到設定</button>";
+    html += "</div></div>";
+    $("view-result").innerHTML = html;
+    $("btn-again").addEventListener("click", function () { retryLast(rec); });
+    const back = $("btn-back");
+    if (back) back.addEventListener("click", function () { setView(rec.kind === "lesson" ? "lessons" : "speed"); });
+    const other = $("btn-other");
+    if (other) other.addEventListener("click", function () { setView("speed"); });
+    const next = $("btn-next-lesson");
+    if (next) next.addEventListener("click", function () { startLesson(session.track, rec.nextLesson); });
+  }
+
+  function retryLast(rec) {
+    if (rec.kind === "lesson") startLesson(session.track, rec.setId);
+    else if (rec.kind === "weak") startWeak(rec.lang === "zy" ? "zy" : "en");
+    else {
+      const set = findSet(rec.setId);
+      if (set) startSpeed(set, rec.duration, store.settings.lastCustom);
+      else setView("speed");
+    }
+  }
+
+  function formatWhen(iso) {
+    try {
+      const d = new Date(iso);
+      const m = d.getMonth() + 1;
+      const day = d.getDate();
+      const hh = String(d.getHours()).padStart(2, "0");
+      const mm = String(d.getMinutes()).padStart(2, "0");
+      return m + "/" + day + " " + hh + ":" + mm;
+    } catch (e) { return iso; }
+  }
+
+  function langLabel(lang) {
+    return lang === "zh" ? "中文" : lang === "zy" ? "注音鍵位" : "英文";
+  }
+
+  function renderHistory() {
+    let html = "<div class=\"card\">";
+    html += "<h2>練習紀錄</h2>";
+    html += "<p class=\"lead\">速度曲線與鍵盤熱圖都來自這個瀏覽器裡的練習紀錄，不會上傳。</p>";
+    html += "<div class=\"chart-wrap\"><svg id=\"history-chart\" viewBox=\"0 0 640 180\" preserveAspectRatio=\"none\"></svg></div>";
+    html += "<div class=\"row-actions\" style=\"margin-top:12px\">";
+    html += "<button class=\"btn danger\" id=\"btn-clear\">清除紀錄</button>";
+    html += "</div></div>";
+    html += "<div style=\"height:14px\"></div>";
+    html += "<div class=\"card\"><h2>按鍵熱圖</h2>";
+    html += "<p class=\"lead\">顏色越紅，表示這一鍵較常打錯或速度較慢。可切換英文鍵盤或注音鍵位。</p>";
+    html += "<div class=\"heat-tools\">";
+    html += "<button class=\"btn\" id=\"heat-en\">英文鍵盤</button>";
+    html += "<button class=\"btn\" id=\"heat-zy\">注音鍵位</button>";
+    html += "<button class=\"btn\" id=\"heat-err\">依錯誤率</button>";
+    html += "<button class=\"btn\" id=\"heat-spd\">依速度</button>";
+    html += "</div>";
+    html += "<div class=\"keyboard\" id=\"heat-kb\"></div>";
+    html += "</div>";
+    html += "<div style=\"height:14px\"></div>";
+    html += "<div class=\"card\"><h2>明細</h2>";
+    const rows = store.history.slice().reverse().slice(0, 40);
+    if (!rows.length) html += "<p class=\"empty\">還沒有紀錄，先去打一課或做一次速度練習吧。</p>";
+    else {
+      html += "<div style=\"overflow:auto\"><table class=\"hist\"><thead><tr><th>時間</th><th>類型</th><th>內容</th><th>速度</th><th>正確率</th><th>錯字</th></tr></thead><tbody>";
+      rows.forEach(function (r) {
+        html += "<tr><td>" + esc(formatWhen(r.at)) + "</td><td>" + esc(langLabel(r.lang)) + "</td><td>" + esc(r.label) + "</td>";
+        html += "<td>" + r.speed.toFixed(0) + " " + esc(r.unit) + "</td><td>" + r.acc.toFixed(0) + "%</td><td>" + r.errors + "</td></tr>";
+      });
+      html += "</tbody></table></div>";
+    }
+    html += "</div>";
+    $("view-history").innerHTML = html;
+    drawChart($("history-chart"), store.history.slice(-20));
+    let heatMode = "en";
+    let heatMetric = "err";
+    function paintHeat() {
+      $("heat-kb").innerHTML = keyboardHTML(heatMode === "zy" ? "zy" : "en");
+      applyHeatmap($("heat-kb"), heatMode === "zy" ? store.zyKeyStats : store.keyStats, heatMetric);
+      $("heat-en").classList.toggle("primary", heatMode === "en");
+      $("heat-zy").classList.toggle("primary", heatMode === "zy");
+      $("heat-err").classList.toggle("primary", heatMetric === "err");
+      $("heat-spd").classList.toggle("primary", heatMetric === "spd");
+    }
+    $("heat-en").addEventListener("click", function () { heatMode = "en"; paintHeat(); });
+    $("heat-zy").addEventListener("click", function () { heatMode = "zy"; paintHeat(); });
+    $("heat-err").addEventListener("click", function () { heatMetric = "err"; paintHeat(); });
+    $("heat-spd").addEventListener("click", function () { heatMetric = "spd"; paintHeat(); });
+    paintHeat();
+    $("btn-clear").addEventListener("click", function () {
+      if (confirm("確定要清除所有練習紀錄、熱圖與連續天數嗎？課程解鎖進度會保留。")) {
+        store.history = [];
+        store.keyStats = {};
+        store.zyKeyStats = {};
+        store.daily = {};
+        store.streak = { count: 0, last: null };
+        saveStore();
+        renderStreak();
+        renderHistory();
+      }
+    });
+  }
+
+  function applyHeatmap(root, stats, metric) {
+    const codes = Object.keys(stats);
+    if (!codes.length) return;
+    let values = {};
+    codes.forEach(function (c) {
+      const s = stats[c];
+      const total = (s.hits || 0) + (s.errors || 0);
+      if (metric === "err") values[c] = total ? s.errors / total : 0;
+      else if (s.timeCount) values[c] = s.timeSum / s.timeCount;
+    });
+    const nums = Object.keys(values).map(function (c) { return values[c]; });
+    const max = Math.max.apply(null, nums) || 1;
+    const min = Math.min.apply(null, nums);
+    root.querySelectorAll(".key").forEach(function (el) {
+      const code = el.getAttribute("data-code");
+      const v = values[code];
+      if (v == null) { el.style.background = ""; return; }
+      const t = metric === "err" ? v : max === min ? 0 : (v - min) / (max - min);
+      // 0 good (sage) -> 1 bad (terra)
+      const r = Math.round(92 + t * 140);
+      const g = Math.round(160 - t * 100);
+      const b = Math.round(90 - t * 30);
+      el.style.background = "rgb(" + r + "," + g + "," + b + ")";
+      const s = stats[code];
+      const total = (s.hits || 0) + (s.errors || 0);
+      const acc = total ? Math.round(100 * s.hits / total) : 0;
+      const avg = s.timeCount ? Math.round(s.timeSum / s.timeCount) : 0;
+      el.title = acc + "%　" + (s.errors || 0) + " 錯　" + (avg ? avg + " 毫秒" : "");
+    });
+  }
+
+  function drawChart(svg, rows) {
+    if (!svg) return;
+    const w = 640, h = 180, padL = 36, padR = 10, padT = 16, padB = 28;
+    if (!rows.length) {
+      svg.innerHTML = "<text x=\"320\" y=\"90\" text-anchor=\"middle\" fill=\"#7a6a5e\" font-size=\"14\">尚無資料</text>";
+      return;
+    }
+    const vals = rows.map(function (r) { return r.speed || 0; });
+    const max = Math.max(20, Math.ceil(Math.max.apply(null, vals) * 1.15));
+    function x(i) {
+      if (rows.length === 1) return padL + (w - padL - padR) / 2;
+      return padL + i * (w - padL - padR) / (rows.length - 1);
+    }
+    function y(v) { return padT + (1 - v / max) * (h - padT - padB); }
+    const colors = { en: "#c45c3e", zh: "#5c8a66", zy: "#a07941" };
+    const paths = { en: [], zh: [], zy: [] };
+    let dots = "";
+    rows.forEach(function (r, i) {
+      const color = colors[r.lang];
+      if (!color) return;
+      paths[r.lang].push(x(i).toFixed(1) + " " + y(r.speed).toFixed(1));
+      dots += "<circle cx=\"" + x(i).toFixed(1) + "\" cy=\"" + y(r.speed).toFixed(1) + "\" r=\"3.5\" fill=\"" + color + "\"><title>" + esc(formatWhen(r.at)) + "　" + r.speed.toFixed(0) + " " + esc(r.unit) + "</title></circle>";
+    });
+    const axis = [0, 0.5, 1].map(function (t) {
+      const v = max * t;
+      const yy = y(v);
+      return "<line x1=\"" + padL + "\" x2=\"" + (w - padR) + "\" y1=\"" + yy + "\" y2=\"" + yy + "\" stroke=\"#e4d6c6\" /><text x=\"" + (padL - 6) + "\" y=\"" + (yy + 4) + "\" text-anchor=\"end\" fill=\"#7a6a5e\" font-size=\"11\">" + Math.round(v) + "</text>";
+    }).join("");
+    const lines = Object.keys(paths).filter(function (lang) { return paths[lang].length > 1; })
+      .map(function (lang) {
+        return '<path d="M ' + paths[lang].join(" L ") + '" fill="none" stroke="' + colors[lang] + '" stroke-width="2"/>';
+      }).join("");
+    svg.innerHTML = axis + lines + dots +
+      '<text x="' + padL + '" y="' + (h - 6) + '" fill="#7a6a5e" font-size="11">紅：英文 WPM　綠：中文字／分　金：注音符號／分</text>';
+  }
+
+  document.getElementById("nav").addEventListener("click", function (e) {
+    const btn = e.target.closest("button[data-view]");
+    if (!btn) return;
+    if (session && !session.ended && view === "practice") {
+      if (!confirm("練習還在進行中，確定要離開嗎？目前進度會先結算。")) return;
+      finishSession("stop");
+      if (view === "result") return;
+    }
+    setView(btn.getAttribute("data-view"));
+  });
+
+  window.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && view === "practice" && session && !session.ended && !session.composing && !e.isComposing && e.keyCode !== 229) {
+      finishSession("stop");
+    }
+  });
+
+  renderStreak();
+  setView("lessons");
+})();
+</script>
+</body>
+</html>
