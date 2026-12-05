@@ -100,11 +100,46 @@ button { cursor:pointer; }
 .flight-stage canvas { z-index:0; }
 .flight-labels { pointer-events:none; z-index:4; container-type:size; }
 .flight-tag {
-  position:absolute; transform:translate(-50%,-100%); display:grid; justify-items:center;
-  min-width:48px; padding:3px 8px; border:1px solid #38c8e0; border-radius:7px;
-  background:#041129f2; color:#fff; line-height:1.25; box-shadow:0 0 12px #10b7ff75;
+  position:absolute; top:0; left:0; display:grid; justify-items:center; gap:2px;
+  box-sizing:border-box; min-width:56px; max-width:calc(100cqw - 16px);
+  padding:3px 7px; border:3px solid #38c8e0; border-radius:8px;
+  background:#041129fa; color:#fff; text-align:center; line-height:1.15;
+  box-shadow:0 0 11px #10b7ff80;
+  transform:translate3d(var(--x,0px),var(--y,0px),0) translate(-50%,-50%) scale(var(--tag-scale,1));
 }
-.flight-tag strong { font-size:max(28px, min(4vw, 36px)); }
+.flight-tag strong {
+  font-size:24px; overflow-wrap:anywhere; paint-order:stroke fill;
+  -webkit-text-stroke:3px #051020; text-shadow:0 0 10px #6bdcff99;
+}
+.flight-tag.locked {
+  --tag-scale:1.25; z-index:1; border-color:#fff196; box-shadow:0 0 16px #ffd950a0;
+  max-width:calc((100cqw - 16px) / 1.25);
+}
+.flight-tag.locked strong, .flight-tag .target-step.current { font-size:34px; }
+.flight-tag.danger { border-bottom-color:#ff607c; box-shadow:0 0 16px #ff456b90; }
+.flight-tag.danger::before {
+  content:"▼▼"; position:absolute; top:-17px; left:0; width:100%;
+  color:#ff7890; font-size:13px; font-weight:900; text-shadow:0 1px 4px #300612;
+}
+.flight-tag.closest::before { color:#ff9dad; text-shadow:0 0 7px #ff3359; }
+.flight-tag.danger::after {
+  content:""; position:absolute; bottom:-3px; left:0; height:3px;
+  width:var(--danger-distance); background:#ffd0d8; border-radius:2px;
+}
+.flight-tag.passage { --tag-scale:1; width:min(92%,860px); max-width:none; }
+.flight-tag .lock-reading { color:#c1f5ff; font-size:12px; font-variant-numeric:tabular-nums; }
+.flight-tag .cleared, .target-compose b { color:#83fff0; }
+.flight-tag .target-steps { display:flex; flex-wrap:wrap; justify-content:center; gap:2px; max-width:100%; }
+.flight-tag .target-step {
+  display:grid; place-items:center; align-content:center; min-width:19px; min-height:26px;
+  padding:0 2px; border-radius:4px; background:#12304a; color:#fff; font-size:22px; line-height:1;
+}
+.flight-tag .target-step small { color:inherit; font-size:14px; line-height:1.2; }
+.flight-tag .target-step.tone { font-size:27px; font-weight:900; }
+.flight-tag .target-step.done { color:#83fff0; text-decoration:underline; text-underline-offset:2px; }
+.flight-tag .target-step.current, .target-line mark { background:#fff1a0; color:#101d30; font-weight:900; }
+.flight-tag .target-step.current { font-size:34px; z-index:1; }
+.target-compose { width:100%; color:#fff; font-size:22px; overflow-wrap:anywhere; }
 
 .flight-warning { position:absolute; z-index:5; inset:0; pointer-events:none;
   border-block:clamp(23px,8vh,58px) solid #02050e;
@@ -176,18 +211,12 @@ html,body { margin:0; background:#030818; color:#edfaff; }
 #view-game button:disabled { opacity:.44; cursor:default; }
 .flight-hud { grid-template-columns:1.4fr repeat(4,1fr) auto; }
 .flight-stage { flex:1; min-height:0; height:auto; }
-.flight-tag { top:0; left:0; transform:translate3d(var(--x,0px),var(--y,0px),0) translate(-50%,-50%); }
 .flight-toast { position:absolute; top:0; left:0; z-index:5; text-align:center; pointer-events:none;
   white-space:nowrap; font-size:clamp(22px,3.4vw,30px); line-height:1.1; font-weight:900; color:#caffff;
   text-shadow:0 2px 5px #000,0 0 18px #007fa6,0 0 8px #000;
 }
 .flight-toast.miss { color:#ffd0d9; text-shadow:0 2px 5px #000,0 0 16px #b10033; }
 .flight-toast.impact { color:#ffdfbd; text-shadow:0 2px 5px #000,0 0 16px #a33514; }
-.flight-tag.queued { max-width:132px; padding:2px 5px; background:#041129f2; border-color:#70a4b7;
-  color:#ecf6ff; box-shadow:none; }
-.flight-tag.queued strong { font-size:24px; }
-.flight-tag.queued .target-step { font-size:18px; color:#c5efff; }
-.flight-tag.locked { visibility:hidden; }
 #flight-hud > :first-child { position:relative; }
 .flight-loss { position:absolute; z-index:4; top:9px; left:64px; color:#ff9eaf; font-size:20px;
   font-weight:900; pointer-events:none; text-shadow:0 1px 4px #000; }
@@ -279,7 +308,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
 }
 @media (max-height:500px) {
   #view-game.in-flight { overflow-y:auto; }
-  #view-game.in-flight .flight-stage { min-height:100px; }
+  #view-game.in-flight .flight-stage { min-height:250px; }
   .flight-header { padding-block:4px; }
   .flight-header h1 { font-size:22px; }
   .flight-nav { padding-block:3px; }
@@ -327,35 +356,10 @@ html,body { margin:0; background:#030818; color:#edfaff; }
   position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%);
   white-space:nowrap;
 }
-#target-dock {
-  position:absolute; z-index:6; top:8%; left:50%; transform:translateX(-50%);
-  width:max-content; min-width:min(240px,92%); max-width:min(92%,760px);
-  text-align:center; pointer-events:none;
-}
-#target-dock.passage { width:min(94%,980px); max-width:none; }
-#target-readout { position:relative; }
-#view-game[data-warp] :is(#flight-hud,#target-readout) { opacity:.42; }
-#target-readout[data-empty] { visibility:hidden; }
-#target-surface {
-  box-sizing:border-box; display:grid; justify-items:center; gap:4px; padding:7px 14px;
-  border:1px solid #83fff0; border-radius:9px; background:#041320fa; color:#fff;
-  box-shadow:inset 0 0 20px #41ffe329,0 0 12px #4dffe364;
-}
-.target-meta {
-  display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:4px 12px;
-  width:100%; color:#c1f5ff; font-size:13px; font-weight:750;
-}
-.target-meta .lock-reading { font-variant-numeric:tabular-nums; min-width:11ch; text-align:left; }
-#target-word {
-  font-size:clamp(48px,5vw,64px); line-height:1.12; overflow-wrap:anywhere;
-  paint-order:stroke fill; -webkit-text-stroke:3px #051020; text-shadow:0 0 13px #6bdcff99;
-}
-#target-dock.passage #target-word { display:none; }
-#target-word .cleared { color:#83fff0; }
-#target-keyboard { font-size:13px; line-height:1.1; color:#c1f5ff; }
-#target-keyboard[data-empty], #flight-keyboard-note[data-empty] { visibility:hidden; }
+#view-game[data-warp] #flight-hud { opacity:.42; }
+#flight-keyboard-note[data-empty] { visibility:hidden; }
 #flight-input {
-  position:absolute; z-index:2; left:0; top:calc(100% + 6px);
+  position:absolute; z-index:2; left:0; top:62%;
   box-sizing:border-box; width:100%; height:44px; padding:0; border:0;
   opacity:0; font-size:16px; color:transparent; caret-color:transparent; pointer-events:auto;
 }
@@ -363,28 +367,6 @@ html,body { margin:0; background:#030818; color:#edfaff; }
 #flight-hud .flight-battle-actions { display:flex; align-items:center; gap:4px; padding:3px 5px; }
 #view-game .flight-battle-actions button { min-height:44px; min-width:44px; padding:4px; white-space:nowrap; }
 #flight-keyboard-note { grid-column:1 / -1; margin:0; padding:2px 8px; color:#ccfff8; font-size:clamp(14px,2vw,16px); text-align:center; }
-.target-compose {
-  position:relative; width:100%; height:1.2em; color:#fff; font-size:24px; line-height:1.2;
-}
-.target-compose > span { position:absolute; inset:0; overflow:auto; overflow-wrap:anywhere; }
-.target-compose b, .target-step.done, .target-line .cleared { color:#83fff0; }
-#target-readout .target-steps { display:flex; flex-wrap:wrap; justify-content:center; gap:4px; max-width:100%; }
-#target-readout .target-step {
-  display:grid; place-items:center; min-width:44px; grid-template-rows:38px; border-radius:5px;
-  padding:0 3px; background:#12304a; color:#edfaff; font-size:26px; font-weight:900; line-height:1;
-}
-#target-dock.raw .target-step:has(small) { grid-template-rows:38px 38px; }
-#target-readout .target-step small { font-size:inherit; font-weight:900; }
-#target-dock.passage #target-keyboard,
-#target-dock.passage .target-compose:has(span:empty),
-#target-dock.passage .target-steps:empty { display:none; }
-#target-dock.passage #target-surface { min-height:104px; align-content:center; }
-@media (max-height:490px) {
-  #target-dock.passage { width:min(69%,760px); left:36%; }
-}
-#target-readout .target-step.done { color:#83fff0; text-decoration:underline; text-underline-offset:3px; }
-#target-readout .target-step.current, .target-line mark { background:#fff1a0; color:#101d30; }
-#target-readout .target-step.current { font-size:34px; font-weight:900; }
 .target-line {
   position:relative; width:100%; margin:0;
   max-height:min(17dvh,112px); overflow:auto; overflow-wrap:anywhere; color:#fff; font-size:24px; line-height:1.55;
@@ -394,23 +376,12 @@ html,body { margin:0; background:#030818; color:#edfaff; }
   content:""; display:inline-block; width:2px; height:.85em; margin-inline:2px;
   vertical-align:-.12em; background:currentColor;
 }
-.flight-stage:has(.flight-warning:not([hidden])) .flight-labels { visibility:hidden; }
-#target-surface.miss { animation:target-flash 300ms linear backwards, target-shake 300ms ease-in-out; }
-#target-surface.hit { animation:target-hit 180ms ease-out; }
+.flight-stage:has(:is(.flight-warning,#flight-settings):not([hidden])) .flight-labels { visibility:hidden; }
+.flight-tag.miss { animation:target-flash 300ms linear backwards; }
+.flight-tag.hit { animation:target-hit 180ms ease-out; }
 @keyframes target-hit { from { border-color:#fff; box-shadow:0 0 22px #9effef; } }
-@media (max-width:480px) {
-  #target-word { font-size:40px; }
-}
 @keyframes target-flash {
   from, to { background:#682239; border-color:#ff8097; box-shadow:0 0 14px #ff456a; }
-}
-@keyframes target-shake {
-  0%, 100% { translate:0; }
-  16% { translate:12px; }
-  33% { translate:-12px; }
-  50% { translate:11px; }
-  66% { translate:-10px; }
-  83% { translate:6px; }
 }
 @keyframes target-pulse { 50% { box-shadow:0 0 8px #fff591; } }
 @keyframes passage-caret { 50% { opacity:0; } }
@@ -418,10 +389,6 @@ html,body { margin:0; background:#030818; color:#edfaff; }
   .target-line mark::after { animation:passage-caret 1s step-end infinite; }
   .target-step.current { animation:target-pulse .8s ease-in-out infinite; }
 }
-@media (prefers-reduced-motion:reduce) {
-  #target-surface.miss { animation-name:target-flash; }
-}
-
 @keyframes holo-boot {
   from { opacity:.57; box-shadow:inset 0 2px #92fff6,0 0 28px #4cfff755; }
   35% { opacity:.93; }
@@ -1014,6 +981,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       miss: [[145,65,.085,.11,"square"]],
       impact: [[123,34,.38,.24,"sawtooth"],[66,26,.44,.22,"triangle"]],
       alarm: [[260,520,.22,.16,"triangle"], [250,630,.28,.16,"triangle",.29]],
+      danger: [[450,720,.08,.08,"triangle"], [450,720,.1,.08,"triangle",.12]],
       boss: [[150,28,.56,.22,"sawtooth"], [72,22,.7,.21,"triangle"]],
       pulse: [[88,43,.13,.045,"triangle"]],
       overdrive: [[220,440,.18,.05,"triangle"],[330,660,.25,.04,"sine",.1]],
@@ -1116,11 +1084,11 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     }))
   ];
   const DIFFICULTIES = {
-    casual:{ interval:1.15, approach:6.8, capacity:4 },
-    standard:{ interval:.87, approach:5, capacity:5 },
-    rapid:{ interval:.6, approach:3.8, capacity:6 }
+    casual:{ capacity:3, arrivalRange:[15,20] },
+    standard:{ capacity:4, arrivalRange:[12,20] },
+    rapid:{ capacity:5, arrivalRange:[9,14] }
   };
-  const LANES = [[0,0],[-1,0],[1,0],[-1,1],[1,1],[0,1]];
+  const LANES = [[0,0],[-1,0],[1,0],[-.65,1],[.65,1]];
   let flight;
   let flightFrame = 0;
 
@@ -1195,7 +1163,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
           <button id="flight-finish" class="btn-ghost" hidden>結算</button>
         </div>
       </header>
-      <div id="battle-heading" hidden><h2>出擊中</h2><p>依讀數面板輸入，擊退航道上的敵艦。</p></div>
+      <div id="battle-heading" hidden><h2>出擊中</h2><p>輸入敵艦字牌上的文字或鍵位，按 Tab 可釋放鎖定。</p></div>
       <div class="flight-hud" id="flight-hud" hidden>
         <div><small>護盾</small><strong id="flight-hp">100</strong><meter id="flight-shield" min="0" max="100" value="100" aria-label="護盾"></meter><span id="flight-loss" class="flight-loss" aria-hidden="true"></span></div>
         <div><small>連擊</small><strong class="flight-chain" id="flight-combo">×0</strong></div>
@@ -1208,19 +1176,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
         <canvas id="flight-canvas" aria-label="立體星空與行進中的戰艦"></canvas>
         <div class="flight-toast" id="flight-toast" aria-hidden="true"></div>
         <div class="flight-labels" id="flight-labels"></div>
-        <div id="target-dock" hidden>
-          <div id="target-readout" data-empty>
-            <div id="target-surface">
-              <div class="target-meta"><span class="lock-reading"></span><span id="target-mode"></span></div>
-              <strong id="target-word"></strong>
-              <p class="target-line" hidden></p>
-              <div class="target-steps" hidden></div>
-              <div class="target-compose"><span id="target-composition"></span></div>
-              <small id="target-keyboard" data-empty>請切到英文鍵盤</small>
-            </div>
-          </div>
-          <input id="flight-input" aria-label="射擊輸入" tabindex="-1" disabled autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
-        </div>
+        <input id="flight-input" aria-label="射擊輸入" tabindex="-1" disabled autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
         <output class="flight-sr-only" id="flight-next-key" for="flight-input" hidden></output>
         <p class="flight-sr-only" id="flight-status" role="status"></p>
         <div class="flight-warning" id="flight-warning" hidden>
@@ -1343,7 +1299,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       if (["paused","ended"].includes(g.phase) && !g.settingsOverlay) {
         g.settingsOverlay = true;
         flightHash("settings",{settingsFrom:g.returnPanel});
-        $("flight-message").hidden = $("target-dock").hidden = true;
+        $("flight-message").hidden = true;
         $("flight-settings").hidden = false;
         syncFlightNavigation();
         return;
@@ -1372,7 +1328,6 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       flightHash(g.mission.endless ? "endless" : "brief/" + g.lessonIndex);
       $("flight-settings").hidden = true;
       $("flight-message").hidden = false;
-      $("target-dock").hidden = g.phase !== "paused";
       syncFlightNavigation();
     } else if (g.phase === "active") pauseFlight("航道已凍結。繼續出擊，或放棄並返回。");
     else if (g.phase === "briefing") navigateFlight("map");
@@ -1577,11 +1532,9 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     for (const key of ["comboAnimation","toastAnimation","lossAnimation"]) g[key]?.cancel();
     for (const id of ["flight-toast","flight-loss"]) $(id).textContent = "";
     $("flight-message").hidden = $("flight-keyboard-note").hidden = true;
-    g.toastAnchor = null;
-    g.hitStop = g.impactUntil = g.pulseUntil = g.shake = g.bank = g.readoutHitUntil = 0;
+    g.hitStop = g.impactUntil = g.pulseUntil = g.shake = g.bank = 0;
     g.combo = g.frenzyUntil = 0;
     flightStatus("");
-    paintLock(null);
     paintNextKey();
   }
 
@@ -1590,17 +1543,13 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     if (toastAnimation?.playState !== "running") return;
     const stage = $("flight-stage");
     const toast = $("flight-toast");
-    const dock = $("target-dock");
-    const bottom = dock.hidden ? toastAnchor : dock.offsetTop + dock.offsetHeight;
     const x = (stage.clientWidth-toast.offsetWidth)/2;
-    toast.style.transform = `translate(${x}px,${(bottom || 0)+26}px)`;
+    toast.style.transform = `translate(${x}px,${Math.round(stage.clientHeight*.86)}px)`;
   }
 
   function showToast(message, kind = "hit") {
     const toast = $("flight-toast");
     flight.toastAnimation?.cancel();
-    const dock = $("target-dock");
-    flight.toastAnchor = dock.offsetTop + dock.offsetHeight;
     toast.textContent = message;
     toast.classList.toggle("miss",kind === "miss");
     toast.classList.toggle("impact",kind === "impact");
@@ -1609,13 +1558,10 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     positionFlightToast();
   }
 
-  function clearFlightTargets(keepDock = false) {
+  function clearFlightTargets() {
     flight.enemies.length = 0;
-    flight.lock = flight.visualLock = null;
-    flight.rawOffset = 0;
+    flight.lock = null;
     $("flight-labels").replaceChildren();
-    $("target-readout").dataset.empty = "";
-    $("target-dock").hidden = !keepDock;
   }
 
   function startFlight(mission, demo = false, checkpoint = null) {
@@ -1638,17 +1584,11 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       hp:100, score:0, combo:0, bestCombo:0, kills:0, errors:0, consecutiveErrors:0,
       correct:0, scoredUnits:0, completed:0, playedTime:0, wave:1,
       maxWave:mission.endless || ["passage","boss"].includes(mission.kind) ? 1 : 2,
-      bursts:[], lasers:[], damage:[], shake:0, shotSide:1, spawned:0, composing:false, lastRawAt:0
+      bursts:[], lasers:[], damage:[], shake:0, shotSide:1, spawned:0, lastRawAt:0, dangerAt:0
     });
-    const index = mission.endless ? 12 : lessonIndex;
-    const dock = $("target-dock");
-    dock.classList.toggle("passage",g.passage);
-    dock.classList.toggle("raw",g.raw);
-    dock.hidden = false;
-    g.firstTarget = null;
-    g.capacity = mission.endless ? 4 : index < 3 ? 1 : index < 7 ? 2 : Math.min(4,g.difficulty.capacity, 3 + Math.floor((index-7)/2));
-    g.approach = index === 0 ? 10 + (g.difficulty.approach-3.8)*1.4 :
-      g.difficulty.approach + Math.max(0,10-index)*.55;
+    g.capacity = flightCapacity();
+    clearFlightTargets();
+    resetFlightInput("start");
     g.pool = missionPool(mission);
     g.queue = [];
     $("view-game").classList.add("in-flight");
@@ -1665,7 +1605,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       if (checkpoint.phase === "ended") {
         g.phase = "ended";
         dismissBossWarning();
-        $("flight-finish").hidden = $("target-dock").hidden = true;
+        $("flight-finish").hidden = true;
         renderFlightResult(checkpoint.result);
         return;
       }
@@ -1677,9 +1617,6 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       if (!flight.enemies.length) spawnEnemy();
       flight.enemies[0].entry = 1;
       flight.enemies[0].z = flight.enemies[0].holdZ;
-      if (!flight.lock) activateEnemy();
-      g.lockAt = g.time - LOCK_DURATION - .2;
-      g.lockChimed = true;
       pauseFlight("預覽已暫停。繼續出擊即可練習凸點鍵位。");
     }
   }
@@ -1690,18 +1627,20 @@ html,body { margin:0; background:#030818; color:#edfaff; }
   }
 
   function launchWave() {
-    clearFlightTargets(true);
+    clearFlightTargets();
+    resetFlightInput("wave");
     const g = flight;
     g.nextWaveAt = null;
     g.unspawned = g.mission.endless ? Infinity : g.passage ? 0 : 6;
-    g.activateAt = g.spawnAt = g.time;
+    g.spawnAt = g.time;
+    g.openingLeft = g.passage ? 0 : Math.min(3,g.capacity);
     if (g.passage) {
       const { subject, type } = g.mission;
       const lines = g.boss ? ARCH_CONTENT[subject] : type === "essay" ? ZH_ESSAY : ZH_DAILY;
       const cursor = store.campaign.lines[g.mission.id] || 0;
       const enemy = addEnemy(g.boss ? "建築母艦" : type === "essay" ? "短文艦" : "句子艦", 0, 0, 15, "boss");
       enemy.line = Array.from(lines[cursor % lines.length]);
-      enemy.passage = $("target-readout").querySelector(".target-line");
+      updateBoss(enemy);
       g.required = enemy.line.length;
       if (g.boss) {
         $("flight-boss-name").textContent = g.mission.title;
@@ -1709,7 +1648,6 @@ html,body { margin:0; background:#030818; color:#edfaff; }
         g.warningUntil = g.time + 1.65;
         sound("alarm");
       }
-      enemy.tag.hidden = true;
     } else {
       g.required = g.maxWave * 6;
       spawnEnemy();
@@ -1720,9 +1658,8 @@ html,body { margin:0; background:#030818; color:#edfaff; }
   function enableFlightInput() {
     const g = flight;
     const input = $("flight-input");
-    g.composing = false;
     input.disabled = false;
-    input.value = "";
+    resetFlightInput("enable");
     input.inputMode = g.raw && !matchMedia("(pointer: coarse)").matches ? "none" : "text";
     input.lang = g.raw ? "en" : "zh-Hant";
     input.placeholder = g.raw ? "大千實體鍵盤" : "在這裡輸入中文";
@@ -1734,75 +1671,86 @@ html,body { margin:0; background:#030818; color:#edfaff; }
 
   function paintNextKey() {
     const g = flight;
-    const next = g.phase === "active" && g.raw ? g.lock?.codes[g.rawOffset] : undefined;
+    const next = g.phase === "active" && g.raw ? g.lock?.codes[g.lock.rawOffset] : undefined;
     const hint = $("flight-next-key");
     hint.hidden = !next;
     hint.textContent = next ? next === "Space" ? "下一鍵 空白鍵 · 一聲" :
       `下一鍵 ${KEY_LABELS[next]} · ${CODE_TO_ZHUYIN[next]}` : "";
   }
 
-  function paintLock(enemy, composing = flight.partialMatch, value = flight.compositionText) {
+  function setFlightLock(enemy) {
     const g = flight;
-    g.partialMatch = g.composing && composing;
-    const compositionText = g.composing ? value || "" : "";
-    const compositionChanged = g.compositionText !== compositionText;
-    g.compositionText = compositionText;
-    if (enemy && compositionChanged) updateFlightTag(enemy);
-    const readout = $("target-readout");
-    const surface = $("target-surface");
-    if (g.visualLock !== enemy) {
-      g.visualLock = enemy;
-      g.lockAt = g.time;
-      g.lockChimed = false;
-      if (enemy) {
-        delete readout.dataset.empty;
-        surface.classList.remove("hit","miss");
-        g.targetTransition?.cancel();
-        if (!motionReduced.matches) {
-          g.targetTransition = surface.animate(
-            [{opacity:.65,transform:"scale(.98)"},{opacity:1,transform:"scale(1)"}],{duration:160});
-        }
-      } else if (!(g.readoutHitUntil > g.time)) readout.dataset.empty = "";
+    const previous = g.lock;
+    if (previous === enemy) return;
+    g.lock = enemy;
+    g.inputAnchor = undefined;
+    g.lockAt = g.time;
+    g.lockChimed = false;
+    if (previous?.tag.isConnected) updateFlightTag(previous);
+    if (enemy) updateFlightTag(enemy);
+    paintNextKey();
+  }
+
+  function resetFlightInput(reason) {
+    const g = flight;
+    const input = $("flight-input");
+    const cancelComposition = g.composing;
+    if (cancelComposition || g.committed) g.ignoreInputUntil = performance.now() + 150;
+    g.composing = false;
+    g.compositionText = "";
+    g.partialMatch = false;
+    g.committed = null;
+    g.inputAnchor = undefined;
+    input.value = "";
+    if (cancelComposition) {
+      input.blur();
+      input.value = "";
+      requestAnimationFrame(focusFlightInput);
     }
-    for (const target of g.enemies) {
-      target.tag.classList.toggle("locked",target === enemy);
-      target.tag.classList.toggle("partial",g.partialMatch && target === enemy);
-      target.tag.classList.toggle("queued",target !== enemy);
+    if (reason === "release" && g.lock) {
+      g.lock.rawOffset = 0;
+      g.lock.inputGraceUntil = 0;
+      setFlightLock(null);
+    } else if (g.lock) updateFlightTag(g.lock);
+  }
+
+  function nearestEnemy(matches = () => true) {
+    let nearest = null;
+    for (const enemy of flight.enemies) {
+      if (matches(enemy) && (!nearest || enemy.z < nearest.z)) nearest = enemy;
     }
-    if (!enemy) return;
-    $("target-mode").textContent = g.raw ? "注音鍵位" : g.composing ? "組字中" : "";
-    const compose = $("target-composition");
-    if (!g.compositionText) {
-      compose.replaceChildren();
-      return;
+    return nearest;
+  }
+
+  function remainingText(enemy) {
+    return enemy.line ? enemy.line.slice(enemy.progress).join("") : enemy.text.slice(enemy.progress);
+  }
+
+  function compositionPrefix(value, enemy) {
+    const normalize = text => text.replace(/[\s˙]/g,"");
+    const remaining = remainingText(enemy);
+    const reading = Array.from(remaining,ch => ZHUYIN_DICT[ch] || ch).join("");
+    const options = [remaining,normalize(reading)];
+    let count = 0;
+    for (const ch of value) {
+      if (!options.some(option => option.startsWith(normalize(value.slice(0,count+ch.length))))) break;
+      count += ch.length;
     }
-    const reading = Array.from(enemy.line ? enemy.line.slice(enemy.progress) : enemy.text.slice(enemy.progress),
-      ch => ZHUYIN_DICT[ch] || ch).join("");
-    let prefix = 0;
-    while (prefix < compositionText.length && compositionText[prefix] === reading[prefix]) prefix++;
-    const correct = document.createElement("b");
-    correct.textContent = compositionText.slice(0,prefix);
-    compose.replaceChildren("組字　",correct,compositionText.slice(prefix));
+    return count;
   }
 
   function composeLock(value) {
     const g = flight;
-    const normalized = value.replace(/\s/g,"").replace(/˙/g,"");
-    const matches = enemy => {
-      const remaining = enemy.line ? enemy.line.slice(enemy.progress) : Array.from(enemy.text.slice(enemy.progress));
-      if (remaining.join("").startsWith(normalized)) return true;
-      let reading = "";
-      for (const ch of remaining) {
-        if (!ZHUYIN_DICT[ch]) break;
-        reading += ZHUYIN_DICT[ch].replace(/˙/g,"");
-        if (reading.length >= normalized.length) break;
-      }
-      return reading.startsWith(normalized);
-    };
-    const target = normalized && g.lock && matches(g.lock) ? g.lock : null;
-    paintLock(g.lock, Boolean(target), value);
-    if (target) target.flashUntil = Math.max(target.flashUntil,g.time+.08);
-    flightStatus(target ? "鎖定　" + value : "組字中　" + value);
+    g.compositionText = value;
+    const matches = enemy => compositionPrefix(value,enemy) === value.length;
+    if (!g.lock && value.replace(/[\s˙]/g,"")) setFlightLock(nearestEnemy(matches));
+    const target = g.lock;
+    g.partialMatch = Boolean(target && value && matches(target));
+    if (target) {
+      updateFlightTag(target);
+      if (g.partialMatch) target.flashUntil = Math.max(target.flashUntil,g.time+.08);
+    }
+    flightStatus((g.partialMatch ? "鎖定　" : "組字中　") + value);
   }
 
   function focusFlightInput() {
@@ -1815,7 +1763,6 @@ html,body { margin:0; background:#030818; color:#edfaff; }
 
   function bindFlightInput() {
     const input = $("flight-input");
-    let committed = null;
     const controls = 'button,select,input,textarea,a,[contenteditable],[role="dialog"]';
     const stage = $("flight-stage");
     const isStageSurface = target => !target.closest(controls + ",#flight-message,#flight-panel");
@@ -1831,13 +1778,12 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       });
     });
     document.addEventListener("keydown", event => {
-      if (event.defaultPrevented || event.isComposing || flight.composing || event.keyCode === 229 ||
-          event.repeat || event.ctrlKey || event.altKey || event.metaKey) return;
+      if (event.defaultPrevented || event.repeat || event.ctrlKey || event.altKey || event.metaKey) return;
       if (event.key === "Escape" && (!event.target.closest("select") || !event.target.matches(":open"))) {
         event.preventDefault();
         backFlight();
       }
-      if (event.key === "Enter" && flight.phase !== "active" &&
+      if (event.key === "Enter" && !event.isComposing && flight.phase !== "active" &&
           !event.target.closest("input,select,textarea,[contenteditable]")) {
         const primary = [...$("view-game").querySelectorAll(".btn-primary")].find(button => button.offsetWidth && !button.disabled);
         if (primary) {
@@ -1848,8 +1794,16 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     });
     input.onkeydown = event => {
       const g = flight;
-      if (g.phase !== "active" || g.composing || event.isComposing || event.keyCode === 229 ||
-          event.ctrlKey || event.altKey || event.metaKey) return;
+      if (g.phase !== "active" || event.ctrlKey || event.altKey || event.metaKey) return;
+      const composing = g.composing || event.isComposing || event.keyCode === 229;
+      if (g.lock && (event.key === "Tab" || (!composing && event.key === "Backspace" && !input.value))) {
+        event.preventDefault();
+        resetFlightInput("release");
+        showToast("已釋放鎖定");
+        flightStatus("已釋放鎖定");
+        return;
+      }
+      if (composing) return;
       if (g.raw && (CODE_TO_ZHUYIN[event.code] || event.key.length === 1)) {
         event.preventDefault();
         if (!event.repeat) fireRaw(event.code);
@@ -1857,7 +1811,8 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     };
     input.addEventListener("compositionstart", () => {
       if (flight.phase !== "active" || flight.raw) return;
-      committed = null;
+      flight.committed = null;
+      flight.ignoreInputUntil = 0;
       flight.composing = true;
       composeLock("");
     });
@@ -1869,24 +1824,30 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       if (!g.composing) { input.value = ""; return; }
       g.composing = false;
       input.value = "";
-      // Some IMEs dispatch a final input event after compositionend.
-      committed = {value:event.data || "", at:performance.now()};
-      paintLock(g.lock);
-      if (g.phase === "active" && committed.value) fireIME(committed.value);
-      if (!document.activeElement?.closest(controls)) focusFlightInput();
+      g.compositionText = "";
+      g.partialMatch = false;
+      g.inputAnchor = undefined;
+      const value = event.data || "";
+      g.committed = {value, at:performance.now()};
+      if (g.lock) updateFlightTag(g.lock);
+      if (g.phase === "active" && value) fireIME(value);
+      focusFlightInput();
     });
     input.oninput = event => {
       const g = flight;
-      if (g.composing || event.isComposing) return;
+      if (g.composing) return;
       const value = input.value;
       input.value = "";
-      const duplicate = committed && performance.now() - committed.at < 80 &&
-        (event.inputType === "insertCompositionText" || event.inputType === "insertFromComposition" ||
-        (event.data === committed.value && value === committed.value));
-      committed = null;
-      if (g.phase !== "active" || duplicate || !value) return;
+      const fromComposition = event.isComposing || /composition/i.test(event.inputType);
+      const ignore = performance.now() < g.ignoreInputUntil;
+      const duplicate = g.committed && performance.now()-g.committed.at < 80 &&
+        value === g.committed.value;
+      g.committed = null;
+      if (g.phase !== "active" || ignore || fromComposition || duplicate || !value) return;
       if (g.raw) {
-        for (const key of value) fireRaw(RAW_INPUT_CODES[key.toUpperCase()] || ZHUYIN_TO_CODE[key]);
+        for (const key of value) {
+          if (!fireRaw(RAW_INPUT_CODES[key.toUpperCase()] || ZHUYIN_TO_CODE[key])) break;
+        }
       } else fireIME(value);
     };
     input.onpaste = input.ondrop = event => event.preventDefault();
@@ -1920,16 +1881,22 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     const word = document.createElement("strong");
     const hint = document.createElement("span");
     hint.className = "target-steps";
-    tag.append(word,hint);
+    const passage = document.createElement("p");
+    passage.className = "target-line";
+    const reading = document.createElement("small");
+    reading.className = "lock-reading";
+    const compose = document.createElement("div");
+    compose.className = "target-compose";
+    tag.append(reading,word,passage,hint,compose);
     const g = flight;
     const escortSides = g.mission?.endless ?
       (g.spawned % 3 === 1 ? [] : [ESCORTS[g.spawned % ESCORTS.length]]) : ESCORTS;
     const startZ = 70 + Math.random()*20;
-    const opening = !g.demo && g.wave === 1 && !g.firstTarget && g.enemies.length === 0;
+    const opening = !g.demo && g.wave === 1 && g.spawned <= 1;
     const entryDuration = opening ? .16 : g.difficulty === DIFFICULTIES.rapid ? .56 :
       g.difficulty === DIFFICULTIES.casual ? .88 : .72;
-    const enemy = { text, x, y, z:startZ, startZ, holdZ:z, entry:0, entryDuration, type, tag, word, hint, slot,
-      seed:Math.random()*6.28, scale:type === "boss" ? .94 : .91, progress:0, clean:true, flashUntil:0,
+    const enemy = { text, x, y, z:startZ, startZ, holdZ:z, entry:0, entryDuration, type, tag, word, hint, passage, reading, compose, slot,
+      seed:Math.random()*6.28, scale:type === "boss" ? .94 : .91, progress:0, rawOffset:0, clean:true, flashUntil:0,
       arrived:-Infinity, escorts:slot !== null && type !== "rock" ? escortSides.map(side => ({
         side, type:side > 0 ? "drone" : "stealth", delay:side > 0 ? .16 : .07
       })) : [] };
@@ -1943,11 +1910,14 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     const g = flight;
     const left = enemy.line ? enemy.line[enemy.progress] || "" : enemy.text.slice(enemy.progress);
     const locked = enemy === g.lock;
-    const readout = $("target-readout");
-    const hint = locked ? readout.querySelector(".target-steps") : enemy.hint;
-    const word = locked ? $("target-word") : enemy.word;
+    const {word,hint,compose,passage,reading,tag} = enemy;
+    tag.classList.toggle("locked",locked);
+    tag.classList.toggle("passage",Boolean(enemy.line));
+    word.hidden = Boolean(enemy.line);
+    passage.hidden = !enemy.line;
+    reading.hidden = !locked;
     word.textContent = enemy.text;
-    if (locked && !enemy.line && enemy.progress) {
+    if (!enemy.line && enemy.progress) {
       const done = document.createElement("span");
       done.className = "cleared";
       done.textContent = enemy.text.slice(0,enemy.progress);
@@ -1955,25 +1925,17 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     }
     let steps, offset;
     if (g.raw) {
-      const codes = enemy.codes || [];
-      steps = (locked ? codes : codes.slice(0,1)).map(code => [
+      steps = (enemy.codes || []).map(code => [
         code === "Space" ? "␣" : CODE_TO_ZHUYIN[code],
         code === "Space" ? "空白" : KEY_LABELS[code]
       ]);
-      offset = g.rawOffset;
+      offset = enemy.rawOffset;
     } else {
-      const source = locked && !enemy.line ? enemy.text : left;
-      const syllables = Array.from(source,ch => {
-        const syllable = ZHUYIN_DICT[ch];
-        if (!syllable) return [];
-        const symbols = Array.from(syllable);
-        if (!/[ˊˇˋ˙]/.test(syllable)) symbols.push("␣");
-        return symbols;
-      });
+      const source = enemy.line ? left : enemy.text;
+      const syllables = Array.from(source,ch => Array.from(ZHUYIN_DICT[ch] || ""));
       steps = syllables.flat().map(symbol => [symbol]);
-      if (!locked) steps = steps.slice(0,1);
-      const composing = locked ? Array.from((g.compositionText || "").replace(/ /g,"␣")) : [];
-      offset = locked && !enemy.line ? syllables.slice(0,enemy.progress).flat().length : 0;
+      offset = enemy.line ? 0 : syllables.slice(0,enemy.progress).flat().length;
+      const composing = locked ? (g.compositionText || "").replace(/\s/g,"") : "";
       let prefix = 0;
       while (prefix < composing.length && composing[prefix] === steps[offset+prefix]?.[0]) prefix++;
       offset += prefix;
@@ -1981,24 +1943,26 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     hint.replaceChildren(...steps.map(([symbol,key],i) => {
       const step = document.createElement("span");
       step.className = "target-step";
-      if (locked && i < offset) step.classList.add("done");
+      if (/[ˊˇˋ˙]/.test(symbol)) step.classList.add("tone");
+      if (i < offset) step.classList.add("done");
       if (locked && i === offset) step.classList.add("current");
       step.textContent = symbol;
-      if (locked && key) {
+      if (key) {
         const label = document.createElement("small");
         label.textContent = key;
         step.append(label);
       }
       return step;
     }));
-    hint.hidden = locked ? !g.raw && !g.hints : !steps.length;
-    if (locked) {
-      // Keep the step row at the same height on passage punctuation.
-      hint.style.minHeight = g.passage && !hint.hidden ? "38px" : "";
-      readout.querySelector(".target-line").hidden = !enemy.line;
-      readout.querySelector(".target-compose").hidden = g.raw;
-      $("target-keyboard").hidden = !g.raw;
-      $("target-keyboard").toggleAttribute("data-empty",enemy !== g.firstTarget);
+    hint.hidden = !steps.length || (!g.raw && !g.hints);
+    const value = locked && g.composing ? g.compositionText : "";
+    compose.hidden = !value;
+    compose.replaceChildren();
+    if (value) {
+      const prefix = compositionPrefix(value,enemy);
+      const correct = document.createElement("b");
+      correct.textContent = value.slice(0,prefix);
+      compose.append("組字　",correct,value.slice(prefix));
     }
   }
 
@@ -2019,9 +1983,18 @@ html,body { margin:0; background:#030818; color:#edfaff; }
 
   function fireRaw(code) {
     const g = flight;
+    if (g.phase !== "active" || !g.raw) return false;
+    if (!g.lock) setFlightLock(nearestEnemy(enemy => code && enemy.codes[enemy.rawOffset] === code));
     const enemy = g.lock;
-    if (g.phase !== "active" || !g.raw || !enemy) return;
-    const expected = enemy.codes[g.rawOffset];
+    if (!enemy) {
+      if (CODE_TO_ZHUYIN[code]) {
+        const stats = store.zyKeyStats[code] ||= {hits:0, errors:0, timeSum:0, timeCount:0};
+        stats.errors++;
+      }
+      missFlight();
+      return false;
+    }
+    const expected = enemy.codes[enemy.rawOffset];
     const ok = code === expected;
     const stats = store.zyKeyStats[expected] ||= {hits:0, errors:0, timeSum:0, timeCount:0};
     stats[ok ? "hits" : "errors"]++;
@@ -2031,27 +2004,33 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       stats.timeCount++;
     }
     g.lastRawAt = now;
-    if (!ok) { missFlight(g.hanKeys ? enemy.text : undefined); return; }
+    if (!ok) { missFlight(g.hanKeys ? enemy.text : undefined); return false; }
     g.correct++;
     g.scoredUnits++;
-    g.rawOffset++;
+    enemy.rawOffset++;
     $("flight-keyboard-note").dataset.empty = "";
-    const destroy = g.rawOffset === enemy.codes.length;
+    const destroy = enemy.rawOffset === enemy.codes.length;
     if (!destroy) updateFlightTag(enemy);
     hitFlight(enemy,destroy);
     paintNextKey();
+    return !destroy;
   }
 
   function fireIME(value) {
     const g = flight;
     for (const ch of value) {
+      if (g.phase !== "active") break;
+      if (!g.lock) setFlightLock(nearestEnemy(enemy => remainingText(enemy).startsWith(ch)));
       const enemy = g.lock;
-      if (g.phase !== "active" || !enemy) break;
+      if (!enemy) {
+        missFlight();
+        break;
+      }
       const expected = enemy.line?.[enemy.progress] ?? enemy.text[enemy.progress];
       if (ch !== expected) {
         enemy.clean = false;
         missFlight(expected);
-        continue;
+        break;
       }
       g.correct++;
       if (/^\p{Script=Han}$/u.test(ch)) g.scoredUnits++;
@@ -2061,13 +2040,14 @@ html,body { margin:0; background:#030818; color:#edfaff; }
         g.completed++;
         updateBoss(enemy);
       } else updateFlightTag(enemy);
-      if (!destroy) paintLock(enemy);
       hitFlight(enemy,destroy);
+      if (destroy) break;
     }
   }
 
   function missFlight(expected) {
     const g = flight;
+    resetFlightInput("miss");
     g.combo = 0;
     g.slowUntil = g.time + .45;
     g.errors++;
@@ -2096,7 +2076,8 @@ html,body { margin:0; background:#030818; color:#edfaff; }
   }
 
   function flashTarget(kind) {
-    const surface = $("target-surface");
+    const surface = flight.lock?.tag;
+    if (!surface) return;
     surface.classList.remove("hit","miss");
     void surface.offsetWidth;
     surface.classList.add(kind);
@@ -2108,11 +2089,9 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     g.enemies.splice(g.enemies.indexOf(enemy),1);
     if (g.lock === enemy) {
       $("flight-keyboard-note").dataset.empty = "";
-      g.lock = null;
-      g.rawOffset = 0;
-      paintLock(null);
+      setFlightLock(null);
+      resetFlightInput("departure");
     }
-    paintNextKey();
   }
 
   function hitFlight(enemy, destroy) {
@@ -2133,11 +2112,6 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     enemy.inputGraceUntil = g.time + 2.5;
     const recoil = g.passage ? .18 : .55;
     enemy.z += recoil;
-    if (enemy.dash < 1) {
-      enemy.dashFrom += recoil;
-      enemy.dashTo += recoil;
-    }
-    if (destroy) g.readoutHitUntil = g.time + .18;
     flashTarget("hit");
     showToast("命中！");
     if (!motionReduced.matches) {
@@ -2195,9 +2169,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     if (g?.phase !== "active") return;
     g.phase = "paused";
     syncFlightDifficulty();
-    g.composing = false;
-    paintLock(g.lock);
-    $("flight-input").value = "";
+    resetFlightInput("pause");
     $("flight-input").disabled = true;
     paintNextKey();
     flightMessage("出擊暫停",message,"繼續出擊");
@@ -2238,7 +2210,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     g.phase = "ended";
     $("flight-input").disabled = true;
     syncFlightDifficulty();
-    g.composing = false;
+    resetFlightInput("finish");
     clearFlightFeedback();
     clearFlightTargets();
     $("flight-finish").hidden = true;
@@ -2316,29 +2288,50 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     return g.consecutiveErrors >= 3 || g.hp <= 34 ? .82 : !g.tutorial && g.combo >= 8 ? 1.16 : 1;
   }
 
+  function flightCapacity() {
+    const g = flight;
+    if (g.passage) return 1;
+    if (g.mission.endless) return Math.min(5,3+Math.floor(g.playedTime/20));
+    if (g.lessonIndex < 3) return 2;
+    if (g.lessonIndex < 7) return 3;
+    return g.difficulty.capacity;
+  }
+
   function queueReplacement() {
     const g = flight;
-    g.activateAt = g.time + .65;
-    g.spawnAt = Math.min(g.spawnAt,g.activateAt);
+    if (!g.openingLeft) g.spawnAt = Math.max(g.spawnAt,g.time+.65);
   }
 
   function easeFlight(progress) {
     return 1-(1-progress)**3;
   }
 
-  function activateEnemy() {
+  function approachSpeed(enemy) {
     const g = flight;
-    const enemy = g.lock = g.enemies[0];
-    g.firstTarget ??= enemy;
-    if (enemy.line) updateBoss(enemy);
-    else {
-      enemy.dash = 0;
-      enemy.dashFrom = enemy.z;
-      enemy.dashTo = g.lessonIndex >= 0 && g.lessonIndex < 3 ? 8 : 11;
-      updateFlightTag(enemy);
+    const [min,max] = g.lessonIndex >= 0 && g.lessonIndex < 3 ? [18,28] : g.difficulty.arrivalRange;
+    const earliest = g.time+min;
+    const latest = g.time+max;
+    const preferred = earliest+Math.random()*(max-min);
+    const otherArrivals = g.enemies.filter(other => other !== enemy && other.closingSpeed)
+      .map(other => g.time + Math.max(0,1-other.entry)*other.entryDuration +
+        Math.max(0,(other.entry < 1 ? other.holdZ : other.z)-5)/other.closingSpeed)
+      .sort((a,b) => a-b);
+    // The middle of a gap is the furthest from its two neighboring arrivals.
+    const candidates = [preferred,earliest,latest];
+    for (let i = 1; i < otherArrivals.length; i++) {
+      const middle = (otherArrivals[i-1]+otherArrivals[i])/2;
+      if (middle > earliest && middle < latest) candidates.push(middle);
     }
-    paintLock(enemy);
-    paintNextKey();
+    let arrival = preferred;
+    let best = -Infinity;
+    for (const candidate of candidates) {
+      const spacing = Math.min(2,...otherArrivals.map(other => Math.abs(other-candidate)));
+      const score = spacing-Math.abs(candidate-preferred)*.01;
+      if (score <= best) continue;
+      best = score;
+      arrival = candidate;
+    }
+    return (enemy.holdZ-5)/Math.max(1,arrival-g.time-enemy.entryDuration);
   }
 
   function advanceEntries(dt) {
@@ -2356,10 +2349,15 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     const slot = LANES.findIndex((_,i) => !g.enemies.some(enemy => enemy.slot === i));
     if (!g.queue.length) g.queue = shuffle(g.pool);
     const distinct = g.queue.findIndex(text => !g.enemies.some(enemy => enemy.text === text));
-    const text = g.queue.splice(Math.max(0,distinct),1)[0];
+    const words = g.mission.type === "han" && g.spawned % 4 === 3 ?
+      COMMON_WORDS.filter(word => !g.enemies.some(enemy => enemy.text === word)) : [];
+    const text = words.length ? words[Math.floor(Math.random()*words.length)] :
+      g.queue.splice(Math.max(0,distinct),1)[0];
     const type = g.lessonIndex === 0 && !g.spawned ? "foe" : ENEMY_TYPES[g.spawned % ENEMY_TYPES.length];
     g.spawned++;
-    const enemy = addEnemy(text,0,0,25,type,slot);
+    const enemy = addEnemy(text,0,0,24+Math.random()*5,type,slot);
+    enemy.closingSpeed = approachSpeed(enemy);
+    enemy.tutorialFirst = g.tutorial && g.wave === 1 && g.spawned === 1;
     if (g.raw) {
       const reading = g.hanKeys ? ZHUYIN_DICT[text] : text;
       const fullSyllable = g.hanKeys || g.mission.type === "syllable";
@@ -2367,9 +2365,9 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       enemy.codes = text === "一聲" ? ["Space"] : Array.from(symbols,symbol => ZHUYIN_TO_CODE[symbol]);
       updateFlightTag(enemy);
     }
-    paintLock(g.lock);
     g.unspawned--;
-    g.spawnAt = g.time + g.difficulty.interval/tempo();
+    if (g.openingLeft) g.openingLeft--;
+    g.spawnAt = g.time + (g.openingLeft ? .24+Math.random()*.10 : .72);
   }
 
   function tickFlight(dt, elapsed) {
@@ -2384,7 +2382,6 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       const enemy = g.enemies[0];
       if (g.warningUntil && g.time >= g.warningUntil) dismissBossWarning();
       if (enemy.entry < 1) return;
-      if (!g.lock) activateEnemy();
       if (!g.warningUntil) enemy.z = Math.max(11.6,enemy.z - dt*.455);
       if (g.boss && !g.warningUntil && enemy.z <= 11.6 && !g.composing) {
         enemy.attackAt ??= g.time + 16;
@@ -2394,35 +2391,31 @@ html,body { margin:0; background:#030818; color:#edfaff; }
         }
       }
     } else {
-      const approaching = g.lock;
-      for (const enemy of g.enemies) {
-        if (enemy !== approaching && enemy.entry === 1) {
-          enemy.z -= dt*.9*Math.max(0,(enemy.z-19)/(enemy.holdZ-19));
-        }
+      g.capacity = flightCapacity();
+      if (g.unspawned && g.time >= g.spawnAt && g.enemies.length < g.capacity) spawnEnemy();
+      for (let i = g.enemies.length-1; i >= 0; i--) {
+        const enemy = g.enemies[i];
+        if (enemy.entry < 1) continue;
+        const engaged = enemy === g.lock;
+        const partial = engaged && (enemy.inputGraceUntil > g.time || (g.composing && g.partialMatch));
+        const tutorialGrace = enemy.tutorialFirst && g.playedTime < 2.4 ? .46 : 1;
+        const slow = g.slowUntil > g.time ? .7 : 1;
+        const step = dt*enemy.closingSpeed*tempo()*tutorialGrace*slow*(partial ? .7 : 1);
+        enemy.z = Math.max(partial ? 5.4 : 5,enemy.z-step);
+        if (enemy.z > 5) continue;
+        createBurst(enemy,false);
+        removeEnemy(enemy);
+        queueReplacement();
+        damageShield(g.lessonIndex === 0 ? 8 : 12);
+        if (g.phase !== "active") return;
       }
-      const capacity = g.mission.endless ? Math.min(g.capacity,2+Math.floor(g.playedTime/20)) : g.capacity;
-      if (g.unspawned && g.time >= g.spawnAt && g.enemies.length < capacity &&
-          (g.enemies.length || g.time >= g.activateAt)) spawnEnemy();
-      if (!g.lock && g.enemies[0]?.entry === 1 && g.time >= g.activateAt) activateEnemy();
-      if (approaching && approaching.dash < 1) {
-        approaching.dash = Math.min(1,approaching.dash + dt/.34);
-        approaching.z = approaching.dashFrom + (approaching.dashTo-approaching.dashFrom)*easeFlight(approaching.dash);
-      } else if (approaching) {
-        // Keep the engaged ship in range during a partial multi-key or IME input.
-        const partial = approaching.inputGraceUntil > g.time ||
-          (g.composing && approaching.tag.classList.contains("partial"));
-        const readable = g.lessonIndex >= 0 && g.lessonIndex < 3 ? 8 : 11;
-        const closing = 1 + Math.max(0,approaching.z-readable)*.35;
-        const tutorialGrace = g.tutorial && approaching === g.firstTarget && g.playedTime < 2.4 ? .46 : 1;
-        const step = dt*6*tempo()/g.approach*closing*tutorialGrace;
-        approaching.z = Math.max(partial ? 5.4 : 5, approaching.z - step);
-        if (approaching.z <= 5) {
-          createBurst(approaching,false);
-          removeEnemy(approaching);
-          queueReplacement();
-          damageShield(g.mission.endless ? 0 : g.lessonIndex === 0 ? 8 : 12);
-          if (g.phase !== "active") return;
-        }
+      const closest = nearestEnemy(enemy => enemy.entry === 1 && !enemy.warned);
+      if (closest?.z < 9 && g.time >= g.dangerAt) {
+        closest.warned = true;
+        g.dangerAt = g.time+1.8;
+        sound("danger");
+        showToast("敵艦逼近！","impact");
+        flightStatus("敵艦逼近！");
       }
       if (!g.enemies.length && !g.unspawned) {
         g.nextWaveAt ??= g.time + .65;
@@ -2963,6 +2956,105 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     return sprite;
   }
 
+  function layoutFlightTags(ordered, bracket, width, height) {
+    const g = flight;
+    if (g.demo || !["active","paused"].includes(g.phase)) return;
+
+    // Work in CSS pixels so the bounds match the DOM even at a higher canvas DPR.
+    const plates = ordered.map(enemy => {
+      const anchor = enemy.screen;
+      const scale = enemy === g.lock && !enemy.line ? 1.25 : 1;
+      const halfWidth = enemy.tag.offsetWidth*scale/2;
+      const halfHeight = enemy.tag.offsetHeight*scale/2;
+      const offset = Math.min(82,anchor.radius)+(enemy.line ? 15 : 9)+halfHeight;
+      return {enemy, halfWidth, halfHeight, x:anchor.x, y:anchor.y+(enemy.line ? offset : -offset)};
+    }).sort((a,b) => a.y-b.y);
+
+    const placed = bracket ? [bracket] : [];
+    const gap = 5;
+    for (const plate of plates) {
+      const {enemy,halfWidth:hw,halfHeight:hh} = plate;
+      const top = enemy.screen.danger ? 23 : 7;
+      const bottom = height-7-(enemy === g.lock ? 44 : 0);
+      const clampX = x => Math.round(Math.max(hw+7,Math.min(width-hw-7,x)));
+      const clampY = y => Math.round(Math.max(hh+top,Math.min(bottom-hh,y)));
+      const {x,y,radius} = enemy.screen;
+      const ownCore = {left:x-radius*.65,right:x+radius*.65,top:y-radius*.45,bottom:y+radius*.45};
+      const obstacles = enemy.line ? [ownCore] : [...placed,ownCore];
+
+      // Each obstacle contributes the nearest legal offset on each side.
+      const xs = [clampX(plate.x),clampX(0),clampX(width)];
+      const ys = [clampY(plate.y),clampY(0),clampY(bottom)];
+      for (const box of obstacles) {
+        xs.push(clampX(box.left-hw-gap),clampX(box.right+hw+gap));
+        ys.push(clampY(box.top-hh-gap),clampY(box.bottom+hh+gap));
+      }
+      let best = Infinity;
+      for (const cx of enemy.line ? [clampX(x)] : xs) {
+        for (const cy of ys) {
+          const distance = (cx-plate.x)**2+(cy-plate.y)**2;
+          if (distance >= best) continue;
+          let overlap = 0;
+          for (const box of obstacles) {
+            overlap += Math.max(0,Math.min(cx+hw,box.right)-Math.max(cx-hw,box.left)) *
+              Math.max(0,Math.min(cy+hh,box.bottom)-Math.max(cy-hh,box.top));
+          }
+          const aboveShip = enemy.line && cy-hh < y ? 1e7 : 0;
+          const cost = distance + aboveShip + (overlap ? 1e8+overlap*100 : 0);
+          if (cost >= best) continue;
+          best = cost;
+          enemy.plate = {x:cx,y:cy,left:cx-hw,right:cx+hw,top:cy-hh,bottom:cy+hh};
+        }
+      }
+      placed.push(enemy.plate);
+    }
+    for (const {enemy} of plates) {
+      const {x,y} = enemy.plate;
+      if (enemy.tagX !== x) {
+        enemy.tagX = x;
+        enemy.tag.style.setProperty("--x",x+"px");
+      }
+      if (enemy.tagY !== y) {
+        enemy.tagY = y;
+        enemy.tag.style.setProperty("--y",y+"px");
+      }
+    }
+    if (g.phase !== "active" || g.composing) return;
+    const input = $("flight-input");
+    const anchor = g.lock?.plate;
+    if (g.inputAnchor?.enemy === g.lock && g.inputAnchor.width === width && g.inputAnchor.height === height &&
+        g.inputAnchor.plateWidth === (anchor && anchor.right-anchor.left)) return;
+    const inputWidth = anchor ? anchor.right-anchor.left : Math.min(width*.8,260);
+    input.style.left = (anchor ? anchor.left : (width-inputWidth)/2)+"px";
+    input.style.top = (anchor ? anchor.bottom+2 : height*.62)+"px";
+    input.style.width = inputWidth+"px";
+    g.inputAnchor = {enemy:g.lock,width,height,plateWidth:anchor && inputWidth};
+  }
+
+  function drawTagTethers(c, ordered) {
+    const g = flight;
+    if (g.demo || g.warningUntil || g.settingsOverlay || !["active","paused"].includes(g.phase)) return;
+    c.save();
+    c.setTransform(g.ratio,0,0,g.ratio,0,0);
+    c.lineWidth = 1.4;
+    for (const enemy of ordered) {
+      const {x,y,danger} = enemy.screen;
+      const plate = enemy.plate;
+      if (!plate) continue;
+      const tx = Math.max(plate.left,Math.min(plate.right,x));
+      const ty = y > plate.y ? plate.bottom : plate.top;
+      c.strokeStyle = c.fillStyle = danger ? "#ff6f8b" : enemy === g.lock ? "#fff196" : "#62e2f4";
+      c.beginPath();
+      c.moveTo(x,y);
+      c.lineTo(tx,ty);
+      c.stroke();
+      c.beginPath();
+      c.arc(x,y,2.5,0,Math.PI*2);
+      c.fill();
+    }
+    c.restore();
+  }
+
   function drawFlight() {
     const g = flight;
     const canvas = $("flight-canvas");
@@ -2982,13 +3074,6 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     g.smoke ||= radialSprite("#201c31df","#42354978");
     g.nebula ||= radialSprite("#7e4eaf24","#465bad16");
     const c = g.ctx;
-    const dock = $("target-dock");
-    if (!g.lock && g.readoutHitUntil && g.time >= g.readoutHitUntil) {
-      $("target-readout").dataset.empty = "";
-      g.readoutHitUntil = 0;
-    }
-    const panelBottom = dock.hidden || $("target-readout").hasAttribute("data-empty") ? 0 :
-      dock.offsetTop+dock.offsetHeight;
     const shake = motionReduced.matches ? 0 : g.shake;
     const sway = motionReduced.matches ? 0 : .7+g.speed*.8;
     const jx = Math.sin(g.time*137)*shake + Math.sin(g.motionTime*1.28)*sway;
@@ -3011,41 +3096,32 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       ctx.translate(-w*.5,-h*.49);
     }
     const camera = c.getTransform();
-    const cos = Math.cos(bank), sin = Math.sin(bank);
     // Render far-to-near without allocating a sorted copy on every frame.
     const ordered = g.drawOrder ||= [];
     let lockBounds;
     ordered.length = 0;
     for (const enemy of g.enemies) ordered.push(enemy);
     ordered.sort((a,b) => b.z-a.z);
+    const closest = ordered.at(-1);
     for (const enemy of ordered) {
       const lane = enemy.slot === null ? null : LANES[enemy.slot];
       const bob = Math.sin(time*1.4+enemy.seed)*.13;
-      const spread = lane ? Math.min(w*.29,300) : 0;
-      const compactOffset = lane && h < 230 && lane[0] === 0 ? w*.16 : 0;
+      const spread = lane ? Math.min(w*.30,330) : 0;
       const entry = easeFlight(enemy.entry);
       const motion = reduced ? 1 : entry;
-      const laneX = lane ? lane[0]*spread+compactOffset : 0;
-      const passageBeside = enemy.line && panelBottom + 30 > h*.62;
-      const laneY = enemy.line ? (passageBeside ? h*.57 : Math.max(h*.45,panelBottom+30)) :
-        Math.min(h*.86,Math.max(h*(lane?.[1] ? .69 : .56),panelBottom+(lane?.[1] ? 130 : 101)));
-      enemy.laneY ??= laneY;
-      enemy.laneY += (laneY-enemy.laneY)*(reduced ? 1 : .16);
+      const laneX = lane ? lane[0]*spread : 0;
+      const laneY = enemy.line ? h*.34 : h*(lane?.[1] ? .57 : .36);
       const approach = reduced ? 0 : Math.max(0,Math.min(1,(enemy.holdZ-enemy.z)/(enemy.holdZ-5)));
       const weave = !reduced && g.phase !== "ready";
       const driftX = weave ? Math.sin(time*2.4+enemy.seed)*Math.min(13,w*.024) : 0;
       const driftY = weave ? Math.sin(time*1.8+enemy.seed)*Math.min(9,h*.018) : 0;
       enemy.drawX = lane ? (laneX*(1+approach*.16)+driftX)*motion*enemy.z/g.focal : enemy.x;
-      if (passageBeside) {
-        const sideX = w*.84;
-        enemy.drawX = (sideX-w*.5)*enemy.z/g.focal;
-      }
-      enemy.drawY = (enemy.laneY-h*.43+approach*Math.min(39,h*.075)+driftY)*motion*enemy.z/g.focal + bob*motion;
+      enemy.drawY = (laneY-h*.43+approach*Math.min(28,h*.06)+driftY)*motion*enemy.z/g.focal + bob*motion;
       const locked = enemy === g.lock;
       const yaw = Math.PI+Math.sin(time*.9+enemy.seed)*.28;
       const [px,py,scale] = project(enemy.drawX,enemy.drawY,enemy.z);
       c.save();
-      if (!reduced && (enemy.entry < 1 || enemy.dash < 1)) {
+      if (!reduced && enemy.entry < 1) {
         drawArrivalTrail(c,enemy,px,py,scale);
       }
       for (const escort of enemy.escorts) {
@@ -3059,12 +3135,14 @@ html,body { margin:0; background:#030818; color:#edfaff; }
           escort.x,escort.y,escort.z,.43,yaw,-.18,escort.side*.22);
       }
       c.globalAlpha = locked ? 1 : .62;
-      const passageScale = passageBeside ? .53 : w < 480 ? 1.12 : .78;
+      const passageScale = w < 480 ? .98 : 1.12;
       const hullSize = enemy.scale*(enemy.line ? passageScale : 1)*(locked ? 1 : .82);
       const hull = ENEMY_HULLS[enemy.type];
       drawMesh(c,hull,FLIGHT_PALETTES[enemy.type],enemy.drawX,enemy.drawY,enemy.z,
         hullSize,yaw,-.18,Math.sin(time+enemy.seed)*.2);
       if (locked) lockBounds = projectedHullBounds(hull.projected);
+      const danger = !g.demo && (enemy.z < 9 || (enemy === closest && enemy.z < 14));
+      const prominent = danger && enemy === closest;
       drawShipLights(c,enemy,px,py,scale*hullSize,time);
       const warpAge = g.time-enemy.arrived;
       if (!reduced && warpAge < .24) {
@@ -3080,39 +3158,31 @@ html,body { margin:0; background:#030818; color:#edfaff; }
         const r = Math.max(12,scale*enemy.scale*.74);
         c.drawImage(g.hitGlow,px-r,py-r,r*2,r*2);
       }
-      if (locked) {
-        const reading = TARGET_CODES[enemy.type] + " / " + Math.round(enemy.z*100) + " m";
-        const output = $("target-readout").querySelector(".lock-reading");
-        if (output.textContent !== reading) output.textContent = reading;
-        continue;
+      if (danger) {
+        const pulse = reduced ? .75 : .65+.25*Math.sin(time*10);
+        const radius = Math.max(15,scale*hullSize*1.2);
+        c.save();
+        c.globalAlpha = prominent ? pulse : pulse*.75;
+        c.strokeStyle = "#ff496c";
+        c.lineWidth = prominent ? 3 : 2;
+        c.beginPath();
+        c.ellipse(px,py,radius,radius*.62,0,0,Math.PI*2);
+        c.stroke();
+        c.restore();
       }
-      if (enemy.line) continue;
-      const edge = Math.min(w/2,70);
-      const offsetX = px-w*.5, offsetY = py-h*.49;
-      const screenX = w*.5+jx+zoom*(offsetX*cos-offsetY*sin);
-      const screenY = h*.49+jy+zoom*(offsetX*sin+offsetY*cos);
-      const tagX = Math.round(Math.max(edge,Math.min(w-edge,screenX)));
-      const tagY = Math.ceil(Math.min(h-31,Math.max(panelBottom+32,screenY + 38)));
-      if (enemy.tagX !== tagX) {
-        enemy.tagX = tagX;
-        enemy.tag.style.setProperty("--x",tagX+"px");
-      }
-      if (enemy.tagY !== tagY) {
-        enemy.tagY = tagY;
-        enemy.tag.style.setProperty("--y",tagY+"px");
-      }
+      const reading = TARGET_CODES[enemy.type] + " / " + Math.round(enemy.z*100) + " m";
+      if (locked && enemy.reading.textContent !== reading) enemy.reading.textContent = reading;
+      enemy.tag.classList.toggle("danger",danger);
+      enemy.tag.classList.toggle("closest",prominent);
+      if (danger) enemy.tag.style.setProperty("--danger-distance",Math.min(100,(14-enemy.z)/9*100)+"%");
+      enemy.screen = {
+        x:(camera.a*px+camera.c*py+camera.e)/ratio,
+        y:(camera.b*px+camera.d*py+camera.f)/ratio,
+        radius:Math.max(10,scale*hullSize*zoom*.72), danger
+      };
     }
-    // Resolve occlusion after all hulls and tag positions have been projected.
     const bracket = lockBounds && screenLockBounds(lockBounds,camera,ratio);
-    for (const enemy of ordered) {
-      if (enemy === g.lock || enemy.line) continue;
-      const halfWidth = enemy.tag.offsetWidth/2;
-      const halfHeight = enemy.tag.offsetHeight/2;
-      const overlaps = bracket && enemy.tagX+halfWidth > bracket.left &&
-        enemy.tagX-halfWidth < bracket.right && enemy.tagY+halfHeight > bracket.top &&
-        enemy.tagY-halfHeight < bracket.bottom;
-      enemy.tag.style.opacity = overlaps ? .10 : reduced ? 1 : Math.min(1,.23+easeFlight(enemy.entry));
-    }
+    layoutFlightTags(ordered,bracket,w,h);
     const player = playerOrigin();
     positionFlightToast();
     const size = playerSize();
@@ -3131,6 +3201,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     drawVignette(c,w,h);
     drawCockpit(c,w,h);
     drawWarp(c,w,h);
+    drawTagTethers(c,ordered);
     c.save();
     c.setTransform(camera);
     c.font = "bold 18px system-ui";
@@ -3183,7 +3254,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
 
   function drawArrivalTrail(c,enemy,x,y,scale) {
     const g = flight;
-    const progress = enemy.entry < 1 ? enemy.entry : enemy.dash;
+    const progress = enemy.entry;
     const speed = (1-progress)**2;
     const dx = x-g.width*.5, dy = y-g.height*.43;
     const distance = Math.max(1,Math.hypot(dx,dy));
@@ -3648,8 +3719,8 @@ html,body { margin:0; background:#030818; color:#edfaff; }
   const CHECKPOINT_FIELDS = [
     "time","motionTime","hp","score","combo","bestCombo","kills","bossKills","errors",
     "consecutiveErrors","correct","scoredUnits","completed","required","playedTime","wave",
-    "queue","unspawned","spawned","activateAt","spawnAt","nextWaveAt","warningUntil",
-    "rawOffset","speed","slowUntil","shotSide","pulseAt","frenzyUntil","approach","capacity"
+    "queue","unspawned","spawned","openingLeft","spawnAt","nextWaveAt","warningUntil",
+    "speed","slowUntil","shotSide","pulseAt","frenzyUntil","dangerAt"
   ];
 
   window.addEventListener("pagehide", event => {
@@ -3664,8 +3735,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       checkpoint.state = Object.fromEntries(CHECKPOINT_FIELDS.map(key => [key,g[key]]));
       checkpoint.difficulty = Object.keys(DIFFICULTIES).find(key => DIFFICULTIES[key] === g.difficulty);
       checkpoint.lock = g.enemies.indexOf(g.lock);
-      checkpoint.firstTarget = g.enemies.indexOf(g.firstTarget);
-      checkpoint.enemies = g.enemies.map(({tag,word,hint,passage,...enemy}) => enemy);
+      checkpoint.enemies = g.enemies.map(({tag,word,hint,passage,reading,compose,screen,plate,tagX,tagY,...enemy}) => enemy);
     }
     try {
       sessionStorage.setItem(FLIGHT_CHECKPOINT_KEY,JSON.stringify({url:location.href,checkpoint}));
@@ -3674,26 +3744,27 @@ html,body { margin:0; background:#030818; color:#edfaff; }
 
   function restoreFlightCheckpoint(checkpoint) {
     const g = flight;
-    clearFlightTargets(true);
-    Object.assign(g,checkpoint.state,{warpAt:null});
+    clearFlightTargets();
+    Object.assign(g,{openingLeft:0,dangerAt:0,spawnAt:g.time,warpAt:null},
+      Object.fromEntries(CHECKPOINT_FIELDS.filter(key => Object.hasOwn(checkpoint.state,key))
+        .map(key => [key,checkpoint.state[key]])));
     if (g.mission.endless) g.unspawned = Infinity;
     g.difficulty = DIFFICULTIES[checkpoint.difficulty] || g.difficulty;
+    g.capacity = flightCapacity();
     for (const saved of checkpoint.enemies) {
+      const {tagX,tagY,laneY,...state} = saved;
       const enemy = addEnemy(saved.text,saved.x,saved.y,saved.holdZ,saved.type,saved.slot);
-      Object.assign(enemy,saved);
+      Object.assign(enemy,state);
       enemy.arrived ??= -Infinity;
-      if (enemy.line) {
-        enemy.passage = $("target-readout").querySelector(".target-line");
-        enemy.tag.hidden = true;
-      }
-    }
-    g.lock = g.enemies[checkpoint.lock] || null;
-    g.firstTarget = g.enemies[checkpoint.firstTarget] || (g.spawned ? {} : null);
-    for (const enemy of g.enemies) {
-      if (enemy.line && enemy === g.lock) updateBoss(enemy);
+      enemy.closingSpeed ??= approachSpeed(enemy);
+      if (enemy.line) updateBoss(enemy);
       else updateFlightTag(enemy);
     }
-    paintLock(g.lock);
+    const locked = g.enemies[checkpoint.lock] || null;
+    if (locked && !("rawOffset" in checkpoint.enemies[checkpoint.lock])) {
+      locked.rawOffset = checkpoint.state.rawOffset || 0;
+    }
+    setFlightLock(locked);
     paintFlightHud();
     $("flight-warning").hidden = !g.warningUntil;
     if (g.warningUntil) $("flight-boss-name").textContent = g.mission.title;
