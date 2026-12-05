@@ -57,12 +57,11 @@ button { cursor:pointer; }
 .kb-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
 
 #reward-toast {
-  position: fixed; z-index: 10; bottom: max(16px, env(safe-area-inset-bottom)); left: 50%;
-  width: max-content; max-width: min(88vw, 440px); translate: -50% 0; pointer-events: none;
-  padding: 12px 18px; border-radius: 12px; background: #12394b; color: #e5feff;
-  box-shadow: 0 8px 36px #00d8ff55; animation: reward-in .4s ease-out;
+  flex: none; align-self: center; max-width: min(96%, 440px); pointer-events: none;
+  padding: 6px 12px; margin: 3px; text-align: center; font-size: .875rem; border-radius: 12px; background: #12394b; color: #e5feff;
+  animation: reward-in .4s ease-out;
 }
-@keyframes reward-in { from { opacity: 0; transform: translateY(10px) scale(.94); } }
+@keyframes reward-in { from { opacity: 0; transform: scale(.94); } }
 #view-game {
   --ice: #75f9ff; --muted: #a8c8e4; --rim: #368aaa77;
   color: #edfaff; background: #060e21; border: 1px solid #284961; border-radius: 18px;
@@ -114,8 +113,7 @@ button { cursor:pointer; }
 }
 @keyframes alarm { from { opacity:.55; } }
 .flight-chain {
-  pointer-events:none; position:absolute; inset:30% 0 auto; text-align:center;
-  color:#ecfffe; font-size:clamp(24px,5vw,52px); font-weight:950;
+  display:inline-block; font-weight:950;
   text-shadow:0 0 8px #3ffffb,0 0 26px #00c8ff;
 }
 .flight-message {
@@ -185,6 +183,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
 }
 #view-game button:focus-visible, #view-game select:focus-visible { outline:2px solid var(--ice); outline-offset:2px; }
 #view-game button:hover:not(:disabled), .flight-nav [aria-current="page"] { border-color:var(--ice); color:var(--ice); }
+#flight-difficulty-control { display:inline-block; }
 #flight-difficulty:disabled { pointer-events:none; }
 #view-game button:disabled { opacity:.44; cursor:default; }
 .flight-hud { grid-template-columns:1.4fr repeat(4,1fr); }
@@ -200,14 +199,18 @@ html,body { margin:0; background:#030818; color:#edfaff; }
   content:""; position:absolute; inset:-5px; border:1px dashed #fff591; border-radius:9px;
 }
 
-.flight-chain { inset:calc(42% + 58px) 0 auto; font-size:clamp(22px,4vw,40px); line-height:1.1; z-index:1; }
 .flight-toast { position:absolute; inset:42% 0 auto; z-index:1; text-align:center; pointer-events:none;
   font-size:clamp(28px,4.5vw,46px); line-height:1.1; font-weight:900; color:#caffff;
   text-shadow:0 2px 5px #000,0 0 18px #007fa6,0 0 8px #000;
 }
 .flight-toast.miss { color:#ffd0d9; text-shadow:0 2px 5px #000,0 0 16px #b10033; }
-.flight-tag.queued { opacity:.45; }
-.flight-tag.queued small { display:none; }
+.flight-toast.impact { color:#ffdfbd; text-shadow:0 2px 5px #000,0 0 16px #a33514; }
+.flight-tag.queued { background:#071224; border-color:#57728b; color:#cfdded; box-shadow:0 2px 6px #000b; }
+.flight-tag.queued strong { font-size:22px; }
+.flight-tag.queued small { display:block; max-width:68px; overflow:hidden; text-overflow:ellipsis; color:#adc0d4; font-size:12px; }
+.flight-tag .hint-next { font-weight:900; }
+.flight-tag.locked .hint-next { font-size:18px; color:#fff591; }
+.flight-tag.locked .hint-rest { font-size:13px; color:#a8c8e4; }
 #flight-hud > :first-child { position:relative; }
 .flight-loss { position:absolute; z-index:4; top:9px; left:64px; color:#ff9eaf; font-size:20px;
   font-weight:900; pointer-events:none; text-shadow:0 1px 4px #000; }
@@ -242,7 +245,9 @@ html,body { margin:0; background:#030818; color:#edfaff; }
 }
 .bridge-card span { display:block; color:#fff; margin-top:4px; }
 .flight-actions { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
-.flight-message .flight-actions { justify-content:center; }
+.flight-message .flight-actions {
+  position:sticky; bottom:0; justify-content:center; padding-block:4px; background:#08172e;
+}
 #view-game #flight-start { min-width:0; background:#b7f7ff; color:#061527; font-weight:800; }
 #view-game .bridge-card [data-mission] { background:#b7f7ff; color:#061527; font-weight:800; }
 .mission-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr)); gap:8px; }
@@ -266,7 +271,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
 .records-grid section { padding:4px 14px 12px; border:1px solid var(--rim); border-radius:8px; background:#0b1b33; }
 .records-grid table { border-collapse:collapse; text-align:left; }
 .records-grid th,.records-grid td { padding:3px 14px 3px 0; }
-#history-chart { display:block; width:100%; height:120px; background:#091426; border-radius:8px; max-width:760px; }
+#history-chart { display:block; width:100%; height:120px; background:#e5edf5; border-radius:8px; max-width:760px; }
 .keyboard { background:#081427; border-color:var(--rim); }
 #view-game .keyboard .key { background:var(--f); color:#132036; border:1px solid #03112750; }
 #view-game .keyboard .key .sub { color:#32455e; }
@@ -299,11 +304,23 @@ html,body { margin:0; background:#030818; color:#edfaff; }
   #view-game .flight-pad .key { min-height:26px; height:26px; }
   .flight-pad .key.bump::after { bottom:1px; }
 }
+@media (max-height:500px) {
+  #view-game.in-flight { overflow-y:auto; }
+  #view-game.in-flight .flight-stage { min-height:100px; }
+  .flight-header { padding-block:4px; }
+  .flight-header h1 { font-size:22px; }
+  .flight-nav { padding-block:3px; }
+  #view-game .flight-header button, #view-game .flight-header select,
+  #view-game .flight-nav button { min-height:32px; padding-block:3px; }
+  .flight-hud > div { padding-block:3px; }
+  .flight-pad { margin-top:3px; }
+  .flight-pad .kb-row { margin-block:1px; }
+  #view-game .flight-pad .key { min-height:22px; height:22px; }
+}
 </style>
 </head>
 <body>
 <main id="view-game"></main>
-<output id="reward-toast" role="status" hidden></output>
 <script>
 (function () {
   "use strict";
@@ -689,18 +706,13 @@ html,body { margin:0; background:#030818; color:#edfaff; }
   function drawChart(svg, rows) {
     if (!svg) return;
     const w = 640, h = 180, padL = 36, padR = 10, padT = 16, padB = 28;
-    if (!rows.length) {
-      svg.innerHTML = "<text x=\"320\" y=\"90\" text-anchor=\"middle\" fill=\"#bed2e6\" font-size=\"14\">還沒有足夠資料</text>";
-      return;
-    }
     const vals = rows.map(function (r) { return r.speed || 0; });
     const max = Math.max(20, Math.ceil(Math.max.apply(null, vals) * 1.15));
     function x(i) {
-      if (rows.length === 1) return padL + (w - padL - padR) / 2;
       return padL + i * (w - padL - padR) / (rows.length - 1);
     }
     function y(v) { return padT + (1 - v / max) * (h - padT - padB); }
-    const colors = { en: "#f6ae88", zh: "#78e3cd", zy: "#f1cf87" };
+    const colors = { en: "#81350e", zh: "#07545b", zy: "#65450c" };
     const paths = { en: [], zh: [], zy: [] };
     let dots = "";
     rows.forEach(function (r, i) {
@@ -712,14 +724,14 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     const axis = [0, 0.5, 1].map(function (t) {
       const v = max * t;
       const yy = y(v);
-      return "<line x1=\"" + padL + "\" x2=\"" + (w - padR) + "\" y1=\"" + yy + "\" y2=\"" + yy + "\" stroke=\"#2c4059\" /><text x=\"" + (padL - 6) + "\" y=\"" + (yy + 4) + "\" text-anchor=\"end\" fill=\"#bed2e6\" font-size=\"11\">" + Math.round(v) + "</text>";
+      return "<line x1=\"" + padL + "\" x2=\"" + (w - padR) + "\" y1=\"" + yy + "\" y2=\"" + yy + "\" stroke=\"#a5b9cd\" /><text x=\"" + (padL - 6) + "\" y=\"" + (yy + 4) + "\" text-anchor=\"end\" fill=\"#344b64\" font-size=\"11\">" + Math.round(v) + "</text>";
     }).join("");
     const lines = Object.keys(paths).filter(function (lang) { return paths[lang].length > 1; })
       .map(function (lang) {
         return '<path d="M ' + paths[lang].join(" L ") + '" fill="none" stroke="' + colors[lang] + '" stroke-width="2"/>';
       }).join("");
     svg.innerHTML = axis + lines + dots +
-      '<text x="' + padL + '" y="' + (h - 6) + '" fill="#bed2e6" font-size="11">中文字／分鐘</text>';
+      '<text x="' + padL + '" y="' + (h - 6) + '" fill="#344b64" font-size="11">中文字／分鐘</text>';
   }
 
   const BADGES = [
@@ -893,7 +905,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       <header class="flight-header">
         <div><h1>宇宙戰艦</h1><p>勇志的注音中打訓練</p></div>
         <div class="flight-controls">
-          <label>難度 <select id="flight-difficulty"><option value="casual">休閒</option><option value="standard">標準</option><option value="rapid">極速</option></select></label>
+          <label>難度 <span id="flight-difficulty-control"><select id="flight-difficulty"><option value="casual">休閒</option><option value="standard">標準</option><option value="rapid">極速</option></select></span></label>
           <label>畫質 <select id="flight-quality"><option value="high">高</option><option value="low">低</option></select></label>
           <label><input type="checkbox" id="flight-hints"> 注音提示</label>
           <button id="sound-toggle" type="button" aria-pressed="false"></button>
@@ -905,7 +917,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       </nav>
       <div class="flight-hud" id="flight-hud" hidden>
         <div><small>護盾</small><strong id="flight-hp">100</strong><meter id="flight-shield" min="0" max="100" value="100" aria-label="護盾"></meter><span id="flight-loss" class="flight-loss" aria-hidden="true"></span></div>
-        <div><small>連擊</small><strong id="flight-combo">×0</strong></div>
+        <div><small>連擊</small><strong class="flight-chain" id="flight-combo">×0</strong></div>
         <div><small id="flight-rate-label">字／分</small><strong id="flight-rate">0</strong></div>
         <div><small>正確率</small><strong id="flight-acc">—</strong></div>
         <div><small id="flight-wave-label">波次</small><strong id="flight-wave">1／2</strong></div>
@@ -913,7 +925,6 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       <div class="flight-stage" id="flight-stage">
         <canvas id="flight-canvas" aria-label="立體星空與行進中的戰艦"></canvas>
         <div class="flight-toast" id="flight-toast" aria-hidden="true"></div>
-        <div class="flight-chain" id="flight-chain" aria-hidden="true"></div>
         <div class="flight-labels" id="flight-labels"></div>
         <div class="flight-warning" id="flight-warning" role="status" hidden>警報　建築母艦進入航道</div>
         <div id="flight-panel" class="flight-panel"></div>
@@ -923,6 +934,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
           <div class="flight-actions"><button id="flight-start"></button><button id="flight-next" hidden>下一關</button><button id="flight-return">返回</button></div>
         </div>
       </div>
+      <output id="reward-toast" role="status" hidden></output>
       <div class="flight-console" id="flight-console" hidden>
         <div class="flight-boss" id="flight-boss" hidden>
           <meter id="boss-health" min="0" max="100" value="100" aria-label="裝甲剩餘"></meter>
@@ -1031,7 +1043,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
   function syncFlightDifficulty() {
     const select = $("flight-difficulty");
     select.disabled = flight.phase === "active";
-    select.parentElement.title = select.title = select.disabled ? "出擊中無法更改，可先暫停或結束後再調" :
+    select.parentElement.title = select.disabled ? "出擊中無法更改，可先暫停或結束後再調" :
       flight.phase === "paused" ? "難度調整會在下次出擊生效" : "";
   }
 
@@ -1124,6 +1136,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     const stat = value => value > 0 ? Math.round(value) : "—";
     const streak = store.streak.last && Date.parse(today) - Date.parse(store.streak.last) <= 86400000 ?
       store.streak.count : 0;
+    const speeds = store.history.filter(r => r.lang === "zh").slice(-20);
     pane.innerHTML = `<h2>飛行員紀錄</h2>
       <p>等級 ${level()}　·　${stat(store.xp)} XP　·　連續出擊 ${stat(streak)} 天</p>
       ${store.games.length ? "" : "<p>先去打一場戰役或無盡模式，出擊後即可查看紀錄。</p>"}
@@ -1136,8 +1149,9 @@ html,body { margin:0; background:#030818; color:#edfaff; }
         <section><h3>每日最佳</h3>${daily.length ? `<table><thead><tr><th>日期</th><th>字／分</th><th>鍵／分</th></tr></thead><tbody>${daily.map(([date,best]) =>
           `<tr><td>${esc(date)}</td><td>${stat(best.zhBest)}</td><td>${stat(best.zyBest)}</td></tr>`).join("")}</tbody></table>` : "<p>還沒有足夠資料</p>"}</section>
       </div>
-      <h3>速度曲線</h3><svg id="history-chart" viewBox="0 0 640 180" role="img" aria-label="最近二十筆中文速度"></svg>`;
-    drawChart($("history-chart"), store.history.filter(r => r.lang === "zh").slice(-20));
+      <h3>速度曲線</h3>${speeds.length < 3 ? "<p>再出擊幾次就能看到趨勢</p>" :
+        '<svg id="history-chart" viewBox="0 0 640 180" role="img" aria-label="最近二十筆中文速度"></svg>'}`;
+    drawChart($("history-chart"), speeds);
     const paintHeat = () => applyHeatmap($("heat-kb"), store.zyKeyStats, $("heat-metric").value);
     $("heat-metric").onchange = paintHeat;
     paintHeat();
@@ -1148,7 +1162,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
   function clearFlightFeedback() {
     const g = flight;
     for (const key of ["missAnimation","comboAnimation","toastAnimation","lossAnimation"]) g[key]?.cancel();
-    for (const id of ["flight-chain","flight-toast","flight-loss"]) $(id).textContent = "";
+    for (const id of ["flight-toast","flight-loss"]) $(id).textContent = "";
     $("flight-message").hidden = true;
     g.hitStop = g.impactUntil = g.pulseUntil = g.shake = 0;
     flightStatus("");
@@ -1156,13 +1170,14 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     paintNextKey();
   }
 
-  function showToast(message, miss = false) {
+  function showToast(message, kind = "hit") {
     const toast = $("flight-toast");
     flight.toastAnimation?.cancel();
     toast.textContent = message;
-    toast.classList.toggle("miss",miss);
+    toast.classList.toggle("miss",kind === "miss");
+    toast.classList.toggle("impact",kind === "impact");
     flight.toastAnimation = toast.animate([{opacity:1},{opacity:1,offset:.65},{opacity:0}],
-      {duration:miss ? 680 : 510,fill:"forwards"});
+      {duration:kind === "hit" ? 510 : 680,fill:"forwards"});
   }
 
   function clearFlightTargets() {
@@ -1208,11 +1223,11 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     $("flight-finish").hidden = !mission.endless;
     $("flight-rate-label").textContent = g.raw ? "鍵／分" : "字／分";
     $("flight-wave-label").textContent = mission.duration ? "剩餘" : g.passage ? "裝甲" : mission.endless ? "擊墜" : "波次";
-    $("flight-chain").textContent = "";
     launchWave();
     enableFlightInput();
     if (demo) {
       if (!flight.enemies.length) spawnEnemy();
+      if (!flight.lock && flight.enemies.length) activateEnemy();
       pauseFlight("預覽已暫停。繼續出擊即可練習凸點鍵位。");
     }
   }
@@ -1242,8 +1257,12 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       updateBoss(enemy);
     } else {
       g.required = g.maxWave * 6;
-      spawnEnemy();
-      activateEnemy();
+      if (!g.demo && g.lessonIndex >= 0 && g.lessonIndex < 3 && g.wave === 1) {
+        g.activateAt = g.spawnAt = g.time + 1.5;
+      } else {
+        spawnEnemy();
+        activateEnemy();
+      }
     }
     paintFlightHud();
   }
@@ -1286,7 +1305,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     for (const target of flight.enemies) {
       target.tag.classList.toggle("locked", target === enemy);
       target.tag.classList.toggle("partial", composing && target === enemy);
-      target.tag.classList.toggle("queued", Boolean(target.slot !== null && target !== enemy && flight.phase === "active"));
+      target.tag.classList.toggle("queued", target.slot !== null && target !== enemy);
     }
   }
 
@@ -1399,15 +1418,24 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     }).join(" / ");
     if (g.raw && enemy.codes) {
       const remaining = enemy.codes.slice(enemy === g.lock ? g.rawOffset : 0);
-      const keys = remaining.map(code => code === "Space" ? "␣" : KEY_LABELS[code]).join(" · ");
+      const keys = remaining.map(code => code === "Space" ? "␣" : KEY_LABELS[code]);
       if (g.hanKeys) {
-        const symbols = remaining.map(code => code === "Space" ? "␣" : CODE_TO_ZHUYIN[code]).join(" · ");
-        hint.textContent = symbols + " / " + keys;
+        const steps = remaining.map((code,i) => code === "Space" ? "␣" : CODE_TO_ZHUYIN[code] + " / " + keys[i]);
+        const next = document.createElement("span");
+        next.className = "hint-next";
+        next.textContent = steps[0] || "";
+        hint.replaceChildren(next);
+        if (enemy === g.lock && steps.length > 1) {
+          const rest = document.createElement("span");
+          rest.className = "hint-rest";
+          rest.textContent = " · " + steps.slice(1).join(" · ");
+          hint.append(rest);
+        }
       } else {
         if (remaining.length < enemy.codes.length) {
           enemy.tag.firstChild.textContent = remaining.map(code => code === "Space" ? "一聲" : CODE_TO_ZHUYIN[code]).join("");
         }
-        hint.textContent = keys;
+        hint.textContent = keys.join(" · ");
       }
     } else hint.textContent = reading;
     hint.hidden = !(g.raw || g.hints) || !hint.textContent;
@@ -1481,8 +1509,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     g.consecutiveErrors++;
     noteHanMiss(expected);
     g.comboAnimation?.cancel();
-    $("flight-chain").textContent = "";
-    showToast("未命中",true);
+    showToast("未命中","miss");
     if (!g.tutorial) {
       const loss = Math.min(2, Math.max(0,g.hp-1));
       if (loss) {
@@ -1549,13 +1576,11 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     g.shake = destroy ? (g.boss ? 10 : 4) : 1.5;
     sound(destroy ? (g.boss ? "boss" : "burst") : "shot");
     if (g.combo >= 2) {
-      const chain = $("flight-chain");
-      chain.textContent = g.combo + " 連擊";
+      const chain = $("flight-combo");
       g.comboAnimation?.cancel();
       g.comboAnimation = chain.animate(motionReduced.matches ?
-        [{opacity:1},{opacity:0}] :
-        [{opacity:1,transform:"scale(.8)"},{opacity:1,transform:"scale(1.12)",offset:.25},
-         {opacity:0,transform:"scale(1.04)"}],{duration:470,fill:"forwards"});
+        [{color:"#fff591"},{color:""}] :
+        [{color:"#fff591",transform:"scale(1.12)"},{color:"",transform:"none"}],{duration:470});
     }
     if (destroy) {
       removeEnemy(enemy);
@@ -1676,7 +1701,8 @@ html,body { margin:0; background:#030818; color:#edfaff; }
   function activateEnemy() {
     const g = flight;
     g.lock = g.enemies[0];
-    g.lock.z = 11;
+    g.lock.z = g.lessonIndex >= 0 && g.lessonIndex < 3 ? 8 : 11;
+    if (g.hanKeys) updateFlightTag(g.lock);
     paintLock(g.lock);
     paintNextKey();
   }
@@ -1757,9 +1783,8 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     flight.hp = Math.max(0,flight.hp-amount);
     flight.combo = 0;
     flight.comboAnimation?.cancel();
-    $("flight-chain").textContent = "";
     sound("impact");
-    showToast("敵艦撞擊",true);
+    showToast("敵艦撞擊","impact");
     flightStatus(amount ? "護盾遭到撞擊，剩餘 " + flight.hp + "。" : "敵艦通過航道。");
     paintFlightHud();
     if (!flight.hp) finishFlight();
@@ -1838,7 +1863,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     const near = canvas(middle.width,middle.height);
     const layers = [c,middle.getContext("2d"),near.getContext("2d")];
     const twinkles = [], trailStars = [];
-    const count = Math.round(Math.max(280,Math.min(2600,w*h/290))*(low ? .42 : 1));
+    const count = Math.round(Math.max(280,Math.min(2600,w*h/290))*(low ? .55 : 1));
     for (let i = 0; i < count; i++) {
       const layer = i < count*.7 ? 0 : i < count*.93 ? 1 : 2;
       const ctx = layers[layer];
@@ -1848,7 +1873,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
         h*(.79-x/w*.56-.045*Math.sin(x/w*9)+(spread-.5)*(.15+random(i,47)*.48)) :
         spread*ctx.canvas.height;
       const magnitude = random(i,61)**5;
-      const brightness = (.15+.80*magnitude)*[.60,.79,1][layer];
+      const brightness = Math.min(1,(.15+.80*magnitude)*[.60,.79,1][layer]*(low ? 1.16 : 1));
       const radius = (.31+.85*magnitude)*[.76,.89,1][layer];
       const temperature = random(i,63);
       const color = temperature < .13 ? "178,204,240" : temperature < .82 ? "237,239,232" :
@@ -2209,15 +2234,22 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     }
     if (g.impactUntil > g.time) {
       c.save();
-      c.translate(w/2,h/2);
-      c.scale(w/2,h/2);
-      const edge = c.createRadialGradient(0,0,.48,0,0,1);
-      edge.addColorStop(0,"#ff163500");
-      edge.addColorStop(.55,"#ea123739");
-      edge.addColorStop(1,"#ff1635df");
+      const thickness = Math.max(6,Math.min(22,Math.min(w,h)*.06));
       c.globalAlpha = Math.min(1,(g.impactUntil-g.time)/.38);
-      c.fillStyle = edge;
-      c.fillRect(-1,-1,2,2);
+      for (const [x,y,width,height,dx,dy] of [
+        [0,0,w,thickness,0,thickness],
+        [0,h-thickness,w,thickness,0,-thickness],
+        [0,0,thickness,h,thickness,0],
+        [w-thickness,0,thickness,h,-thickness,0]
+      ]) {
+        const edgeX = x + (dx < 0 ? thickness : 0);
+        const edgeY = y + (dy < 0 ? thickness : 0);
+        const glow = c.createLinearGradient(edgeX,edgeY,edgeX+dx,edgeY+dy);
+        glow.addColorStop(0,"#ff2445ce");
+        glow.addColorStop(1,"#ff244500");
+        c.fillStyle = glow;
+        c.fillRect(x,y,width,height);
+      }
       c.restore();
     }
   }
