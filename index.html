@@ -334,10 +334,11 @@ html,body { margin:0; background:#030818; color:#edfaff; }
 }
 #target-dock.passage { width:min(94%,980px); max-width:none; }
 #target-readout { position:relative; }
+#view-game[data-warp] :is(#flight-hud,#target-readout) { opacity:.42; }
 #target-readout[data-empty] { visibility:hidden; }
 #target-surface {
   box-sizing:border-box; display:grid; justify-items:center; gap:4px; padding:7px 14px;
-  border:1px solid #83fff0; border-radius:9px; background:#041320f5; color:#fff;
+  border:1px solid #83fff0; border-radius:9px; background:#041320fa; color:#fff;
   box-shadow:inset 0 0 20px #41ffe329,0 0 12px #4dffe364;
 }
 .target-meta {
@@ -451,7 +452,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
 #flight-crumbs [aria-current] { overflow:hidden; text-overflow:ellipsis; max-width:100%; color:#d7fffa; }
 .crumb-divider { color:#8eabc4; }
 #flight-tools, #flight-battle-actions { flex:none; display:flex; gap:4px; }
-#view-game .flight-navigation :is(#flight-back,#open-flight-settings,#sound-toggle,#flight-pause,#flight-finish) {
+#view-game .flight-navigation :is(#flight-back,#open-flight-settings,#sound-toggle,#flight-finish) {
   white-space:nowrap; min-height:44px; min-width:44px;
 }
 #flight-back:disabled { filter:grayscale(1); }
@@ -1137,6 +1138,12 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     return Math.min(frontier, MISSIONS.length - 1);
   }
 
+  function recommendedMission() {
+    const first = MISSIONS.findIndex(({id}) =>
+      !store.campaign.stars[id] && !store.lessons.zy?.[id]?.passed);
+    return first === -1 ? MISSIONS.length-1 : first;
+  }
+
   function missionPool(mission) {
     if (mission.keys) return Array.from(mission.keys);
     if (mission.type === "tone") return ["ˊ","ˇ","ˋ","˙","一聲"];
@@ -1185,7 +1192,6 @@ html,body { margin:0; background:#030818; color:#edfaff; }
           <button id="sound-toggle" class="btn-ghost" type="button" aria-pressed="false"></button>
         </div>
         <div id="flight-battle-actions" class="flight-battle-actions" hidden>
-          <button id="flight-pause" class="btn-ghost">暫停</button>
           <button id="flight-finish" class="btn-ghost" hidden>結算</button>
         </div>
       </header>
@@ -1296,9 +1302,12 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       const next = MISSIONS.indexOf(flight.mission) + 1;
       if (MISSIONS[next] && next <= lastUnlocked()) navigateFlight("brief/" + next);
     };
-    $("flight-return").onclick = $("flight-back").onclick = backFlight;
+    $("flight-back").onclick = backFlight;
+    $("flight-return").onclick = () => {
+      if (flight.phase !== "paused") backFlight();
+      else if (window.confirm("要放棄這次出擊並返回嗎？")) navigateFlight(flight.returnPanel);
+    };
     $("flight-settings-done").onclick = backFlight;
-    $("flight-pause").onclick = () => pauseFlight("航道已凍結，可隨時繼續。");
     $("flight-finish").onclick = () => {
       const g = flight;
       if (!g.mission?.endless || !["active","paused"].includes(g.phase)) return;
@@ -1367,7 +1376,8 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       syncFlightNavigation();
     } else if (g.phase === "active") pauseFlight("航道已凍結。繼續出擊，或放棄並返回。");
     else if (g.phase === "briefing") navigateFlight("map");
-    else if (["paused","ended"].includes(g.phase)) navigateFlight(g.returnPanel);
+    else if (g.phase === "paused") resumeFlight();
+    else if (g.phase === "ended") navigateFlight(g.returnPanel);
     else if (g.panel === "settings") navigateFlight(g.settingsFrom || "bridge");
     else if (g.panel !== "bridge") navigateFlight("bridge");
   }
@@ -1379,8 +1389,11 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     const atMenu = !inMission && g.panel === "bridge";
     const back = $("flight-back");
     back.disabled = atMenu;
-    back.title = atMenu ? "已在主選單" : active ? "暫停出擊（Esc）" : "返回上一層（Esc）";
-    back.innerHTML = atMenu ? "已在主選單" : "← 返回<span>" + (active ? "（Esc＝暫停）" : "（Esc）") + "</span>";
+    const paused = inMission && g.phase === "paused";
+    back.title = atMenu ? "已在主選單" : active ? "暫停出擊（Esc）" :
+      paused ? "繼續出擊（Esc）" : "返回上一層（Esc）";
+    back.innerHTML = atMenu ? "已在主選單" :
+      (active ? "⏸ 暫停" : paused ? "▶ 繼續" : "← 返回") + "<span>（Esc）</span>";
     const crumbs = [["bridge",FLIGHT_PANELS.bridge]];
     const parent = g.settingsOverlay ? "settings" : inMission ? g.returnPanel : g.panel;
     if (parent !== "bridge") crumbs.push([parent,FLIGHT_PANELS[parent]]);
@@ -1394,7 +1407,8 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     ).join('<span class="crumb-divider" aria-hidden="true">›</span>');
     $("flight-crumbs").scrollLeft = $("flight-crumbs").scrollWidth;
     $("flight-tools").hidden = active;
-    $("flight-battle-actions").hidden = $("battle-heading").hidden = !active;
+    $("flight-battle-actions").hidden = !active || !g.mission.endless;
+    $("battle-heading").hidden = !active;
     $("flight-hud").hidden = !active;
     $("flight-warning").hidden = !active || !g.warningUntil;
     $("open-flight-settings").disabled = parent === "settings";
@@ -1442,23 +1456,23 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     pane.scrollTop = 0;
     pane.dataset.view = panel;
     const frontier = lastUnlocked();
+    const recommended = recommendedMission();
     if (panel === "settings") {
       pane.replaceChildren();
     } else if (panel === "map") {
-      const savedFrontier = lastUnlocked(false);
       const node = (mission, index) => {
         const stars = store.campaign.stars[mission.id] || 0;
-        const imported = !stars && (index < savedFrontier || store.lessons.zy?.[mission.id]?.passed);
+        const imported = !stars && store.lessons.zy?.[mission.id]?.passed;
         const locked = index > frontier;
         const reason = locked ? "先完成：" + MISSIONS[index-1].title : "";
-        return `<button class="mission-node btn-secondary${index === frontier ? " frontier" : ""}" data-mission="${index}" ${locked ? `disabled title="${esc(reason)}"` : ""}>
-          ${index === frontier ? '<span class="frontier-badge">▶ 建議下一關</span>' : ""}
+        return `<button class="mission-node btn-secondary${index === recommended ? " frontier" : ""}" data-mission="${index}" ${locked ? `disabled title="${esc(reason)}"` : ""}>
+          ${index === recommended ? '<span class="frontier-badge">▶ 建議下一關</span>' : ""}
           <strong>${esc(mission.title)}</strong><span>${esc(mission.hint)}</span>
           <small>${stars ? "★".repeat(stars) + "☆".repeat(3-stars) : imported ? "★ 舊課程已完成" : locked ? "🔒 " + esc(reason) : "可出擊"}</small></button>`;
       };
       pane.innerHTML = `<div class="map-heading"><h2>戰役星圖</h2><p>選擇任務查看簡報，完成度與正確率各達 95% 即可解鎖下一關。</p>
         <div class="map-recommendation"><strong>建議下一關</strong>
-        <button class="btn-primary" data-route="brief/${frontier}">前往：${esc(MISSIONS[frontier].title)} <kbd>Enter</kbd></button></div>
+        <button class="btn-primary" data-route="brief/${recommended}">前往：${esc(MISSIONS[recommended].title)} <kbd>Enter</kbd></button></div>
         <p class="map-legend">★ 完成　▶ 建議　🔒 未解鎖</p></div>
         <h3>大千航道</h3><div class="mission-grid">${MISSIONS.slice(0,12).map(node).join("")}</div>
         <h3>中文航道</h3><div class="mission-grid han">${MISSIONS.slice(12,16).map((m,i) => node(m,i+12)).join("")}</div>
@@ -1491,8 +1505,8 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     } else {
       pane.innerHTML = `<div class="bridge-card"><h2>戰役艦橋</h2>
         <p>繼續戰役訓練，或選擇其他飛行功能。</p>
-        <button class="btn-primary" data-mission="${frontier}">${frontier || store.campaign.stars[MISSIONS[0].id] ? "繼續戰役" : "開始戰役"} <kbd>Enter</kbd></button>
-        <p class="campaign-progress">第 ${frontier+1}／${MISSIONS.length} 關・${esc(MISSIONS[frontier].title)}</p>
+        <button class="btn-primary" data-mission="${recommended}">${recommended || flightUnlockOverride() ? "繼續戰役" : "開始戰役"} <kbd>Enter</kbd></button>
+        <p class="campaign-progress">第 ${recommended+1}／${MISSIONS.length} 關・${esc(MISSIONS[recommended].title)}</p>
         <div class="bridge-links">${["map","endless","records","settings"].map(route =>
           `<button class="btn-secondary" data-route="${route}">${FLIGHT_PANELS[route]}</button>`).join("")}</div></div>`;
       addEnemy("星", -3.3, -.9, 13, "foe");
@@ -1615,11 +1629,11 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     const lessonIndex = MISSIONS.indexOf(mission);
     if (!demo) flightHash(mission.endless ? "endless" : "brief/" + lessonIndex);
     Object.assign(g, {
-      phase:"active", mission, demo, warpAt:demo ? null : g.time, returnPanel:mission.endless ? "endless" : "map",
+      phase:"active", mission, demo, warpAt:demo || checkpoint ? null : performance.now(), returnPanel:mission.endless ? "endless" : "map",
       difficulty:demo ? DIFFICULTIES.standard : DIFFICULTIES[store.settings.flightDifficulty], raw:mission.kind === "raw",
       tutorial:lessonIndex >= 0 && lessonIndex < 6, lessonIndex,
       hanKeys:mission.endless && mission.kind === "raw" && mission.type !== "weak-keys",
-      bossKills:0, hudAt:0, warningUntil:0, lastFrame:0, speed:.35, slowUntil:0,
+      bossKills:0, hudAt:0, warningUntil:0, lastFrame:0, speed:1.55, slowUntil:0, debrisTime:0,
       boss:mission.kind === "boss", passage:["passage","boss"].includes(mission.kind),
       hp:100, score:0, combo:0, bestCombo:0, kills:0, errors:0, consecutiveErrors:0,
       correct:0, scoredUnits:0, completed:0, playedTime:0, wave:1,
@@ -1698,11 +1712,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       enemy.tag.hidden = true;
     } else {
       g.required = g.maxWave * 6;
-      if (!g.demo && g.lessonIndex >= 0 && g.lessonIndex < 3 && g.wave === 1) {
-        g.activateAt = g.spawnAt = g.time + 1.5;
-      } else {
-        spawnEnemy();
-      }
+      spawnEnemy();
     }
     paintFlightHud();
   }
@@ -1712,12 +1722,10 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     const input = $("flight-input");
     g.composing = false;
     input.disabled = false;
-    $("flight-pause").title = "";
     input.value = "";
     input.inputMode = g.raw && !matchMedia("(pointer: coarse)").matches ? "none" : "text";
     input.lang = g.raw ? "en" : "zh-Hant";
     input.placeholder = g.raw ? "大千實體鍵盤" : "在這裡輸入中文";
-    $("flight-pause").disabled = false;
     paintNextKey();
     focusFlightInput();
     flightStatus(g.mission.title + " · " + (g.raw ? "依鍵位出擊，請切到英文鍵盤。" :
@@ -1917,7 +1925,8 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     const escortSides = g.mission?.endless ?
       (g.spawned % 3 === 1 ? [] : [ESCORTS[g.spawned % ESCORTS.length]]) : ESCORTS;
     const startZ = 70 + Math.random()*20;
-    const entryDuration = g.difficulty === DIFFICULTIES.rapid ? .56 :
+    const opening = !g.demo && g.wave === 1 && !g.firstTarget && g.enemies.length === 0;
+    const entryDuration = opening ? .16 : g.difficulty === DIFFICULTIES.rapid ? .56 :
       g.difficulty === DIFFICULTIES.casual ? .88 : .72;
     const enemy = { text, x, y, z:startZ, startZ, holdZ:z, entry:0, entryDuration, type, tag, word, hint, slot,
       seed:Math.random()*6.28, scale:type === "boss" ? .94 : .91, progress:0, clean:true, flashUntil:0,
@@ -2131,9 +2140,9 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     if (destroy) g.readoutHitUntil = g.time + .18;
     flashTarget("hit");
     showToast("命中！");
-    if (destroy && !motionReduced.matches) {
-      g.hitStop = g.boss ? .080 : .044;
-      g.pulseUntil = g.time + .18;
+    if (!motionReduced.matches) {
+      if (destroy) g.hitStop = g.boss ? .080 : .044;
+      if (destroy || g.combo % 5 === 0) g.pulseUntil = g.time + .18;
     }
     if (g.combo === 10 || g.combo === 20 || g.combo === 30) {
       g.frenzyUntil = g.time + 1.35;
@@ -2189,8 +2198,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     g.composing = false;
     paintLock(g.lock);
     $("flight-input").value = "";
-    $("flight-input").disabled = $("flight-pause").disabled = true;
-    $("flight-pause").title = "出擊已暫停";
+    $("flight-input").disabled = true;
     paintNextKey();
     flightMessage("出擊暫停",message,"繼續出擊");
   }
@@ -2217,7 +2225,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     start.innerHTML = action + " <kbd>Enter</kbd>";
     const back = $("flight-return");
     back.className = paused || result ? "btn-secondary" : "btn-ghost";
-    back.innerHTML = (paused ? "放棄並返回" : g.phase === "briefing" ? "返回星圖" :
+    back.innerHTML = paused ? "放棄並返回" : (g.phase === "briefing" ? "返回星圖" :
       g.returnPanel === "map" ? "回星圖" : "回無盡模式") + " <kbd>Esc</kbd>";
     $("flight-result").hidden = $("flight-next").hidden = true;
     $("flight-message").hidden = false;
@@ -2228,11 +2236,11 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     const g = flight;
     if (!["active","paused"].includes(g.phase)) return;
     g.phase = "ended";
+    $("flight-input").disabled = true;
     syncFlightDifficulty();
     g.composing = false;
     clearFlightFeedback();
     clearFlightTargets();
-    $("flight-input").disabled = $("flight-pause").disabled = true;
     $("flight-finish").hidden = true;
     dismissBossWarning();
     const {mission} = g;
@@ -2243,7 +2251,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     const won = !mission.endless && completion >= 95 && acc >= 95;
     const stars = won ? (acc === 100 && speed >= (g.raw ? 60 : 30) ? 3 : acc >= 98 ? 2 : 1) : 0;
     if (won) {
-      g.warpAt = g.time;
+      g.warpAt = performance.now();
       sound("warp");
       if (!flightUnlockOverride()) {
         store.campaign.stars[mission.id] = Math.max(stars,store.campaign.stars[mission.id] || 0);
@@ -2387,18 +2395,27 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       }
     } else {
       const approaching = g.lock;
+      for (const enemy of g.enemies) {
+        if (enemy !== approaching && enemy.entry === 1) {
+          enemy.z -= dt*.9*Math.max(0,(enemy.z-19)/(enemy.holdZ-19));
+        }
+      }
       const capacity = g.mission.endless ? Math.min(g.capacity,2+Math.floor(g.playedTime/20)) : g.capacity;
       if (g.unspawned && g.time >= g.spawnAt && g.enemies.length < capacity &&
           (g.enemies.length || g.time >= g.activateAt)) spawnEnemy();
       if (!g.lock && g.enemies[0]?.entry === 1 && g.time >= g.activateAt) activateEnemy();
       if (approaching && approaching.dash < 1) {
-        approaching.dash = Math.min(1,approaching.dash + dt/.42);
+        approaching.dash = Math.min(1,approaching.dash + dt/.34);
         approaching.z = approaching.dashFrom + (approaching.dashTo-approaching.dashFrom)*easeFlight(approaching.dash);
       } else if (approaching) {
         // Keep the engaged ship in range during a partial multi-key or IME input.
         const partial = approaching.inputGraceUntil > g.time ||
           (g.composing && approaching.tag.classList.contains("partial"));
-        approaching.z = Math.max(partial ? 5.4 : 5, approaching.z - dt*6*tempo()/g.approach);
+        const readable = g.lessonIndex >= 0 && g.lessonIndex < 3 ? 8 : 11;
+        const closing = 1 + Math.max(0,approaching.z-readable)*.35;
+        const tutorialGrace = g.tutorial && approaching === g.firstTarget && g.playedTime < 2.4 ? .46 : 1;
+        const step = dt*6*tempo()/g.approach*closing*tutorialGrace;
+        approaching.z = Math.max(partial ? 5.4 : 5, approaching.z - step);
         if (approaching.z <= 5) {
           createBurst(approaching,false);
           removeEnemy(approaching);
@@ -2505,20 +2522,14 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     ctx.putImageData(pixels,0,0);
     c.drawImage(clouds,0,0,w,h);
 
-    const overscan = 18;
-    const middle = canvas(w+2*overscan,h+2*overscan);
-    const near = canvas(middle.width,middle.height);
-    const layers = [c,middle.getContext("2d"),near.getContext("2d")];
-    const trailStars = [];
     const count = Math.round(Math.max(280,Math.min(2600,w*h/290))*(low ? .55 : 1));
     for (let i = 0; i < count; i++) {
       const layer = i < count*.7 ? 0 : i < count*.93 ? 1 : 2;
-      const ctx = layers[layer];
-      const x = random(i,51)*ctx.canvas.width;
+      const x = random(i,51)*w;
       const spread = random(i,53);
       const y = layer === 0 && i%3 !== 0 ?
         h*(.79-x/w*.56-.045*Math.sin(x/w*9)+(spread-.5)*(.15+random(i,47)*.48)) :
-        spread*ctx.canvas.height;
+        spread*h;
       const magnitude = random(i,61)**5;
       const brightness = Math.min(1,(.15+.80*magnitude)*[.60,.79,1][layer]*(low ? 1.16 : 1));
       const radius = (.31+.85*magnitude)*[.76,.89,1][layer];
@@ -2527,23 +2538,22 @@ html,body { margin:0; background:#030818; color:#edfaff; }
         temperature < .94 ? "240,220,175" : temperature < .985 ? "233,169,124" : "222,140,124";
       if (magnitude > .78) {
         const halo = radius*(low ? 2.5 : 4.8);
-        const glow = ctx.createRadialGradient(x,y,0,x,y,halo);
+        const glow = c.createRadialGradient(x,y,0,x,y,halo);
         glow.addColorStop(0,`rgba(${color},${brightness*.29})`);
         glow.addColorStop(1,`rgba(${color},0)`);
-        ctx.fillStyle = glow;
-        ctx.fillRect(x-halo,y-halo,2*halo,2*halo);
+        c.fillStyle = glow;
+        c.fillRect(x-halo,y-halo,2*halo,2*halo);
       }
-      ctx.fillStyle = `rgba(${color},${brightness})`;
-      ctx.beginPath();
-      ctx.arc(x,y,radius,0,Math.PI*2);
-      ctx.fill();
-      if (layer === 2 && magnitude > .72) trailStars.push({x,y,color});
+      c.fillStyle = `rgba(${color},${brightness})`;
+      c.beginPath();
+      c.arc(x,y,radius,0,Math.PI*2);
+      c.fill();
     }
-    drawBackdropPlanet(c,w*.83,h*.24,Math.min(w,h)*.058,noise);
-    return {base,middle,near,overscan,trailStars};
+    return {base,planet:buildBackdropPlanet(noise)};
   }
 
-  function drawBackdropPlanet(c,cx,cy,radius,noise) {
+  function buildBackdropPlanet(noise) {
+    const radius = 49;
     const sprite = document.createElement("canvas");
     const size = sprite.width = sprite.height = Math.ceil(radius*4.6);
     const ctx = sprite.getContext("2d");
@@ -2599,7 +2609,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       }
     }
     ctx.putImageData(pixels,0,0);
-    c.drawImage(sprite,cx-size/2,cy-size/2);
+    return sprite;
   }
 
   function pathLine(c, a, b) {
@@ -2610,88 +2620,75 @@ html,body { margin:0; background:#030818; color:#edfaff; }
 
   function resetWarpStar(star, initial = false) {
     const angle = Math.random()*Math.PI*2;
-    const radius = .08+Math.random()*.54;
+    const radius = .014+Math.random()**1.5*.46;
     star.x = Math.cos(angle)*radius;
     star.y = Math.sin(angle)*radius;
-    star.z = initial ? .15+Math.random()*.85 : .86+Math.random()*.14;
+    star.z = initial ? .24+Math.random()*.76 : .88+Math.random()*.12;
   }
 
   function advanceFlightSpeed(dt) {
     const g = flight;
-    let target = .5;
+    if (motionReduced.matches || g.phase === "paused") return;
+    let target = .18;
     if (g.phase === "active") {
-      const opening = Math.min(1,g.playedTime/.72);
-      const cruise = 1 + Math.min(.48,g.combo*.016) + comboTier(g.combo)*.28 +
-        (g.wave-1)*.14 + (g.mission.endless ? Math.min(.92,g.playedTime/95) : 0);
+      const cruise = 1.2 + Math.min(.56,g.combo*.021) + comboTier(g.combo)*.28 +
+        (g.wave-1)*.22 + (g.mission.endless ? Math.min(.92,g.playedTime/95) : 0);
       target = g.warningUntil > g.time ? 3.2 : Math.min(3.2,cruise);
-      if (g.slowUntil > g.time) target = 1;
-      target = .35 + (target-.35)*opening;
+      if (g.slowUntil > g.time) target = .85;
     }
     g.speed += (target-g.speed)*(1-Math.exp(-dt*8));
-    if (motionReduced.matches) return;
-    g.warpStars ||= Array.from({length:186}, (_,i) => {
-      const star = {layer:i%3, streak:i%17 === 0};
+    g.warpStars ||= Array.from({length:264}, (_,i) => {
+      const star = {layer:i%3};
       resetWarpStar(star,true);
       return star;
     });
-    const count = g.low ? 78 : g.warpStars.length;
+    const count = g.low ? 108 : g.warpStars.length;
     for (let i = 0; i < count; i++) {
       const star = g.warpStars[i];
-      star.z -= dt*g.speed*(.23+star.layer*.13);
-      if (star.z < .028 || Math.abs(star.x)/star.z > .58 ||
-          star.y/star.z < -.50 || star.y/star.z > .64) resetWarpStar(star);
+      star.z -= dt*g.speed*(.56+star.layer*.18);
+      if (star.z < .035 || Math.abs(star.x)/star.z > .61 ||
+          star.y/star.z < -.54 || star.y/star.z > .68) resetWarpStar(star);
     }
     g.debrisTime = (g.debrisTime || 0)+dt*g.speed;
   }
 
-  function drawWarpStars(c,w,h) {
+  function drawWarpStars(c,w,h,zoom) {
     const g = flight;
     if (!g.warpStars || motionReduced.matches) return;
-    const stars = new Path2D(), speedLines = new Path2D();
-    const count = g.low ? 78 : g.warpStars.length;
+    const stars = new Path2D();
+    const count = g.low ? 108 : g.warpStars.length;
     for (let i = 0; i < count; i++) {
-      const {x,y,z,layer,streak} = g.warpStars[i];
-      const dx = x/z*w, dy = y/z*h;
-      const edge = Math.max(Math.abs(dx)/w,Math.abs(dy)/h);
-      const accent = streak && edge > .34 && z < .24+g.speed*.09;
-      const path = accent ? speedLines : stars;
-      const tail = (accent ? .23 : .043)*(1+layer*.42)*g.speed;
-      const prev = z/(z+tail);
-      path.moveTo(w*.5+dx*prev,h*.43+dy*prev);
-      path.lineTo(w*.5+dx,h*.43+dy);
+      const {x,y,z,layer} = g.warpStars[i];
+      const dx = x/z*w*zoom, dy = y/z*h*zoom;
+      const distance = Math.hypot(dx,dy);
+      const reach = (12+distance*.26)*(1+layer*.18)*Math.min(2.1,g.speed);
+      // A minimum length scales with the viewport, including near the vanishing point.
+      const tail = Math.max(Math.min(w,h)*.047*g.speed,reach);
+      const start = Math.max(.05,1-tail/Math.max(1,distance));
+      stars.moveTo(w*.5+dx*start,h*.43+dy*start);
+      stars.lineTo(w*.5+dx,h*.43+dy);
     }
     if (!g.backdrop.warpTint) {
       const tint = c.createLinearGradient(0,0,w,0);
-      tint.addColorStop(0,"#ffd8ae");
-      tint.addColorStop(.06,"#dcf0ff");
-      tint.addColorStop(.29,"#a6d2ffbf");
-      tint.addColorStop(.31,"#a6d2ff55");
-      tint.addColorStop(.69,"#dcefff55");
-      tint.addColorStop(.71,"#dcefffbf");
-      tint.addColorStop(1,"#f1faff");
+      tint.addColorStop(0,"#ffd6ad");
+      tint.addColorStop(.12,"#e7f7ff");
+      tint.addColorStop(.39,"#96e8ffce");
+      tint.addColorStop(.61,"#b4f5ffdf");
+      tint.addColorStop(.91,"#f1fbff");
+      tint.addColorStop(1,"#ffe5bd");
       g.backdrop.warpTint = tint;
     }
     c.strokeStyle = g.backdrop.warpTint;
-    c.globalAlpha = Math.min(.6,.17+g.speed*.13);
-    c.lineWidth = .9;
+    c.globalAlpha = Math.min(.91,.22+g.speed*.45);
+    c.lineWidth = g.low ? 1 : 1.25;
     c.stroke(stars);
-    c.globalAlpha = Math.min(.7,.24+g.speed*.16);
-    c.lineWidth = 1.25;
-    c.stroke(speedLines);
     c.globalAlpha = 1;
   }
 
-  function drawStarfield(c) {
-    const {backdrop, motionTime:time, width:w, height:h} = flight;
-    const reduced = motionReduced.matches;
-    const x = reduced ? 0 : Math.sin(time*.19)*8;
-    const y = reduced ? 0 : Math.sin(time*.16)*5;
-    const expand = reduced ? 0 : .009*(1+Math.sin(time*.10));
-    const {base,middle,near,overscan} = backdrop;
-    c.drawImage(base,-expand*w/2,-expand*h*.43,w*(1+expand),h*(1+expand));
-    c.drawImage(middle,x*.28-overscan,y*.28-overscan);
-    c.drawImage(near,x-overscan,y-overscan);
-    drawWarpStars(c,w,h);
+  function drawStarfield(c,zoom) {
+    const {backdrop,width:w,height:h} = flight;
+    c.drawImage(backdrop.base,0,0);
+    drawWarpStars(c,w,h,zoom);
   }
 
   const COMBO_COLORS = ["#37f6ff","#76aaff","#f788ff","#fff196"];
@@ -2727,28 +2724,11 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     if (!g.emission) return;
     c.save();
     c.globalCompositeOperation = "lighter";
-    // Blur the quarter-resolution buffer before upsampling to the viewport.
-    if ("filter" in g.emission) {
-      g.blurredBloom ||= document.createElement("canvas");
-      const {width,height} = g.bloom;
-      if (g.blurredBloom.width !== width || g.blurredBloom.height !== height) {
-        g.blurredBloom.width = width;
-        g.blurredBloom.height = height;
-      }
-      const blur = g.blurredBloom.getContext("2d");
-      blur.clearRect(0,0,width,height);
-      blur.filter = "blur(2px)";
-      blur.drawImage(g.bloom,0,0);
-      c.globalAlpha = .57;
-      c.drawImage(g.blurredBloom,0,0,w,h);
-    } else {
-      c.globalAlpha = .12;
-      for (const [x,y] of BLOOM_OFFSETS) c.drawImage(g.bloom,x,y,w,h);
-    }
+    // Upsample the soft sprites from the quarter-resolution buffer.
+    c.globalAlpha = .52;
+    c.drawImage(g.bloom,0,0,w,h);
     c.restore();
   }
-
-  const BLOOM_OFFSETS = [[-4,0],[4,0],[0,-4],[0,4],[0,0]];
 
   function drawMesh(c, mesh, palette, x, y, z, size, yaw, pitch, roll) {
     const cy = Math.cos(yaw), sy = Math.sin(yaw);
@@ -3017,9 +2997,10 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     const reduced = motionReduced.matches;
     const time = reduced ? 0 : g.motionTime;
     const bank = reduced ? 0 : (g.bank || 0) + Math.sin(time*.92)*sway*.003;
-    const zoom = reduced ? 1 : 1 + Math.max(0,g.pulseUntil-g.time)*.25;
-    drawStarfield(c);
-    drawDistantStation(c,w,h);
+    const pulse = Math.max(0,Math.min(1,(g.pulseUntil-g.time)/.18));
+    const zoom = reduced ? 1 : 1 + .10*Math.sin(Math.PI*pulse);
+    drawStarfield(c,zoom);
+    drawPassingScenery(c,w,h);
     drawAmbientSpace(c,w,h,time);
     beginBloom(w,h);
     c.save();
@@ -3050,12 +3031,16 @@ html,body { margin:0; background:#030818; color:#edfaff; }
         Math.min(h*.86,Math.max(h*(lane?.[1] ? .69 : .56),panelBottom+(lane?.[1] ? 130 : 101)));
       enemy.laneY ??= laneY;
       enemy.laneY += (laneY-enemy.laneY)*(reduced ? 1 : .16);
-      enemy.drawX = lane ? laneX*motion*enemy.z/g.focal + Math.cos(time+enemy.seed)*.13*motion : enemy.x;
+      const approach = reduced ? 0 : Math.max(0,Math.min(1,(enemy.holdZ-enemy.z)/(enemy.holdZ-5)));
+      const weave = !reduced && g.phase !== "ready";
+      const driftX = weave ? Math.sin(time*2.4+enemy.seed)*Math.min(13,w*.024) : 0;
+      const driftY = weave ? Math.sin(time*1.8+enemy.seed)*Math.min(9,h*.018) : 0;
+      enemy.drawX = lane ? (laneX*(1+approach*.16)+driftX)*motion*enemy.z/g.focal : enemy.x;
       if (passageBeside) {
         const sideX = w*.84;
         enemy.drawX = (sideX-w*.5)*enemy.z/g.focal;
       }
-      enemy.drawY = (enemy.laneY-h*.43)*motion*enemy.z/g.focal + bob*motion;
+      enemy.drawY = (enemy.laneY-h*.43+approach*Math.min(39,h*.075)+driftY)*motion*enemy.z/g.focal + bob*motion;
       const locked = enemy === g.lock;
       const yaw = Math.PI+Math.sin(time*.9+enemy.seed)*.28;
       const [px,py,scale] = project(enemy.drawX,enemy.drawY,enemy.z);
@@ -3108,9 +3093,6 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       const screenY = h*.49+jy+zoom*(offsetX*sin+offsetY*cos);
       const tagX = Math.round(Math.max(edge,Math.min(w-edge,screenX)));
       const tagY = Math.ceil(Math.min(h-31,Math.max(panelBottom+32,screenY + 38)));
-      if (enemy.entry < 1 || enemy.tag.style.opacity !== "1") {
-        enemy.tag.style.opacity = reduced ? 1 : Math.min(1,.23+entry);
-      }
       if (enemy.tagX !== tagX) {
         enemy.tagX = tagX;
         enemy.tag.style.setProperty("--x",tagX+"px");
@@ -3119,6 +3101,17 @@ html,body { margin:0; background:#030818; color:#edfaff; }
         enemy.tagY = tagY;
         enemy.tag.style.setProperty("--y",tagY+"px");
       }
+    }
+    // Resolve occlusion after all hulls and tag positions have been projected.
+    const bracket = lockBounds && screenLockBounds(lockBounds,camera,ratio);
+    for (const enemy of ordered) {
+      if (enemy === g.lock || enemy.line) continue;
+      const halfWidth = enemy.tag.offsetWidth/2;
+      const halfHeight = enemy.tag.offsetHeight/2;
+      const overlaps = bracket && enemy.tagX+halfWidth > bracket.left &&
+        enemy.tagX-halfWidth < bracket.right && enemy.tagY+halfHeight > bracket.top &&
+        enemy.tagY-halfHeight < bracket.bottom;
+      enemy.tag.style.opacity = overlaps ? .10 : reduced ? 1 : Math.min(1,.23+easeFlight(enemy.entry));
     }
     const player = playerOrigin();
     positionFlightToast();
@@ -3185,7 +3178,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
   }
 
   const LOCK_DURATION = .32;
-  const WARP_DURATION = .72;
+  const WARP_DURATION = .20;
   const TARGET_CODES = {foe:"FTR", gunship:"GUN", drone:"UAV", stealth:"STL", elite:"ELT", boss:"BCV", rock:"AST"};
 
   function drawArrivalTrail(c,enemy,x,y,scale) {
@@ -3218,17 +3211,16 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     const g = flight;
     c.save();
     c.drawImage(g.nebula,w*.12+Math.sin(time*.075)*w*.11,h*.19+Math.cos(time*.08)*h*.12,w*.73,h*.55);
-    if (!g.low && !motionReduced.matches) {
-      for (let i = 0; i < 2; i++) {
-        const age = ((g.debrisTime || 0)+i*3.31)%7.4;
-        if (age > 1.36) continue;
-        const motion = (age/1.36)**2;
-        const z = 55-48*motion;
-        const x = (i ? 1 : -1)*w*(.44+.15*motion);
-        const y = h*(i ? -.18+.23*motion : .23-.13*motion);
-        c.globalAlpha = Math.min(.48,age*2);
-        drawMesh(c,ASTEROID,FLIGHT_PALETTES.rock,x*z/g.focal,y*z/g.focal,z,
-          .4,time*.91+i,.2,time*.71+i);
+    if (!motionReduced.matches) {
+      const count = g.low ? 2 : 4;
+      for (let i = 0; i < count; i++) {
+        const side = i % 2 === 0 ? -1 : 1;
+        const age = ((g.debrisTime || 0)+i*1.41)%5.4/5.4;
+        const depth = 1-age*.88;
+        c.globalAlpha = .62*Math.min(1,age*10,(1-age)*14);
+        drawMesh(c,ASTEROID,FLIGHT_PALETTES.rock,
+          side*w*(.14+i*.015)*46/g.focal,h*(i < 2 ? .11 : -.13)*46/g.focal,depth*46,
+          .37,time*1.6+i,.2,time*1.3+i);
       }
     }
     c.restore();
@@ -3382,14 +3374,29 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     return {left,top,right,bottom};
   }
 
+  function lockPadding() {
+    const g = flight;
+    const reduced = motionReduced.matches;
+    const open = reduced ? 0 : (1-Math.min(1,Math.max(0,(g.time-g.lockAt)/LOCK_DURATION)))**2;
+    const pulse = reduced ? .6 : .5+.5*Math.sin(g.motionTime*7);
+    return 3+open*12+pulse*2;
+  }
+
+  function screenLockBounds({left,top,right,bottom},camera,ratio) {
+    const padding = lockPadding()+2;
+    const corners = [[left-padding,top-padding],[right+padding,top-padding],
+      [left-padding,bottom+padding+10],[right+padding,bottom+padding+10]];
+    return projectedHullBounds(corners.map(([x,y]) =>
+      [(camera.a*x+camera.c*y+camera.e)/ratio,(camera.b*x+camera.d*y+camera.f)/ratio]));
+  }
+
   function drawTargetLock(c,{left,top,right,bottom}) {
     const g = flight;
     const reduced = motionReduced.matches;
     const age = g.time-g.lockAt;
-    const open = reduced ? 0 : (1-Math.min(1,Math.max(0,age/LOCK_DURATION)))**2;
     const confirm = !reduced && age >= LOCK_DURATION && age < LOCK_DURATION+.14;
     const pulse = reduced ? .6 : .5+.5*Math.sin(g.motionTime*7);
-    const padding = 3+open*12+pulse*2;
+    const padding = lockPadding();
     const rx = (right-left)/2+padding;
     const ry = (bottom-top)/2+padding;
     const arm = Math.min(15,rx*.5,ry*.8);
@@ -3443,62 +3450,42 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     return sprite;
   }
 
-  function drawDistantStation(c,w,h) {
+  function drawPassingScenery(c,w,h) {
     const g = flight;
-    const time = motionReduced.matches ? 0 : g.motionTime;
-    const span = Math.min(w*.42,300);
-    const x = w*.71 + Math.sin(time*.16)*8;
-    const y = h*.20 + Math.cos(time*.13)*5;
     g.station ||= buildStation();
-    c.globalAlpha = .15;
-    c.drawImage(g.station,x-span*.5,y-span*.22,span,span*.44);
-
-    const farX = w*.24;
-    const farY = h*.23;
-    c.globalAlpha = .11;
-    c.drawImage(g.station,farX-span*.27,farY-span*.12,span*.54,span*.24);
-    if (!g.low && !motionReduced.matches) {
-      const transit = time%5;
-      if (transit < 1.3) {
-        const progress = transit/1.3;
-        for (const direction of [1,-1]) {
-          const t = direction === 1 ? progress : 1-progress;
-          const px = farX+(x-farX)*t;
-          const py = farY+(y-farY)*t + direction*9;
-          c.globalAlpha = (g.mission?.endless ? .08 : .27)*Math.sin(progress*Math.PI);
-          c.strokeStyle = direction === 1 ? "#9affee" : "#ffa981";
-          c.lineWidth = 1.25;
-          pathLine(c,[px-direction*span*.12,py],[px,py]);
-          c.stroke();
-        }
-      }
+    const reduced = motionReduced.matches;
+    const time = g.debrisTime || 0;
+    const span = Math.min(w,h);
+    for (const [sprite,side,period,offset,width,opacity] of [
+      [g.backdrop.planet,1,12,5,.13,.85],[g.station,-1,9,3,.16,.49]
+    ]) {
+      const age = reduced ? .35 : (time+offset)%period/period;
+      const depth = 1-age*.87;
+      const x = w*(.5+side*.177/depth);
+      const y = h*(.43-.105/depth);
+      const size = span*width/depth;
+      const height = size*sprite.height/sprite.width;
+      c.globalAlpha = opacity*Math.min(1,age*12,(1-age)*14);
+      c.drawImage(sprite,x-size/2,y-height/2,size,height);
     }
     c.globalAlpha = 1;
   }
 
   function drawWarp(c,w,h) {
     const g = flight;
-    if (g.warpAt == null || motionReduced.matches) return;
-    const progress = (g.time-g.warpAt)/WARP_DURATION;
-    if (progress >= 1) return;
-    if (progress < .72) {
-      const stretch = (progress/.72)**2;
-      const cx = w*.5, cy = h*.43;
-      c.strokeStyle = "#b3eaff";
-      c.lineWidth = 1;
-      c.globalAlpha = stretch*.66;
-      c.beginPath();
-      const {trailStars,overscan} = g.backdrop;
-      for (let i = 0; i < trailStars.length; i += g.low ? 3 : 1) {
-        const dx = trailStars[i].x-overscan-cx, dy = trailStars[i].y-overscan-cy;
-        c.moveTo(cx+dx,cy+dy);
-        c.lineTo(cx+dx*(1+stretch*.75),cy+dy*(1+stretch*.75));
-      }
-      c.stroke();
-    }
-    c.globalAlpha = Math.max(0,1-Math.abs(progress-.74)/.23)*.65;
-    c.fillStyle = "#efffff";
-    c.fillRect(0,0,w,h);
+    const progress = g.warpAt == null ? 1 : (performance.now()-g.warpAt)/(1000*WARP_DURATION);
+    const flashing = !motionReduced.matches && progress >= 0 && progress < 1;
+    $("view-game").toggleAttribute("data-warp",flashing);
+    if (!flashing) return;
+    const cx = w*.5, cy = h*.43;
+    const radius = Math.min(w,h)*(.06+.98*progress);
+    c.globalAlpha = .55*Math.sin(Math.PI*progress);
+    c.drawImage(g.hitGlow,cx-radius,cy-radius*.57,2*radius,1.14*radius);
+    c.beginPath();
+    c.ellipse(cx,cy,radius,radius*.62,0,0,Math.PI*2);
+    c.lineWidth = 2.5;
+    c.strokeStyle = "#5bf9ef";
+    c.stroke();
     c.globalAlpha = 1;
   }
 
@@ -3659,7 +3646,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
   // Keep the current sortie in the tab across reloads, outside the progress store.
   const FLIGHT_CHECKPOINT_KEY = "typing-trainer:flight-checkpoint";
   const CHECKPOINT_FIELDS = [
-    "time","motionTime","warpAt","hp","score","combo","bestCombo","kills","bossKills","errors",
+    "time","motionTime","hp","score","combo","bestCombo","kills","bossKills","errors",
     "consecutiveErrors","correct","scoredUnits","completed","required","playedTime","wave",
     "queue","unspawned","spawned","activateAt","spawnAt","nextWaveAt","warningUntil",
     "rawOffset","speed","slowUntil","shotSide","pulseAt","frenzyUntil","approach","capacity"
@@ -3688,7 +3675,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
   function restoreFlightCheckpoint(checkpoint) {
     const g = flight;
     clearFlightTargets(true);
-    Object.assign(g,checkpoint.state);
+    Object.assign(g,checkpoint.state,{warpAt:null});
     if (g.mission.endless) g.unspawned = Infinity;
     g.difficulty = DIFFICULTIES[checkpoint.difficulty] || g.difficulty;
     for (const saved of checkpoint.enemies) {
