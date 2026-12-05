@@ -102,8 +102,8 @@ button { cursor:pointer; }
   min-width:48px; padding:3px 8px; border:1px solid #38c8e0; border-radius:7px;
   background:#041129f2; color:#fff; line-height:1.25; box-shadow:0 0 12px #10b7ff75;
 }
-.flight-tag strong { font-size:clamp(19px,3vw,26px); }
-.flight-tag small { color:#b0fcff; font-size:.87rem; white-space:nowrap; }
+.flight-tag strong { font-size:max(28px, min(4vw, 36px)); }
+.flight-tag small { color:#b0fcff; font-size:14px; font-weight:750; white-space:nowrap; }
 .flight-tag.locked { border-color:#fff591; box-shadow:0 0 16px #ffdc68; z-index:1; }
 .flight-warning {
   position:absolute; top:9px; inset-inline:0; padding:6px; text-align:center; font-weight:900;
@@ -196,7 +196,36 @@ html,body { margin:0; background:#030818; color:#edfaff; }
 .flight-tag.locked::before {
   content:""; position:absolute; inset:-5px; border:1px dashed #fff591; border-radius:9px;
 }
-.flight-chain { inset:55% 0 auto; z-index:1; }
+
+.flight-chain { inset:58% 0 auto; font-size:clamp(22px,4vw,40px); z-index:1; }
+.flight-toast { position:absolute; inset:47% 0 auto; z-index:1; text-align:center; pointer-events:none;
+  font-size:clamp(28px,4.5vw,46px); font-weight:900; color:#caffff;
+  text-shadow:0 2px 5px #000,0 0 18px #007fa6,0 0 8px #000;
+}
+.flight-toast.miss { color:#ffd0d9; text-shadow:0 2px 5px #000,0 0 16px #b10033; }
+.flight-tag.queued { opacity:.45; }
+.flight-tag.queued small { display:none; }
+#flight-hud > :first-child { position:relative; }
+.flight-loss { position:absolute; z-index:4; top:9px; left:64px; color:#ff9eaf; font-size:20px;
+  font-weight:900; pointer-events:none; text-shadow:0 1px 4px #000; }
+.flight-result { margin:10px 0; }
+.flight-result p { color:#e4f6ff; }
+.flight-stars { color:#fff192; font-size:24px; letter-spacing:.14em; }
+.unlock-progress { position:relative; margin:8px auto; height:12px; border-radius:6px; background:#263d59; }
+.unlock-progress span { display:block; height:100%; border-radius:6px; background:#66ebf9; }
+.unlock-progress i { position:absolute; left:95%; top:-3px; bottom:-3px; border-left:2px solid #fff192; }
+#flight-message.result { inset:50% auto auto 50%; transform:translate(-50%,-50%); width:min(92%,480px);
+  background:#08172efa; border-color:#70eaff; }
+#flight-message.result strong { font-size:clamp(23px,4vw,34px); }
+.flight-message .flight-actions button { min-width:0; }
+@keyframes next-key-pulse {
+  from { box-shadow:0 0 0 1px #f8bc51; }
+  to { box-shadow:0 0 0 3px #fff4ab,0 0 12px 4px #ffbe56; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  #view-game .flight-pad .key.next { position:relative; z-index:1; animation:next-key-pulse .52s ease-in-out infinite alternate; }
+}
+
 .flight-panel { position:absolute; inset:0; overflow:auto; z-index:2; padding:clamp(14px,4vw,46px); }
 .flight-panel h2 { margin:0 0 10px; font-size:clamp(23px,4vw,42px); }
 .flight-panel h3 { color:var(--ice); margin:20px 0 8px; letter-spacing:.06em; }
@@ -217,11 +246,24 @@ html,body { margin:0; background:#030818; color:#edfaff; }
 #view-game .mission-node { text-align:left; display:grid; gap:6px; align-content:start; padding:11px 13px; }
 .mission-node span { font-size:.82rem; color:var(--muted); }
 .mission-node small { color:#fff591; }
+.mission-grid { border-left:3px solid var(--lane,#51cfe7); padding-left:10px; }
+.mission-grid.han { --lane:#bca1ff; }
+.mission-grid.arch { --lane:#ffc280; }
+#view-game .mission-node:disabled { opacity:1; background:#101f35; border-color:#344963; color:#d7e4f4; }
+.mission-node:disabled span { color:#b6c8df; }
+.mission-node:disabled small { color:#bfcee0; }
+#view-game .mission-node.frontier { background:#153e56; border:2px solid #77f1ff; box-shadow:0 0 12px #42d9f366; }
+#heat-kb { max-width:680px; padding:4px; }
+#heat-kb .key { height:28px; min-height:28px; padding:0; }
+#heat-kb .kb-row { gap:3px; }
+#heat-kb .kb-legend { margin-top:4px; }
+#flight-panel[data-view="records"] { padding-block:clamp(10px,2vw,24px); }
+#flight-panel[data-view="records"] h3 { margin-top:12px; }
 .records-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); gap:10px; }
 .records-grid section { padding:4px 14px 12px; border:1px solid var(--rim); border-radius:8px; background:#0b1b33; }
 .records-grid table { border-collapse:collapse; text-align:left; }
 .records-grid th,.records-grid td { padding:3px 14px 3px 0; }
-#history-chart { display:block; width:100%; height:180px; background:#e6f2fc; border-radius:8px; max-width:760px; }
+#history-chart { display:block; width:100%; height:120px; background:#e6f2fc; border-radius:8px; max-width:760px; }
 .keyboard { background:#081427; border-color:var(--rim); }
 #view-game .keyboard .key { background:var(--f); color:#132036; border:1px solid #03112750; }
 #view-game .keyboard .key .sub { color:#32455e; }
@@ -244,8 +286,8 @@ html,body { margin:0; background:#030818; color:#edfaff; }
   .flight-input-row input { font-size:16px; }
   .flight-status { font-size:.74rem; }
   .flight-tag { padding:2px 5px; min-width:37px; }
-  .flight-tag strong { font-size:18px; }
-  .flight-tag small { font-size:.68rem; }
+  .flight-toast { top:62%; }
+  .flight-chain { top:79%; }
   #view-game .keyboard .key { min-width:0; }
   #view-game .keyboard .key.space { min-width:135px; }
   .kb-legend { gap:3px 6px; margin-top:3px; font-size:.63rem; }
@@ -728,6 +770,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     if (store.muted || !audio || audio.state !== "running" || document.hidden) return;
     const patterns = {
       shot: [[640,140,.09,.09,"sawtooth"]],
+      burst: [[640,160,.09,.08,"sawtooth"], [180,38,.25,.17,"triangle"]],
       miss: [[145,65,.085,.11,"square"]],
       impact: [[110,30,.35,.24,"sawtooth"]],
       alarm: [[260,520,.22,.16,"triangle"], [250,630,.28,.16,"triangle",.29]],
@@ -838,7 +881,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
           if (/^\p{Script=Han}$/u.test(ch)) misses[ch] = (misses[ch] || 0) + count;
         }
       }
-      const ranked = Object.keys(misses).sort((a,b) => misses[b] - misses[a]);
+      const ranked = Object.keys(misses).filter(ch => mission.kind !== "raw" || Object.hasOwn(ZHUYIN_DICT,ch)).sort((a,b) => misses[b] - misses[a]);
       return ranked.length ? ranked.slice(0,12) : COMMON_HAN.slice(0,18);
     }
     return COMMON_HAN;
@@ -860,7 +903,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
         <button data-panel="endless">無盡模式</button><button data-panel="records">飛行員紀錄</button>
       </nav>
       <div class="flight-hud" id="flight-hud" hidden>
-        <div><small>護盾</small><strong id="flight-hp">100</strong><meter id="flight-shield" min="0" max="100" value="100" aria-label="護盾"></meter></div>
+        <div><small>護盾</small><strong id="flight-hp">100</strong><meter id="flight-shield" min="0" max="100" value="100" aria-label="護盾"></meter><span id="flight-loss" class="flight-loss" aria-hidden="true"></span></div>
         <div><small>連擊</small><strong id="flight-combo">×0</strong></div>
         <div><small id="flight-rate-label">字／分</small><strong id="flight-rate">0</strong></div>
         <div><small>正確率</small><strong id="flight-acc">—</strong></div>
@@ -868,13 +911,15 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       </div>
       <div class="flight-stage" id="flight-stage">
         <canvas id="flight-canvas" aria-label="立體星空與行進中的戰艦"></canvas>
+        <div class="flight-toast" id="flight-toast" aria-hidden="true"></div>
         <div class="flight-chain" id="flight-chain" aria-hidden="true"></div>
         <div class="flight-labels" id="flight-labels"></div>
         <div class="flight-warning" id="flight-warning" role="status" hidden>警報　建築母艦進入航道</div>
         <div id="flight-panel" class="flight-panel"></div>
         <div class="flight-message" id="flight-message" hidden>
           <strong id="flight-title"></strong><p id="flight-description"></p>
-          <div class="flight-actions"><button id="flight-start"></button><button id="flight-return">返回</button></div>
+          <div id="flight-result" class="flight-result" hidden></div>
+          <div class="flight-actions"><button id="flight-start"></button><button id="flight-next" hidden>下一關</button><button id="flight-return">返回</button></div>
         </div>
       </div>
       <div class="flight-console" id="flight-console" hidden>
@@ -943,6 +988,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       if (flight.phase === "paused") resumeFlight();
       else startFlight(flight.mission);
     };
+    $("flight-next").onclick = () => startFlight(MISSIONS[MISSIONS.indexOf(flight.mission)+1]);
     $("flight-return").onclick = () => navigateFlight(flight.returnPanel);
     $("flight-pause").onclick = () => pauseFlight("航道已凍結，可隨時繼續。");
     $("flight-finish").onclick = () => finishFlight();
@@ -968,6 +1014,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
 
   function navigateFlight(panel) {
     if (["active","paused"].includes(flight.phase)) finishFlight();
+    else clearFlightFeedback();
     const hash = panel === "bridge" ? "" : "#" + panel;
     if (location.hash !== hash) history.replaceState(null, "", hash || location.pathname + location.search);
     showFlightPanel(panel);
@@ -978,9 +1025,8 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     g.phase = "ready";
     g.panel = panel;
     clearFlightTargets();
+    clearFlightFeedback();
     g.damage.length = g.bursts.length = g.lasers.length = 0;
-    g.missAnimation?.cancel();
-    g.comboAnimation?.cancel();
     $("view-game").classList.remove("in-flight");
     $("view-game").dataset.panel = panel;
     $("flight-difficulty").disabled = false;
@@ -988,6 +1034,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     const pane = $("flight-panel");
     pane.hidden = false;
     pane.scrollTop = 0;
+    pane.dataset.view = panel;
     $("view-game").querySelectorAll("[data-panel]").forEach(button => {
       button.setAttribute("aria-current", button.dataset.panel === panel ? "page" : "false");
     });
@@ -996,18 +1043,21 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       const node = (mission, index) => {
         const stars = store.campaign.stars[mission.id] || 0;
         const imported = !stars && (index < frontier || store.lessons.zy?.[mission.id]?.passed);
-        return `<button class="mission-node" data-mission="${index}" ${index > frontier ? "disabled" : ""}>
+        return `<button class="mission-node${index === frontier ? " frontier" : ""}" data-mission="${index}" ${index > frontier ? "disabled" : ""}>
           <strong>${esc(mission.title)}</strong><span>${esc(mission.hint)}</span>
-          <small>${stars ? "★".repeat(stars) + "☆".repeat(3-stars) : imported ? "舊課程進度" : index > frontier ? "尚未解鎖" : "可出擊"}</small></button>`;
+          <small>${stars ? "★".repeat(stars) + "☆".repeat(3-stars) : imported ? "舊課程進度" : index > frontier ? "🔒 尚未解鎖" : "可出擊"}${index === frontier ? "　› 下一關" : ""}</small></button>`;
       };
       pane.innerHTML = `<h2>戰役星圖</h2><p>完成度與正確率各達 95% 解鎖下一關。通關得 ★，正確率 98% 再加 ★，100% 且達
         60 鍵／分（鍵位）或 30 字／分（中文）得 ★★★。</p>
         <h3>大千航道</h3><div class="mission-grid">${MISSIONS.slice(0,12).map(node).join("")}</div>
-        <h3>中文航道</h3><div class="mission-grid">${MISSIONS.slice(12,16).map((m,i) => node(m,i+12)).join("")}</div>
-        <h3>建築星域</h3><div class="mission-grid">${MISSIONS.slice(16).map((m,i) => node(m,i+16)).join("")}</div>`;
+        <h3>中文航道</h3><div class="mission-grid han">${MISSIONS.slice(12,16).map((m,i) => node(m,i+12)).join("")}</div>
+        <h3>建築星域</h3><div class="mission-grid arch">${MISSIONS.slice(16).map((m,i) => node(m,i+16)).join("")}</div>`;
     } else if (panel === "endless") {
-      pane.innerHTML = `<h2>無盡模式</h2><p>輸入敵艦上的中文字，練習速度與準確度。</p>
+      pane.innerHTML = `<h2>無盡模式</h2><p>依敵艦提示輸入注音鍵位或中文字。</p>
         <div class="flight-actions">
+          <label>輸入方式 <select id="endless-input">
+            <option value="raw">注音鍵位</option><option value="ime">中文輸入法</option>
+          </select></label>
           <label>飛行時間 <select id="endless-time">
             <option value="60">1 分鐘</option><option value="180">3 分鐘</option><option value="300">5 分鐘</option><option value="0">無盡</option>
           </select></label>
@@ -1015,7 +1065,9 @@ html,body { margin:0; background:#030818; color:#edfaff; }
           <button data-drill="han">開始無盡出擊</button>
         </div>
         <h3>弱點特訓</h3><div class="flight-actions"><button data-drill="weak-keys">最弱注音鍵</button>
-        <button data-drill="weak-han">常見錯字</button></div>`;
+        <button data-drill="weak-han">常見錯字</button></div>
+        <p>常見錯字的鍵位練習會採用內建注音字表中的字。</p>`;
+      $("endless-input").value = store.settings.endlessInput === "raw" ? "raw" : "ime";
       $("endless-time").value = String(store.settings.endlessTime ?? 60);
     } else if (panel === "records") {
       renderRecords(pane);
@@ -1042,9 +1094,10 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       if (type) {
         const duration = Number($("endless-time").value);
         const goal = Math.round(Math.max(1, Math.min(300, Number($("endless-goal").value) || 40)));
-        Object.assign(store.settings, {endlessTime:duration, goalZh:goal});
+        const input = $("endless-input").value;
+        Object.assign(store.settings, {endlessTime:duration, goalZh:goal, endlessInput:input});
         saveStore();
-        startFlight({ id:type, title:button.textContent, kind:type === "weak-keys" ? "raw" : "ime",
+        startFlight({ id:type, title:button.textContent, kind:type === "weak-keys" ? "raw" : input,
           type, endless:true, duration, goal });
       }
     };
@@ -1057,6 +1110,9 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       store.streak.count : 0;
     pane.innerHTML = `<h2>飛行員紀錄</h2>
       <p>等級 ${level()}　·　${store.xp} XP　·　連續出擊 ${streak} 天</p>
+      ${store.games.length ? "" : "<p>先去打一場戰役或無盡模式，出擊後即可查看紀錄。</p>"}
+      <h3>注音鍵熱圖</h3><label>依 <select id="heat-metric"><option value="err">錯誤率</option><option value="spd">速度</option></select></label>
+      <div class="keyboard" id="heat-kb">${keyboardHTML(false)}</div>
       <div class="records-grid">
         <section><h3>徽章</h3><ul>${BADGES.map(([id,title]) =>
           `<li>${store.badges[id] ? "✓" : "○"} ${title}</li>`).join("")}</ul>
@@ -1064,9 +1120,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
         <section><h3>每日最佳</h3>${daily.length ? `<table><thead><tr><th>日期</th><th>字／分</th><th>鍵／分</th></tr></thead><tbody>${daily.map(([date,best]) =>
           `<tr><td>${esc(date)}</td><td>${Math.round(best.zhBest || 0)}</td><td>${Math.round(best.zyBest || 0)}</td></tr>`).join("")}</tbody></table>` : "<p>尚無出擊紀錄</p>"}</section>
       </div>
-      <h3>速度曲線</h3><svg id="history-chart" viewBox="0 0 640 180" role="img" aria-label="最近二十筆中文速度"></svg>
-      <h3>注音鍵熱圖</h3><label>依 <select id="heat-metric"><option value="err">錯誤率</option><option value="spd">速度</option></select></label>
-      <p>顏色越紅，代表錯誤率越高或按鍵越慢。</p><div class="keyboard" id="heat-kb">${keyboardHTML(false)}</div>`;
+      <h3>速度曲線</h3><svg id="history-chart" viewBox="0 0 640 180" role="img" aria-label="最近二十筆中文速度"></svg>`;
     drawChart($("history-chart"), store.history.filter(r => r.lang === "zh").slice(-20));
     const paintHeat = () => applyHeatmap($("heat-kb"), store.zyKeyStats, $("heat-metric").value);
     $("heat-metric").onchange = paintHeat;
@@ -1074,6 +1128,26 @@ html,body { margin:0; background:#030818; color:#edfaff; }
   }
 
   function flightStatus(text) { $("flight-status").textContent = text; }
+
+  function clearFlightFeedback() {
+    const g = flight;
+    for (const key of ["missAnimation","comboAnimation","toastAnimation","lossAnimation"]) g[key]?.cancel();
+    for (const id of ["flight-chain","flight-toast","flight-loss"]) $(id).textContent = "";
+    $("flight-message").hidden = true;
+    g.hitStop = g.impactUntil = g.pulseUntil = g.shake = 0;
+    flightStatus("");
+    paintLock(null);
+    paintNextKey();
+  }
+
+  function showToast(message, miss = false) {
+    const toast = $("flight-toast");
+    flight.toastAnimation?.cancel();
+    toast.textContent = message;
+    toast.classList.toggle("miss",miss);
+    flight.toastAnimation = toast.animate([{opacity:1},{opacity:1,offset:.65},{opacity:0}],
+      {duration:miss ? 680 : 510,fill:"forwards"});
+  }
 
   function clearFlightTargets() {
     flight.enemies.length = 0;
@@ -1089,15 +1163,24 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     }
     if (!demo) prepareAudio();
     const g = flight;
+    clearFlightFeedback();
+    const lessonIndex = MISSIONS.indexOf(mission);
     Object.assign(g, {
       phase:"active", mission, demo, returnPanel:mission.endless ? "endless" : "map",
       difficulty:demo ? DIFFICULTIES.standard : DIFFICULTIES[store.settings.flightDifficulty], raw:mission.kind === "raw",
+      tutorial:lessonIndex >= 0 && lessonIndex < 6, lessonIndex,
+      hanKeys:mission.endless && mission.kind === "raw" && mission.type !== "weak-keys",
+      bossKills:0, hudAt:0, warningUntil:0, lastFrame:0,
       boss:mission.kind === "boss", passage:["passage","boss"].includes(mission.kind),
       hp:100, score:0, combo:0, bestCombo:0, kills:0, errors:0, consecutiveErrors:0,
       correct:0, scoredUnits:0, completed:0, playedTime:0, wave:1,
       maxWave:mission.endless || ["passage","boss"].includes(mission.kind) ? 1 : 2,
       bursts:[], lasers:[], damage:[], shake:0, composing:false, lastRawAt:0
     });
+    const index = mission.endless ? 12 : lessonIndex;
+    g.capacity = index < 3 ? 1 : index < 7 ? 2 : Math.min(g.difficulty.capacity, 3 + Math.floor((index-7)/2));
+    g.approach = index === 0 ? 10 + (g.difficulty.approach-3.8)*1.4 :
+      g.difficulty.approach + Math.max(0,10-index)*.55;
     g.pool = missionPool(mission);
     g.queue = [];
     $("view-game").classList.add("in-flight");
@@ -1113,7 +1196,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     launchWave();
     enableFlightInput();
     if (demo) {
-      while (g.enemies.length < g.difficulty.capacity) spawnEnemy();
+      if (!flight.enemies.length) spawnEnemy();
       pauseFlight("預覽已暫停。繼續出擊即可練習凸點鍵位。");
     }
   }
@@ -1124,7 +1207,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     g.nextWaveAt = null;
     g.unspawned = g.mission.endless ? Infinity : g.passage ? 0 : 6;
     if (g.passage) $("boss-line").scrollTop = 0;
-    g.spawnAt = g.time + (g.wave === 1 ? .4 : 0);
+    g.activateAt = g.spawnAt = g.time;
     $("flight-boss").hidden = !g.passage;
     if (g.passage) {
       const { subject, type } = g.mission;
@@ -1138,10 +1221,13 @@ html,body { margin:0; background:#030818; color:#edfaff; }
         g.warningUntil = g.time + 1.3;
         sound("alarm");
       }
+      g.lock = enemy;
+      paintLock(enemy);
       updateBoss(enemy);
     } else {
       g.required = g.maxWave * 6;
-      if (g.wave > 1) spawnEnemy();
+      spawnEnemy();
+      activateEnemy();
     }
     paintFlightHud();
   }
@@ -1171,17 +1257,9 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       g.passage ? "依序輸入反白的文字及標點。" : "送出敵艦上的中文字即可射擊。"));
   }
 
-  function nearest(test = () => true) {
-    let result = null;
-    for (const enemy of flight.enemies) {
-      if ((!result || enemy.z < result.z) && test(enemy)) result = enemy;
-    }
-    return result;
-  }
-
   function paintNextKey() {
     const g = flight;
-    const next = g.raw ? (g.lock || nearest())?.codes[g.rawOffset] : null;
+    const next = g.phase === "active" && g.raw ? g.lock?.codes[g.rawOffset] : undefined;
     if (g.nextKey === next) return;
     g.nextKey = next;
     $("flight-pad").querySelector(".next")?.classList.remove("next");
@@ -1192,6 +1270,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     for (const target of flight.enemies) {
       target.tag.classList.toggle("locked", target === enemy);
       target.tag.classList.toggle("partial", composing && target === enemy);
+      target.tag.classList.toggle("queued", Boolean(target.slot !== null && target !== enemy && flight.phase === "active"));
     }
   }
 
@@ -1209,7 +1288,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       }
       return reading.startsWith(normalized);
     };
-    const target = normalized ? (g.lock ? (matches(g.lock) ? g.lock : null) : nearest(matches)) : null;
+    const target = normalized && g.lock && matches(g.lock) ? g.lock : null;
     paintLock(target || g.lock, Boolean(target));
     if (target) target.flashUntil = Math.max(target.flashUntil,g.time+.08);
     flightStatus(target ? "鎖定　" + value : "組字中　" + value);
@@ -1278,6 +1357,8 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     $("flight-shield").value = g.hp;
   }
 
+  const KEY_LABELS = Object.fromEntries(KEY_LAYOUT.flat().map(([code,label]) => [code,label]));
+
   function addEnemy(text, x, y, z, type = "foe", slot = null) {
     const tag = document.createElement("div");
     tag.className = "flight-tag";
@@ -1295,8 +1376,21 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     const hint = enemy.tag.lastChild;
     const left = enemy.line ? enemy.line[enemy.progress] || "" : enemy.text.slice(enemy.progress);
     enemy.tag.firstChild.textContent = enemy.line ? enemy.text : left;
-    hint.textContent = g.raw ? "" : Array.from(left,ch => ZHUYIN_DICT[ch] || "").filter(Boolean).join(" ");
-    hint.hidden = !g.hints || !hint.textContent;
+    const reading = Array.from(left,ch => ZHUYIN_DICT[ch] || "").filter(Boolean).join(" ");
+    if (g.raw && enemy.codes) {
+      const remaining = enemy.codes.slice(enemy === g.lock ? g.rawOffset : 0);
+      const keys = remaining.map(code => code === "Space" ? "空白" : KEY_LABELS[code]).join(" ");
+      if (g.hanKeys) {
+        const symbols = remaining.map(code => code === "Space" ? "空白" : CODE_TO_ZHUYIN[code]).join("");
+        hint.textContent = symbols + " · " + keys;
+      } else {
+        if (remaining.length < enemy.codes.length) {
+          enemy.tag.firstChild.textContent = remaining.map(code => code === "Space" ? "一聲" : CODE_TO_ZHUYIN[code]).join("");
+        }
+        hint.textContent = keys;
+      }
+    } else hint.textContent = reading;
+    hint.hidden = !(g.raw || g.hints) || !hint.textContent;
   }
 
   function updateBoss(enemy) {
@@ -1314,10 +1408,10 @@ html,body { margin:0; background:#030818; color:#edfaff; }
 
   function fireRaw(code) {
     const g = flight;
-    if (g.phase !== "active" || !g.raw || !g.enemies.length) return;
-    const enemy = g.lock || nearest(target => target.codes[0] === code);
-    const expected = (enemy || nearest()).codes[g.rawOffset];
-    const ok = Boolean(enemy && code === expected);
+    const enemy = g.lock;
+    if (g.phase !== "active" || !g.raw || !enemy) return;
+    const expected = enemy.codes[g.rawOffset];
+    const ok = code === expected;
     const stats = store.zyKeyStats[expected] ||= {hits:0, errors:0, timeSum:0, timeCount:0};
     stats[ok ? "hits" : "errors"]++;
     const now = performance.now();
@@ -1326,35 +1420,27 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       stats.timeCount++;
     }
     g.lastRawAt = now;
-    if (!ok) { missFlight(); return; }
+    if (!ok) { missFlight(g.hanKeys ? enemy.text : undefined); return; }
     g.correct++;
     g.scoredUnits++;
-    g.lock = enemy;
-    paintLock(enemy);
     g.rawOffset++;
-    if (g.rawOffset === enemy.codes.length) {
-      hitFlight(enemy,true);
-    } else {
-      enemy.tag.firstChild.textContent = enemy.codes.slice(g.rawOffset).map(key => key === "Space" ? "␣" : CODE_TO_ZHUYIN[key]).join("");
-      enemy.flashUntil = g.time + .1;
-      flightStatus("鎖定　" + enemy.text + "　" + g.rawOffset + "／" + enemy.codes.length);
-    }
+    const destroy = g.rawOffset === enemy.codes.length;
+    if (!destroy) updateFlightTag(enemy);
+    hitFlight(enemy,destroy);
     paintNextKey();
   }
 
   function fireIME(value) {
     const g = flight;
     for (const ch of value) {
-      if (g.phase !== "active" || !g.enemies.length) break;
-      const enemy = g.lock || nearest(target => (target.line?.[target.progress] ?? target.text[0]) === ch);
-      const expected = enemy?.line?.[enemy.progress] ?? enemy?.text[enemy.progress];
-      if (!enemy || ch !== expected) {
-        if (enemy) enemy.clean = false;
-        const target = nearest();
-        missFlight(expected || target.line?.[target.progress] || target.text[target.progress]);
+      const enemy = g.lock;
+      if (g.phase !== "active" || !enemy) break;
+      const expected = enemy.line?.[enemy.progress] ?? enemy.text[enemy.progress];
+      if (ch !== expected) {
+        enemy.clean = false;
+        missFlight(expected);
         continue;
       }
-      g.lock = enemy;
       g.correct++;
       if (/^\p{Script=Han}$/u.test(ch)) g.scoredUnits++;
       enemy.progress++;
@@ -1374,6 +1460,21 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     g.errors++;
     g.consecutiveErrors++;
     noteHanMiss(expected);
+    g.comboAnimation?.cancel();
+    $("flight-chain").textContent = "";
+    showToast("未命中",true);
+    if (!g.tutorial) {
+      const loss = Math.min(2, Math.max(0,g.hp-1));
+      if (loss) {
+        g.hp -= loss;
+        const label = $("flight-loss");
+        g.lossAnimation?.cancel();
+        label.textContent = "−" + loss;
+        g.lossAnimation = label.animate([
+          {opacity:1, transform:"translateY(0)"}, {opacity:0, transform:motionReduced.matches ? "none" : "translateY(-12px)"}
+        ],{duration:620,fill:"forwards"});
+      }
+    }
     const input = $("flight-input");
     g.missAnimation?.cancel();
     const movement = motionReduced.matches ? 0 : 4;
@@ -1411,16 +1512,22 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       g.kills++;
       if (!g.passage) g.completed++;
     }
-    enemy.flashUntil = g.time + .12;
-    enemy.z += g.passage ? .18 : .38;
+    enemy.flashUntil = g.time + .16;
+    enemy.inputGraceUntil = g.time + 2.5;
+    enemy.z += g.passage ? .18 : .55;
+    showToast("命中！");
+    if (destroy && !motionReduced.matches) {
+      g.hitStop = .065;
+      g.pulseUntil = g.time + .18;
+    }
     const hit = {x:enemy.drawX ?? enemy.x, y:enemy.drawY ?? enemy.y, z:enemy.z, age:0, power};
     g.lasers.push(hit);
     g.damage.push({...hit, amount:g.passage ? Math.round(1000/g.required)/10 : 1});
     if (g.lasers.length > 10) g.lasers.shift();
     if (g.damage.length > 12) g.damage.shift();
-    createBurst(enemy,destroy);
+    createBurst(enemy,destroy,power);
     g.shake = destroy ? (g.boss ? 10 : 4) : 1.5;
-    sound(destroy && g.boss ? "boss" : "shot");
+    sound(destroy ? (g.boss ? "boss" : "burst") : "shot");
     if (g.combo >= 2) {
       const chain = $("flight-chain");
       chain.textContent = g.combo + " 連擊";
@@ -1471,6 +1578,9 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     $("flight-description").textContent = description;
     $("flight-start").textContent = action;
     $("flight-return").textContent = flight.returnPanel === "map" ? "回星圖" : "回無盡模式";
+    const result = flight.phase === "ended";
+    $("flight-message").classList.toggle("result",result);
+    $("flight-result").hidden = $("flight-next").hidden = true;
     $("flight-message").hidden = false;
   }
 
@@ -1479,6 +1589,8 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     if (!["active","paused"].includes(g.phase)) return;
     g.phase = "ended";
     g.composing = false;
+    clearFlightFeedback();
+    clearFlightTargets();
     $("flight-input").disabled = $("flight-pause").disabled = true;
     $("flight-pad").hidden = $("flight-pad-toggle").hidden = $("flight-finish").hidden = $("flight-warning").hidden = true;
     const {mission} = g;
@@ -1487,8 +1599,8 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     const completion = mission.endless ? 0 : 100*g.completed/g.required;
     const speed = speedOf(g);
     const won = !mission.endless && completion >= 95 && acc >= 95;
+    const stars = won ? (acc === 100 && speed >= (g.raw ? 60 : 30) ? 3 : acc >= 98 ? 2 : 1) : 0;
     if (won) {
-      const stars = acc === 100 && speed >= (g.raw ? 60 : 30) ? 3 : acc >= 98 ? 2 : 1;
       store.campaign.stars[mission.id] = Math.max(stars,store.campaign.stars[mission.id] || 0);
     }
     if (!g.demo && (g.correct || g.errors || g.playedTime >= 3)) {
@@ -1508,21 +1620,42 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       speed + " " + unit, "正確率 " + acc.toFixed(1) + "%", "錯字／鍵 " + g.errors,
       "擊墜 " + g.kills + " 艘"
     ];
-    if (!mission.endless) details.push("完成度 " + completion.toFixed(1) + "%",
-      won ? "最佳 " + "★".repeat(store.campaign.stars[mission.id]) : "解鎖門檻 95%");
     if (mission.endless && !g.raw) details.push("目標 " + mission.goal + " 字／分");
-    flightMessage(won ? (g.boss ? "建築母艦已擊墜" : "任務完成") :
-      mission.endless ? "出擊結算" : "任務結束",details.join(" · "),"再來一局");
+    const title = !g.hp ? "任務失敗・護盾耗盡" : mission.endless ? "出擊結算" :
+      completion === 100 || won ? "任務完成" : "任務未完成";
+    flightMessage(title,details.join(" · "),"再試一次");
+    if (!mission.endless) {
+      const progress = Math.min(completion,acc);
+      const deficit = value => value >= 95 ? "達標" : "差 " + (Math.ceil((95-value)*10)/10).toFixed(1) + " 個百分點";
+      const result = $("flight-result");
+      result.innerHTML = `<div class="flight-stars" aria-label="${stars} 顆星">${"★".repeat(stars) + "☆".repeat(3-stars)}</div>
+        <div class="unlock-progress" role="progressbar" aria-label="解鎖進度，兩項都須達 95%" aria-valuenow="${progress.toFixed(2)}">
+          <span style="width:${progress}%"></span><i aria-hidden="true"></i></div>
+        <p>解鎖門檻 95% · 完成度與正確率皆須達標</p>
+        <p>完成度 ${completion.toFixed(1)}%（${deficit(completion)}）<br>正確率 ${acc.toFixed(1)}%（${deficit(acc)}）</p>`;
+      result.hidden = false;
+      const next = g.lessonIndex + 1;
+      $("flight-next").hidden = !MISSIONS[next] || next > lastUnlocked();
+    }
   }
 
   function tempo() {
     const g = flight;
-    return g.consecutiveErrors >= 3 || g.hp <= 34 ? .82 : g.combo >= 8 ? 1.2 : 1;
+    return g.consecutiveErrors >= 3 || g.hp <= 34 ? .82 : !g.tutorial && g.combo >= 8 ? 1.16 : 1;
   }
 
   function queueReplacement() {
     const g = flight;
-    if (g.unspawned && g.enemies.length < 2) g.spawnAt = Math.min(g.spawnAt,g.time+.18);
+    g.activateAt = g.time + .65;
+    g.spawnAt = Math.min(g.spawnAt,g.activateAt);
+  }
+
+  function activateEnemy() {
+    const g = flight;
+    g.lock = g.enemies[0];
+    g.lock.z = 11;
+    paintLock(g.lock);
+    paintNextKey();
   }
 
   function spawnEnemy() {
@@ -1531,15 +1664,15 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     if (!g.queue.length) g.queue = shuffle(g.pool);
     const distinct = g.queue.findIndex(text => !g.enemies.some(enemy => enemy.text === text));
     const text = g.queue.splice(Math.max(0,distinct),1)[0];
-    const enemy = addEnemy(text,0,0,20,slot === 4 ? "rock" : "foe",slot);
+    const enemy = addEnemy(text,0,0,25,slot === 4 ? "rock" : "foe",slot);
     if (g.raw) {
-      if (text === "一聲") enemy.codes = ["Space"];
-      else {
-        const symbols = g.mission.type === "syllable" && !/[ˊˇˋ˙]/.test(text) ? text + " " : text;
-        enemy.codes = Array.from(symbols,symbol => ZHUYIN_TO_CODE[symbol]);
-      }
-      paintNextKey();
+      const reading = g.hanKeys ? ZHUYIN_DICT[text] : text;
+      const fullSyllable = g.hanKeys || g.mission.type === "syllable";
+      const symbols = fullSyllable && !/[ˊˇˋ˙]/.test(reading) ? reading + " " : reading;
+      enemy.codes = text === "一聲" ? ["Space"] : Array.from(symbols,symbol => ZHUYIN_TO_CODE[symbol]);
+      updateFlightTag(enemy);
     }
+    paintLock(g.lock);
     g.unspawned--;
     g.spawnAt = g.time + g.difficulty.interval/tempo();
   }
@@ -1566,22 +1699,25 @@ html,body { margin:0; background:#030818; color:#edfaff; }
         g.warningUntil = 0;
       }
     } else {
-      if (g.unspawned && g.time >= g.spawnAt && g.enemies.length < g.difficulty.capacity) spawnEnemy();
-      const velocity = 15*tempo()/g.difficulty.approach;
-      for (let i = g.enemies.length - 1; i >= 0; i--) {
-        const enemy = g.enemies[i];
-        // Give an in-progress IME candidate or multi-key sequence time to finish.
-        const locked = enemy === g.lock || (g.composing && enemy.tag.classList.contains("partial"));
-        enemy.z = Math.max(locked ? 5.4 : 4,enemy.z - dt*velocity);
-        if (locked || enemy.z > 5) continue;
-        createBurst(enemy,false);
-        removeEnemy(enemy);
-        queueReplacement();
-        if (!g.mission.endless) damageShield(12);
-        if (g.phase !== "active") return;
+      const approaching = g.lock;
+      if (g.unspawned && g.time >= g.spawnAt && g.enemies.length < g.capacity &&
+          (g.enemies.length || g.time >= g.activateAt)) spawnEnemy();
+      if (!g.lock && g.enemies.length && g.time >= g.activateAt) activateEnemy();
+      if (approaching) {
+        // Keep the engaged ship in range during a partial multi-key or IME input.
+        const partial = approaching.inputGraceUntil > g.time ||
+          (g.composing && approaching.tag.classList.contains("partial"));
+        approaching.z = Math.max(partial ? 5.4 : 5, approaching.z - dt*6*tempo()/g.approach);
+        if (approaching.z <= 5) {
+          createBurst(approaching,false);
+          removeEnemy(approaching);
+          queueReplacement();
+          damageShield(g.mission.endless ? 0 : g.lessonIndex === 0 ? 8 : 12);
+          if (g.phase !== "active") return;
+        }
       }
       if (!g.enemies.length && !g.unspawned) {
-        g.nextWaveAt ??= g.time + .4;
+        g.nextWaveAt ??= g.time + .65;
         if (g.time >= g.nextWaveAt) {
           if (g.wave === g.maxWave) finishFlight();
           else { g.wave++; launchWave(); }
@@ -1597,11 +1733,15 @@ html,body { margin:0; background:#030818; color:#edfaff; }
   function damageShield(amount) {
     flight.hp = Math.max(0,flight.hp-amount);
     flight.combo = 0;
-    flight.shake = 7;
+    flight.comboAnimation?.cancel();
+    $("flight-chain").textContent = "";
     sound("impact");
-    flightStatus("護盾遭到撞擊，剩餘 " + flight.hp + "。");
+    showToast("敵艦撞擊",true);
+    flightStatus(amount ? "護盾遭到撞擊，剩餘 " + flight.hp + "。" : "敵艦通過航道。");
     paintFlightHud();
     if (!flight.hp) finishFlight();
+    flight.shake = 11;
+    flight.impactUntil = flight.time + .42;
   }
 
   function makeStars(count) {
@@ -1802,18 +1942,18 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     c.restore();
   }
 
-  function createBurst(enemy, large) {
+  function createBurst(enemy, large, power = 1) {
     const g = flight;
-    const count = g.low ? (large ? 15 : 5) : large ? (enemy.type === "boss" ? 66 : 28) : 6;
+    const count = large ? Math.round((g.low ? 24 : enemy.type === "boss" ? 72 : 44) * Math.sqrt(power)) : g.low ? 5 : 8;
     const color = enemy.type === "boss" ? "#ff9872" : enemy.type === "rock" ? "#ca91ff" : "#63f7ff";
-    const span = enemy.type === "boss" && large ? 1.15 : large ? .65 : .26;
+    const span = large ? (enemy.type === "boss" ? 1.3 : .95)*Math.sqrt(power) : .26;
     const particles = Array.from({length:count}, (_,i) => {
       const angle = Math.random() * Math.PI * 2;
       const speed = (.45 + Math.random()*2.6) * span;
       return { vx:Math.cos(angle)*speed, vy:Math.sin(angle)*speed, vz:(Math.random()-.5)*3.3,
         size:.017 + Math.random()*.047, color:i%5 ? color : "#fff2ac" };
     });
-    g.bursts.push({ x:enemy.drawX ?? enemy.x, y:enemy.drawY ?? enemy.y, z:enemy.z, particles, age:0, span, color });
+    g.bursts.push({ x:enemy.drawX ?? enemy.x, y:enemy.drawY ?? enemy.y, z:enemy.z, particles, age:0, span, color, wreck:large ? enemy : null });
     if (g.bursts.length > 9) g.bursts.shift();
   }
 
@@ -1831,15 +1971,21 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       const {x,y,z,age,span,color,particles} = burst;
       const center = project(x,y,z);
       const alpha = Math.max(0,1-age/(.42+span*.65));
+      if (burst.wreck && age < .42) {
+        const {type,scale,seed} = burst.wreck;
+        c.globalAlpha = Math.max(0,1-age/.42)*.78;
+        drawMesh(c,type === "boss" ? MOTHERSHIP : type === "rock" ? ASTEROID : FIGHTER,
+          FLIGHT_PALETTES[type],x+age*.35,y+age*.55,z+age,scale,Math.PI+age*2,-.24,seed*.1+age*2);
+      }
       c.globalAlpha = alpha;
-      const radius = center[2]*(.12+age*2)*span;
+      const radius = center[2]*(.25+age*3)*span;
       c.beginPath();
       c.ellipse(center[0],center[1],Math.max(1,radius),Math.max(1,radius*.68),-.14,0,Math.PI*2);
       c.strokeStyle = color;
       c.lineWidth = 1 + alpha*2;
       c.stroke();
       if (age < .23 && (!g.low || age < .09)) {
-        const r = Math.max(8,radius*(g.low ? 1.2 : 2.2));
+        const r = Math.max(8,center[2]*span*1.75*(1-age/.28));
         c.drawImage(g.hitGlow,center[0]-r,center[1]-r,r*2,r*2);
       }
       for (const p of particles) {
@@ -1882,7 +2028,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     g.hitGlow ||= radialSprite("#fff","#79caffb0");
     g.playerGlow ||= radialSprite("#306dda78","#234aa046");
     const c = g.ctx;
-    const shake = g.low || motionReduced.matches ? 0 : g.shake;
+    const shake = motionReduced.matches ? 0 : g.shake;
     const jx = Math.sin(g.time*137)*shake, jy = Math.cos(g.time*113)*shake*.58;
     c.setTransform(ratio,0,0,ratio,0,0);
     c.drawImage(g.backdrop,0,0,w,h);
@@ -1898,20 +2044,34 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       const lane = enemy.slot === null ? null : LANES[enemy.slot];
       const bob = Math.sin(g.time*1.4+enemy.seed)*.13;
       const spread = lane ? Math.min(w*.29,300) : 0;
+      const compactOffset = lane && h < 230 && lane[0] === 0 ? w*.16 : 0;
       // Anchor ships to lanes while retaining perspective scale as they approach.
-      enemy.drawX = lane ? (lane[0]*spread*enemy.z/g.focal) + Math.cos(g.time+enemy.seed)*.13 : enemy.x;
-      enemy.drawY = lane ? (h*(lane[1] ? .035 : -.24)*enemy.z/g.focal) + bob : enemy.y+bob;
+      enemy.drawX = lane ? ((lane[0]*spread+compactOffset)*enemy.z/g.focal) + Math.cos(g.time+enemy.seed)*.13 : enemy.x;
+      const laneY = lane ? Math.max(lane[1] ? 116 : 96, h*(lane[1] ? .52 : .31)) : 0;
+      enemy.drawY = lane ? ((laneY-h*.43)*enemy.z/g.focal) + bob : enemy.y+bob;
       const mesh = enemy.type === "rock" ? ASTEROID : enemy.type === "boss" ? MOTHERSHIP : FIGHTER;
       const yaw = enemy.type === "rock" ? g.time*.9+enemy.seed : Math.PI+Math.sin(g.time*.9+enemy.seed)*.31;
       drawMesh(c,mesh,FLIGHT_PALETTES[enemy.type],enemy.drawX,enemy.drawY,enemy.z,
         enemy.scale,yaw,-.18,Math.sin(g.time+enemy.seed)*.2);
       const [px,py,scale] = project(enemy.drawX,enemy.drawY,enemy.z);
+      if (enemy === g.lock && ["active","paused"].includes(g.phase)) {
+        const radius = Math.max(23,scale*enemy.scale*1.47);
+        c.strokeStyle = "#fff39d";
+        c.lineWidth = 2;
+        for (let segment = 0; segment < 4; segment++) {
+          const angle = segment*Math.PI/2 + .22;
+          c.beginPath();
+          c.ellipse(px,py,radius,radius*.7,0,angle,angle+1.1);
+          c.stroke();
+        }
+      }
       if (enemy.flashUntil > g.time) {
         const r = Math.max(12,scale*enemy.scale*1.1);
         c.drawImage(g.hitGlow,px-r,py-r,r*2,r*2);
       }
-      const tagX = Math.round(Math.max(43,Math.min(w-43,px)));
-      const tagY = Math.round(Math.max(44,py-Math.max(8,Math.min(h*.13,scale*enemy.scale*.65))));
+      const edge = enemy === g.lock ? Math.min(w/2,92) : 43;
+      const tagX = Math.round(Math.max(edge,Math.min(w-edge,px)));
+      const tagY = Math.round(Math.max(76,py-Math.max(8,Math.min(h*.13,scale*enemy.scale*.65))));
       if (enemy.tagX !== tagX) {
         enemy.tagX = tagX;
         enemy.tag.style.setProperty("--x",tagX+"px");
@@ -1940,6 +2100,17 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     c.globalAlpha = 1;
     c.restore();
     drawCockpit(c,w,h);
+    if (g.pulseUntil > g.time) {
+      c.fillStyle = `rgba(155,230,255,${(g.pulseUntil-g.time)*.75})`;
+      c.fillRect(0,0,w,h);
+    }
+    if (g.impactUntil > g.time) {
+      const edge = c.createRadialGradient(w/2,h/2,Math.min(w,h)*.18,w/2,h/2,Math.hypot(w,h)/2);
+      edge.addColorStop(0,"#ff174400");
+      edge.addColorStop(1,`rgba(255,23,68,${(g.impactUntil-g.time)*2})`);
+      c.fillStyle = edge;
+      c.fillRect(0,0,w,h);
+    }
   }
 
   function drawCockpit(c,w,h) {
@@ -1987,12 +2158,16 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     g.lastFrame = now;
     if (g.phase !== "paused") {
       g.time += dt;
-      g.motionTime += dt;
+      g.motionTime += Math.max(0,dt-g.hitStop);
       g.shake *= Math.pow(.013,dt);
       ageEffects(g.lasers,dt,() => .23);
       ageEffects(g.bursts,dt,burst => .42+burst.span*.65);
       ageEffects(g.damage,dt,() => .5);
-      if (g.phase === "active") tickFlight(dt,elapsed);
+      if (g.phase === "active") {
+        const freeze = Math.min(dt,g.hitStop);
+        g.hitStop -= freeze;
+        tickFlight(dt-freeze,elapsed);
+      }
     }
     drawFlight();
     flightFrame = requestAnimationFrame(animateFlight);
