@@ -35,7 +35,6 @@ button { cursor:pointer; }
   font-size: .78rem; position: relative; user-select: none; flex: 0 0 auto;
   box-shadow: 0 2px 0 rgba(80,50,30,.12);
 }
-.key .sub { font-size: .62rem; color: var(--muted); line-height: 1; }
 .key.wide { min-width: 70px; }
 .key.space { min-width: min(320px, 46vw); }
 .key.bump::after {
@@ -140,14 +139,12 @@ button { cursor:pointer; }
   width:var(--danger-distance); background:#ffd0d8; border-radius:2px;
 }
 .flight-tag.passage { --tag-scale:1; width:min(92%,860px); max-width:none; }
-.flight-tag .lock-reading { color:#c1f5ff; font-size:12px; font-variant-numeric:tabular-nums; }
 .flight-tag .cleared, .target-compose b { color:#83fff0; }
 .flight-tag .target-steps { display:flex; flex-wrap:wrap; justify-content:center; gap:2px; max-width:100%; }
 .flight-tag .target-step {
   display:grid; place-items:center; align-content:center; min-width:19px; min-height:26px;
   padding:0 2px; border-radius:4px; background:#12304a; color:#fff; font-size:22px; line-height:1;
 }
-.flight-tag .target-step small { color:inherit; font-size:14px; line-height:1.2; }
 .flight-tag .target-step.tone { font-size:27px; font-weight:900; }
 .flight-tag .target-step.done { color:#83fff0; text-decoration:underline; text-underline-offset:2px; }
 .flight-tag .target-step.current, .target-line mark { background:#fff1a0; color:#101d30; font-weight:900; }
@@ -164,7 +161,6 @@ button { cursor:pointer; }
 .armor-unit.done { background:#123c49; color:#83fff0; border-color:#83fff0; }
 .armor-unit.done > span { text-decoration:line-through; }
 .armor-unit small { font-size:22px; line-height:1.15; }
-.armor-unit .armor-key { font-size:14px; }
 .armor-unit .armor-typed { text-decoration:underline; text-underline-offset:3px; }
 .flight-tag.hit .armor-unit.broken { animation:armor-break .26s ease-out; }
 @keyframes armor-break {
@@ -310,8 +306,6 @@ html,body { margin:0; background:#030818; color:#edfaff; }
 .flight-panel .history-empty { display:grid; place-content:center; justify-items:center; gap:4px; color:#effbff; font-size:20px;
   font-weight:750; background:#0b1b33; border:1px solid var(--rim); text-align:center; }
 .history-empty svg { color:#83fff0; }
-.lock-reading { padding:2px 6px; border:1px solid #68fff494; background:#03151e; color:#ccfff8;
-  font:700 13px monospace; white-space:nowrap; }
 #view-game.in-flight .flight-header { padding-block:5px; }
 #view-game.in-flight .flight-header p { display:none; }
 #view-game.in-flight .flight-header h1 { font-size:clamp(20px,3vw,28px); }
@@ -325,7 +319,6 @@ html,body { margin:0; background:#030818; color:#edfaff; }
 }
 .keyboard { background:#081427; border-color:var(--rim); }
 #view-game .keyboard .key { background:var(--f); color:#132036; border:1px solid #03112750; }
-#view-game .keyboard .key .sub { color:#32455e; }
 #view-game .keyboard .key.next { background:#fff7ca; outline:2px solid #f8bc51; }
 #endless-goal { width:5.2em; }
 @media (max-width:640px) {
@@ -394,6 +387,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
 }
 #view-game[data-warp] #flight-hud { opacity:.42; }
 #flight-keyboard-note[data-empty] { visibility:hidden; }
+#flight-hud:has(#flight-next-key:not([hidden])) #flight-keyboard-note { display:none; }
 #flight-input {
   position:absolute; z-index:2; left:0; top:62%;
   box-sizing:border-box; width:100%; height:44px; padding:0; border:0;
@@ -402,7 +396,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
 #flight-input:disabled { pointer-events:none; }
 #flight-hud .flight-battle-actions { display:flex; align-items:center; gap:4px; padding:3px 5px; }
 #view-game .flight-battle-actions button { min-height:44px; min-width:44px; padding:4px; white-space:nowrap; }
-#flight-keyboard-note { grid-column:1 / -1; margin:0; padding:2px 8px; color:#ccfff8; font-size:clamp(14px,2vw,16px); text-align:center; }
+:is(#flight-keyboard-note,#flight-next-key) { grid-column:1 / -1; margin:0; padding:2px 8px; color:#ccfff8; font-size:clamp(14px,2vw,16px); text-align:center; }
 .target-line {
   position:relative; width:100%; margin:0;
   max-height:min(17dvh,112px); overflow:auto; overflow-wrap:anywhere; color:#fff; font-size:24px; line-height:1.55;
@@ -738,17 +732,17 @@ html,body { margin:0; background:#030818; color:#edfaff; }
   const LAW_SENTENCES = ARCH_CONTENT[LAW_SUBJECT];
 
   const ZY_LESSONS = [
-    { id:"zy-01", title:"凸點起手　ㄑ／ㄨ", keys:"ㄑㄨ", hint:"左右食指放在 F 與 J 的凸點，打完就回位。" },
+    { id:"zy-01", title:"凸點起手　ㄑ／ㄨ", keys:"ㄑㄨ", hint:"左右食指放在 ㄑ 與 ㄨ 的凸點，打完就回位。" },
     { id:"zy2-02", title:"聲母 · 左手起始列", keys:"ㄇㄋㄎㄑㄕ", hint:"依序用左小指、無名指、中指與食指。ㄑ和ㄕ都由左食指負責。" },
     { id:"zy2-03", title:"聲母 · 左手上排", keys:"ㄆㄊㄍㄐㄔ", hint:"從左小指到左食指，打完回起始列。" },
-    { id:"zy2-04", title:"聲母 · 左手下排", keys:"ㄈㄌㄏㄒㄖ", hint:"手指向下伸，打完回到 F 凸點附近。" },
-    { id:"zy2-05", title:"聲母 · 右手食指", keys:"ㄗㄘㄙ", hint:"右食指從 J 往上、往內、往下分別找 ㄗ、ㄘ、ㄙ。" },
-    { id:"zy2-06", title:"聲母 · 左手數字列", keys:"ㄅㄉㄓ", hint:"用左小指、左無名指、左食指打 1、2、5。" },
-    { id:"zy2-07", title:"介音 · 右手食指", keys:"ㄧㄨㄩ", hint:"U、J、M 分布在上、中、下三排。" },
-    { id:"zy2-08", title:"韻母 · 右手中指", keys:"ㄝㄜㄛㄚ", hint:"用右中指找逗號、K、I、8。" },
-    { id:"zy2-09", title:"韻母 · 右手無名指", keys:"ㄡㄠㄟㄞ", hint:"用右無名指找句點、L、O、9。" },
-    { id:"zy2-10", title:"韻母 · 右手小指", keys:"ㄥㄤㄣㄢㄦ", hint:"用右小指找斜線、分號、P、0、連字號。" },
-    { id:"zy2-11", title:"聲調 · 二三四聲、輕聲與一聲", type:"tone", hint:"6＝ˊ、3＝ˇ、4＝ˋ、7＝˙。一聲沒有調號，在音節最後按空白鍵；輕聲用 7。" },
+    { id:"zy2-04", title:"聲母 · 左手下排", keys:"ㄈㄌㄏㄒㄖ", hint:"手指向下伸，打完回到 ㄑ 的凸點附近。" },
+    { id:"zy2-05", title:"聲母 · 右手食指", keys:"ㄗㄘㄙ", hint:"右食指從 ㄨ 往上、往內、往下分別找 ㄗ、ㄘ、ㄙ。" },
+    { id:"zy2-06", title:"聲母 · 左手數字列", keys:"ㄅㄉㄓ", hint:"用左小指、左無名指、左食指找 ㄅ、ㄉ、ㄓ。" },
+    { id:"zy2-07", title:"介音 · 右手食指", keys:"ㄧㄨㄩ", hint:"ㄧ、ㄨ、ㄩ 分布在上、中、下三排。" },
+    { id:"zy2-08", title:"韻母 · 右手中指", keys:"ㄝㄜㄛㄚ", hint:"用右中指從下往上找 ㄝ、ㄜ、ㄛ、ㄚ。" },
+    { id:"zy2-09", title:"韻母 · 右手無名指", keys:"ㄡㄠㄟㄞ", hint:"用右無名指從下往上找 ㄡ、ㄠ、ㄟ、ㄞ。" },
+    { id:"zy2-10", title:"韻母 · 右手小指", keys:"ㄥㄤㄣㄢㄦ", hint:"用右小指從下往上找 ㄥ、ㄤ、ㄣ，再到數字列找 ㄢ、ㄦ。" },
+    { id:"zy2-11", title:"聲調 · 二三四聲、輕聲與一聲", type:"tone", hint:"練習 ˊ、ˇ、ˋ、˙。一聲沒有調號，在音節最後按空白鍵。" },
     { id:"zy2-12", title:"完整音節 · 看注音敲鍵", type:"syllable", hint:"按聲母、介音、韻母、聲調的實際鍵序。遇到一聲以空白鍵收尾，敲完整個音節就會開火。" },
     { id:"zy2-13", title:"中文輸入法 · 常用字", type:"han", hint:"開啟中文輸入法，選好候選字並送出。組字時可預先鎖定敵艦。" },
     { id:"zy2-14", title:"中文輸入法 · 詞語", type:"word", hint:"可逐字輸入，也可一次送出整個詞。" },
@@ -799,6 +793,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
         flightDifficulty: "standard",
         hideFeedback: false,
         hideZhuyin: false,
+        showKeyboardPosition: false,
         goalEn: 40,
         goalZh: 40,
         lastCustom: "",
@@ -882,15 +877,12 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     KEY_LAYOUT.forEach(function (row) {
       html += "<div class=\"kb-row\">";
       row.filter(k => k[3]).forEach(function (k) {
-        const code = k[0], en = k[1], zy = k[3];
+        const [code,,,zy] = k;
         const finger = FINGER[code] || "";
         const bump = (code === "KeyF" || code === "KeyJ") ? " bump" : "";
-        const main = zy || en;
-        const sub = zy ? en : "";
         const tag = interactive && zy ? "button" : "div";
         html += "<" + tag + " class=\"key" + bump + "\" data-code=\"" + code + "\" data-finger=\"" + finger + "\">";
-        html += "<span>" + esc(main) + "</span>";
-        if (sub) html += "<span class=\"sub\">" + esc(sub) + "</span>";
+        html += "<span>" + esc(zy) + "</span>";
         html += "</" + tag + ">";
       });
       html += "</div>";
@@ -1244,13 +1236,13 @@ html,body { margin:0; background:#030818; color:#edfaff; }
         <div><small>正確率</small><strong id="flight-acc">—</strong></div>
         <div><small id="flight-wave-label">波次</small><strong id="flight-wave">1／2</strong></div>
         <p id="flight-keyboard-note" hidden>請切到英文鍵盤</p>
+        <output id="flight-next-key" for="flight-input" hidden></output>
       </div>
       <div class="flight-stage" id="flight-stage">
         <canvas id="flight-canvas" aria-label="立體星空與行進中的戰艦"></canvas>
         <div class="flight-toast" id="flight-toast" aria-hidden="true"></div>
         <div class="flight-labels" id="flight-labels"></div>
         <input id="flight-input" aria-label="射擊輸入" tabindex="-1" disabled autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
-        <output class="flight-sr-only" id="flight-next-key" for="flight-input" hidden></output>
         <p class="flight-sr-only" id="flight-status" role="status"></p>
         <div class="flight-warning" id="flight-warning" hidden>
           <div role="status"><small>警報 · 母艦進入航道</small><strong id="flight-boss-name"></strong></div>
@@ -1263,6 +1255,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
           <label>難度 <span id="flight-difficulty-control"><select id="flight-difficulty"><option value="casual">休閒</option><option value="standard">標準</option><option value="rapid">極速</option></select></span></label>
           <label>畫質 <select id="flight-quality"><option value="auto">自動</option><option value="high">高</option><option value="low">低</option></select></label>
           <label><input type="checkbox" id="flight-hints"> 注音提示</label>
+          <label><input type="checkbox" id="flight-keyboard-position"> 顯示鍵盤位置提示（英文鍵位）</label>
           </div>
           <button class="btn-primary" id="flight-settings-done">完成 <kbd>Enter</kbd></button>
         </section>
@@ -1306,6 +1299,12 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       saveStore();
       flight.enemies.forEach(updateFlightTag);
       focusFlightInput();
+    };
+    $("flight-keyboard-position").checked = store.settings.showKeyboardPosition === true;
+    $("flight-keyboard-position").onchange = event => {
+      store.settings.showKeyboardPosition = event.target.checked;
+      saveStore();
+      paintNextKey();
     };
     $("flight-quality").onchange = event => {
       store.settings.flightQuality = event.target.value;
@@ -1454,7 +1453,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     $("view-game").dataset.panel = "briefing";
     flightMessage(mission.title,"完成度與正確率各達 95%，即可解鎖下一關。","開始任務");
     $("flight-result").innerHTML = `<p>練習內容　${esc(mission.hint)}</p>
-      <p>輸入方式　${mission.kind === "raw" ? "注音鍵位。請切到英文鍵盤。" : "中文輸入法（IME）"}</p>
+      <p>輸入方式　${mission.kind === "raw" ? "注音鍵位。請切到英文鍵盤。" : "中文輸入法"}</p>
       ${mission.kind === "boss" ? "<p class='brief-alert'>⚠ 母艦警示 · 逐字輸入句子以破除裝甲。</p>" : ""}
       <p>歷史最佳　${stars ? "★".repeat(stars) : "尚無星級紀錄"}</p>`;
     $("flight-result").hidden = false;
@@ -1737,7 +1736,8 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     resetFlightInput("enable");
     input.inputMode = g.raw && !matchMedia("(pointer: coarse)").matches ? "none" : "text";
     input.lang = g.raw ? "en" : "zh-Hant";
-    input.placeholder = g.raw ? "大千實體鍵盤" : "在這裡輸入中文";
+    input.placeholder = g.raw ? "在這裡輸入注音" : "在這裡輸入中文";
+    input.setAttribute("aria-label",g.raw ? "注音射擊輸入" : "中文射擊輸入");
     paintNextKey();
     focusFlightInput();
     flightStatus(g.mission.title + " · " + (g.raw ? "依鍵位出擊，請切到英文鍵盤。" :
@@ -1749,8 +1749,13 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     const next = g.phase === "active" && g.raw ? g.lock?.codes[g.lock.rawOffset] : undefined;
     const hint = $("flight-next-key");
     hint.hidden = !next;
-    hint.textContent = next ? next === "Space" ? "下一鍵 空白鍵 · 一聲" :
-      `下一鍵 ${KEY_LABELS[next]} · ${CODE_TO_ZHUYIN[next]}` : "";
+    if (!next) {
+      hint.textContent = "";
+      return;
+    }
+    const symbol = next === "Space" ? "一聲（空白鍵）" : CODE_TO_ZHUYIN[next];
+    const position = next !== "Space" && store.settings.showKeyboardPosition === true ? `（鍵位 ${KEY_LABELS[next]}）` : "";
+    hint.textContent = `下一個：${symbol}${position}`;
   }
 
   function setFlightLock(enemy) {
@@ -1814,6 +1819,11 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     return count;
   }
 
+  function compositionDisplay(value) {
+    return value.replace(/\p{Script=Han}/gu,ch => ZHUYIN_DICT[ch] || "")
+      .replace(/[^ㄅ-ㄩˊˇˋ˙\s]/g,"");
+  }
+
   function composeLock(value) {
     const g = flight;
     g.compositionText = value;
@@ -1825,7 +1835,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       updateFlightTag(target);
       if (g.partialMatch) target.flashUntil = Math.max(target.flashUntil,g.time+.08);
     }
-    flightStatus((g.partialMatch ? "鎖定　" : "組字中　") + value);
+    flightStatus((g.partialMatch ? "鎖定　" : "組字中　") + compositionDisplay(value));
   }
 
   function focusFlightInput() {
@@ -1950,6 +1960,10 @@ html,body { margin:0; background:#030818; color:#edfaff; }
   const RAW_INPUT_CODES = Object.fromEntries(Object.keys(CODE_TO_ZHUYIN).map(code =>
     [code === "Space" ? " " : KEY_LABELS[code],code]));
 
+  function rawStepSymbol(code) {
+    return code === "Space" ? "␣" : CODE_TO_ZHUYIN[code];
+  }
+
   function addEnemy(text, x, y, z, type = "foe", slot = null) {
     const tag = document.createElement("div");
     tag.className = "flight-tag";
@@ -1958,11 +1972,9 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     hint.className = "target-steps";
     const passage = document.createElement("p");
     passage.className = "target-line";
-    const reading = document.createElement("small");
-    reading.className = "lock-reading";
     const compose = document.createElement("div");
     compose.className = "target-compose";
-    tag.append(reading,word,passage,hint,compose);
+    tag.append(word,passage,hint,compose);
     const g = flight;
     const escortSides = g.mission?.endless ?
       (g.spawned % 3 === 1 ? [] : [ESCORTS[g.spawned % ESCORTS.length]]) : ESCORTS;
@@ -1970,7 +1982,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     const opening = !g.demo && g.wave === 1 && g.spawned <= 1;
     const entryDuration = opening ? .16 : g.difficulty === DIFFICULTIES.rapid ? .56 :
       g.difficulty === DIFFICULTIES.casual ? .88 : .72;
-    const enemy = { text, x, y, z:startZ, startZ, holdZ:z, entry:0, entryDuration, type, tag, word, hint, passage, reading, compose, slot,
+    const enemy = { text, x, y, z:startZ, startZ, holdZ:z, entry:0, entryDuration, type, tag, word, hint, passage, compose, slot,
       seed:Math.random()*6.28, scale:type === "cruiser" ? 1.5 : type === "boss" ? .94 : .91, progress:0, rawOffset:0, clean:true, flashUntil:0,
       arrived:-Infinity, escorts:slot !== null && type !== "rock" ? escortSides.map(side => ({
         side, type:side > 0 ? "drone" : "stealth", delay:side > 0 ? .16 : .07
@@ -1985,15 +1997,14 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     const g = flight;
     const left = enemy.line ? enemy.line[enemy.progress] || "" : enemy.text.slice(enemy.progress);
     const locked = enemy === g.lock;
-    const {word,hint,compose,passage,reading,tag} = enemy;
+    const {word,hint,compose,passage,tag} = enemy;
     tag.classList.toggle("locked",locked);
     tag.classList.toggle("passage",Boolean(enemy.line));
     tag.classList.toggle("cruiser",Boolean(enemy.units));
     word.hidden = Boolean(enemy.line);
     passage.hidden = !enemy.line;
-    reading.hidden = !locked;
-    word.textContent = enemy.text;
-    if (!enemy.line && enemy.progress) {
+    word.textContent = g.raw ? (enemy.codes || []).map(rawStepSymbol).join("") : enemy.text;
+    if (!g.raw && !enemy.line && enemy.progress) {
       const done = document.createElement("span");
       done.className = "cleared";
       done.textContent = enemy.text.slice(0,enemy.progress);
@@ -2004,44 +2015,36 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       renderArmor(enemy);
       steps = [];
     } else if (g.raw) {
-      steps = (enemy.codes || []).map(code => [
-        code === "Space" ? "␣" : CODE_TO_ZHUYIN[code],
-        code === "Space" ? "空白" : KEY_LABELS[code]
-      ]);
+      steps = (enemy.codes || []).map(rawStepSymbol);
       offset = enemy.rawOffset;
     } else {
       const source = enemy.line ? left : enemy.text;
       const syllables = Array.from(source,ch => Array.from(ZHUYIN_DICT[ch] || ""));
-      steps = syllables.flat().map(symbol => [symbol]);
+      steps = syllables.flat();
       offset = enemy.line ? 0 : syllables.slice(0,enemy.progress).flat().length;
       const composing = locked ? (g.compositionText || "").replace(/\s/g,"") : "";
       let prefix = 0;
-      while (prefix < composing.length && composing[prefix] === steps[offset+prefix]?.[0]) prefix++;
+      while (prefix < composing.length && composing[prefix] === steps[offset+prefix]) prefix++;
       offset += prefix;
     }
-    hint.replaceChildren(...steps.map(([symbol,key],i) => {
+    hint.replaceChildren(...steps.map((symbol,i) => {
       const step = document.createElement("span");
       step.className = "target-step";
       if (/[ˊˇˋ˙]/.test(symbol)) step.classList.add("tone");
       if (i < offset) step.classList.add("done");
       if (locked && i === offset) step.classList.add("current");
       step.textContent = symbol;
-      if (key) {
-        const label = document.createElement("small");
-        label.textContent = key;
-        step.append(label);
-      }
       return step;
     }));
     hint.hidden = !steps.length || (!g.raw && !g.hints);
     const value = locked && g.composing ? g.compositionText : "";
-    compose.hidden = !value;
+    compose.hidden = !compositionDisplay(value);
     compose.replaceChildren();
-    if (value) {
+    if (!compose.hidden) {
       const prefix = compositionPrefix(value,enemy);
       const correct = document.createElement("b");
-      correct.textContent = value.slice(0,prefix);
-      compose.append("組字　",correct,value.slice(prefix));
+      correct.textContent = compositionDisplay(value.slice(0,prefix));
+      compose.append("組字　",correct,compositionDisplay(value.slice(prefix)));
     }
   }
 
@@ -2054,15 +2057,14 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       cell.classList.toggle("done",index < enemy.progress);
       cell.classList.toggle("broken",index === enemy.progress-1 && enemy.flashUntil > g.time);
       const label = document.createElement("span");
-      label.textContent = unit.text;
+      label.textContent = g.raw ? unit.codes.map(rawStepSymbol).join("") : unit.text;
       const reading = document.createElement("small");
       if (g.raw) {
-        reading.className = "armor-key";
         const start = unit.end-unit.codes.length;
         unit.codes.forEach((code,i) => {
           const key = document.createElement("span");
           key.classList.toggle("armor-typed",start+i < enemy.rawOffset);
-          key.textContent = code === "Space" ? "␣" : KEY_LABELS[code];
+          key.textContent = rawStepSymbol(code);
           if (i) reading.append(" ");
           reading.append(key);
         });
@@ -2075,8 +2077,10 @@ html,body { margin:0; background:#030818; color:#edfaff; }
   function updateBoss(enemy) {
     const {line,progress} = enemy;
     const {passage} = enemy;
-    passage.innerHTML = '<span class="cleared">' + esc(line.slice(0,progress).join("")) +
-      '</span><mark>' + esc(line[progress] || "") + '</mark>' + esc(line.slice(progress+1).join(""));
+    // Keep formula and numeral targets legible while the original text drives input matching.
+    const display = text => esc(text.replace(/[A-Za-z0-9]/g,ch => String.fromCharCode(ch.charCodeAt(0)+0xFEE0)));
+    passage.innerHTML = '<span class="cleared">' + display(line.slice(0,progress).join("")) +
+      '</span><mark>' + display(line[progress] || "") + '</mark>' + display(line.slice(progress+1).join(""));
     updateFlightTag(enemy);
     centerPassageCursor(enemy);
   }
@@ -2144,7 +2148,9 @@ html,body { margin:0; background:#030818; color:#edfaff; }
         break;
       }
       const expected = enemy.line?.[enemy.progress] ?? enemy.text[enemy.progress];
-      if (ch !== expected) {
+      const halfwidth = g.passage && /[０-９Ａ-Ｚａ-ｚ]/.test(ch) ?
+        String.fromCharCode(ch.charCodeAt(0)-0xFEE0) : ch;
+      if (ch !== expected && halfwidth !== expected) {
         enemy.clean = false;
         missFlight(expected);
         break;
@@ -3377,8 +3383,6 @@ html,body { margin:0; background:#030818; color:#edfaff; }
         c.stroke();
         c.restore();
       }
-      const reading = TARGET_CODES[enemy.type] + " / " + Math.round(enemy.z*100) + " m";
-      if (locked && enemy.reading.textContent !== reading) enemy.reading.textContent = reading;
       enemy.tag.classList.toggle("danger",danger);
       enemy.tag.classList.toggle("closest",prominent);
       enemy.tag.classList.toggle("threat",threat);
@@ -3459,7 +3463,6 @@ html,body { margin:0; background:#030818; color:#edfaff; }
 
   const LOCK_DURATION = .32;
   const WARP_DURATION = .20;
-  const TARGET_CODES = {foe:"FTR", gunship:"GUN", cruiser:"CRU", drone:"UAV", stealth:"STL", elite:"ELT", boss:"BCV", rock:"AST"};
 
   function drawArrivalTrail(c,enemy,x,y,scale) {
     const g = flight;
@@ -3944,7 +3947,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       checkpoint.state = Object.fromEntries(CHECKPOINT_FIELDS.map(key => [key,g[key]]));
       checkpoint.difficulty = Object.keys(DIFFICULTIES).find(key => DIFFICULTIES[key] === g.difficulty);
       checkpoint.lock = g.enemies.indexOf(g.lock);
-      checkpoint.enemies = g.enemies.map(({tag,word,hint,passage,reading,compose,screen,plate,tagX,tagY,...enemy}) => enemy);
+      checkpoint.enemies = g.enemies.map(({tag,word,hint,passage,compose,screen,plate,tagX,tagY,...enemy}) => enemy);
     }
     try {
       sessionStorage.setItem(FLIGHT_CHECKPOINT_KEY,JSON.stringify({url:location.href,checkpoint}));
