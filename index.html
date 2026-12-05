@@ -218,8 +218,8 @@ html,body { margin:0; background:#030818; color:#edfaff; }
 .flight-message .flight-actions {
   justify-content:center; padding-block:4px;
 }
-#view-game #flight-start { min-width:0; background:#b7f7ff; color:#061527; font-weight:800; }
-#view-game .bridge-card [data-mission] { background:#b7f7ff; color:#061527; font-weight:800; }
+
+
 .mission-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr)); gap:8px; }
 #view-game .mission-node { text-align:left; display:grid; gap:6px; align-content:start; padding:11px 13px; }
 .mission-node span { font-size:.82rem; color:var(--muted); }
@@ -370,16 +370,23 @@ html,body { margin:0; background:#030818; color:#edfaff; }
 #target-readout .target-steps { display:flex; flex-wrap:wrap; justify-content:center; gap:4px; max-width:100%; }
 #target-readout .target-step {
   display:grid; place-items:center; min-width:44px; grid-template-rows:38px; border-radius:5px;
-  padding:0 3px; background:#12304a; color:#edfaff; font-size:26px; font-weight:800; line-height:1;
+  padding:0 3px; background:#12304a; color:#edfaff; font-size:26px; font-weight:900; line-height:1;
 }
-#target-dock.raw .target-step { grid-template-rows:38px 19px; }
-#target-readout .target-step small { font-size:16px; }
+#target-dock.raw .target-step:has(small) { grid-template-rows:38px 38px; }
+#target-readout .target-step small { font-size:inherit; font-weight:900; }
+#target-dock.passage #target-keyboard,
+#target-dock.passage .target-compose:has(span:empty),
+#target-dock.passage .target-steps:empty { display:none; }
+#target-dock.passage #target-surface { min-height:104px; align-content:center; }
+@media (max-height:490px) {
+  #target-dock.passage { width:min(69%,760px); left:36%; }
+}
 #target-readout .target-step.done { color:#83fff0; text-decoration:underline; text-underline-offset:3px; }
 #target-readout .target-step.current, .target-line mark { background:#fff1a0; color:#101d30; }
 #target-readout .target-step.current { font-size:34px; font-weight:900; }
 .target-line {
   position:relative; width:100%; margin:0;
-  height:min(18dvh,114px); overflow:auto; overflow-wrap:anywhere; color:#fff; font-size:24px; line-height:1.9;
+  max-height:min(17dvh,112px); overflow:auto; overflow-wrap:anywhere; color:#fff; font-size:24px; line-height:1.55;
 }
 .target-line mark { border-radius:3px; font-size:34px; font-weight:900; line-height:0; }
 .target-line mark::after {
@@ -432,6 +439,83 @@ html,body { margin:0; background:#030818; color:#edfaff; }
   background:var(--corners),var(--scan),var(--glass);
   border-radius:2px;
 }
+#view-game .flight-navigation {
+  display:flex; flex-wrap:nowrap; justify-content:flex-start; align-items:center;
+  gap:clamp(4px,1vw,14px); padding:4px clamp(6px,2vw,22px);
+}
+#flight-crumbs {
+  display:flex; align-items:center; flex:1; min-width:0; gap:5px;
+  overflow-x:auto; scrollbar-width:none; white-space:nowrap;
+}
+#flight-crumbs > * { flex:none; }
+#flight-crumbs [aria-current] { overflow:hidden; text-overflow:ellipsis; max-width:100%; color:#d7fffa; }
+.crumb-divider { color:#8eabc4; }
+#flight-tools, #flight-battle-actions { flex:none; display:flex; gap:4px; }
+#view-game .flight-navigation :is(#flight-back,#open-flight-settings,#sound-toggle,#flight-pause,#flight-finish) {
+  white-space:nowrap; min-height:44px; min-width:44px;
+}
+#flight-back:disabled { filter:grayscale(1); }
+#view-game :is(.flight-panel,.flight-message,#battle-heading) h2 {
+  font-size:clamp(24px,4vw,40px); line-height:1.15; margin:0 0 8px;
+}
+#view-game :is(.flight-panel,.flight-message,#battle-heading) p { font-size:16px; }
+#view-game button.btn-ghost { background:transparent; border-color:transparent; }
+#view-game button.btn-secondary { background:#112c43; }
+#view-game button.btn-primary {
+  min-height:48px; background:#a9fff4; border-color:#a9fff4; color:#061a27;
+  font-size:clamp(16px,2vw,19px); font-weight:850; padding:9px 14px;
+  box-shadow:0 0 17px #5bf7dc40;
+}
+#view-game button.btn-primary:hover { background:#d4fffa; color:#061a27; }
+#view-game kbd {
+  display:inline-block; font-size:.8em; border:1px solid currentColor; border-radius:4px;
+  padding:2px 5px; margin-inline-start:4px; white-space:nowrap;
+}
+#view-game[data-panel="bridge"] .flight-panel {
+  align-items:safe center; justify-content:center;
+}
+#view-game .bridge-card { width:min(100%,560px); }
+.campaign-progress { margin-top:10px; }
+.bridge-links { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+#view-game .bridge-links button { min-height:54px; }
+#flight-panel[data-view="map"] { padding-top:0; }
+.map-heading {
+  position:sticky; top:0; z-index:1; background:#091b2b; padding:12px 10px 1px;
+  border-bottom:1px solid #3a7384; margin-bottom:14px;
+}
+.map-recommendation { display:flex; flex-wrap:wrap; align-items:center; gap:6px 14px; }
+#view-game .map-legend { margin:6px 0; }
+#view-game .mission-node.frontier {
+  border:3px solid #8efff0; box-shadow:inset 0 0 20px #36f7e74f;
+  animation:frontier-pulse 2s ease-in-out infinite alternate;
+}
+#view-game .frontier-badge { color:#a9fff4; font-weight:900; }
+@keyframes frontier-pulse { to { box-shadow:inset 0 0 28px #36f7e77a; } }
+@media (prefers-reduced-motion:reduce) {
+  #view-game .mission-node.frontier { animation:none; }
+}
+#flight-panel[data-view="endless"] > .btn-primary, #flight-settings-done { margin-top:14px; }
+.settings-fields { gap:14px; }
+.settings-fields label, .flight-panel .flight-actions label { font-size:16px; }
+#flight-message {
+  inset:50% auto auto 50%; transform:translate(-50%,-50%); box-sizing:border-box;
+  width:min(94%,540px); max-height:94%; overflow:auto; padding:clamp(14px,3vw,24px);
+  background:#08192ff5; border-color:#70eaff;
+}
+#flight-message .brief-alert { color:#ffe29e; }
+#flight-message .flight-actions .btn-primary { order:-1; }
+#view-game #battle-heading {
+  display:flex; flex:none; align-items:center; flex-wrap:wrap; gap:0 12px; padding:2px 10px;
+}
+#view-game #battle-heading h2 { font-size:24px; margin:0; }
+#battle-heading p { margin:0; color:var(--muted); }
+.flight-hud { grid-template-columns:1.4fr repeat(4,1fr); }
+@media (max-width:640px) {
+  #flight-back span { font-size:.72em; }
+  #flight-crumbs > :nth-last-child(n+4) { display:none; }
+  #view-game .flight-navigation :is(#flight-back,#open-flight-settings,#sound-toggle) { padding-inline:5px; }
+}
+#view-game[data-panel="bridge"] .flight-labels { display:none; }
 </style>
 </head>
 <body>
@@ -1093,29 +1177,25 @@ html,body { margin:0; background:#030818; color:#edfaff; }
 
   function renderGame() {
     $("view-game").innerHTML = `
-      <header class="flight-header">
-        <div><h1>宇宙戰艦</h1><p>勇志的注音中打訓練</p></div>
-        <div class="flight-controls">
-          <label>難度 <span id="flight-difficulty-control"><select id="flight-difficulty"><option value="casual">休閒</option><option value="standard">標準</option><option value="rapid">極速</option></select></span></label>
-          <label>畫質 <select id="flight-quality"><option value="auto">自動</option><option value="high">高</option><option value="low">低</option></select></label>
-          <label><input type="checkbox" id="flight-hints"> 注音提示</label>
-          <button id="sound-toggle" type="button" aria-pressed="false"></button>
+      <header class="flight-header flight-navigation">
+        <button id="flight-back" class="btn-ghost">← 返回（Esc）</button>
+        <nav id="flight-crumbs" aria-label="目前位置"></nav>
+        <div id="flight-tools">
+          <button id="open-flight-settings" class="btn-ghost" data-route="settings">⚙ 設定</button>
+          <button id="sound-toggle" class="btn-ghost" type="button" aria-pressed="false"></button>
+        </div>
+        <div id="flight-battle-actions" class="flight-battle-actions" hidden>
+          <button id="flight-pause" class="btn-ghost">暫停</button>
+          <button id="flight-finish" class="btn-ghost" hidden>結算</button>
         </div>
       </header>
-      <nav class="flight-nav" aria-label="艦橋導覽">
-        <button data-panel="bridge">艦橋</button><button data-panel="map">戰役星圖</button>
-        <button data-panel="endless">無盡模式</button><button data-panel="records">飛行員紀錄</button>
-      </nav>
+      <div id="battle-heading" hidden><h2>出擊中</h2><p>依讀數面板輸入，擊退航道上的敵艦。</p></div>
       <div class="flight-hud" id="flight-hud" hidden>
         <div><small>護盾</small><strong id="flight-hp">100</strong><meter id="flight-shield" min="0" max="100" value="100" aria-label="護盾"></meter><span id="flight-loss" class="flight-loss" aria-hidden="true"></span></div>
         <div><small>連擊</small><strong class="flight-chain" id="flight-combo">×0</strong></div>
         <div><small id="flight-rate-label">字／分</small><strong id="flight-rate">0</strong></div>
         <div><small>正確率</small><strong id="flight-acc">—</strong></div>
         <div><small id="flight-wave-label">波次</small><strong id="flight-wave">1／2</strong></div>
-        <div class="flight-battle-actions">
-          <button id="flight-pause">暫停</button>
-          <button id="flight-finish" hidden>結算</button>
-        </div>
         <p id="flight-keyboard-note" hidden>請切到英文鍵盤</p>
       </div>
       <div class="flight-stage" id="flight-stage">
@@ -1139,11 +1219,20 @@ html,body { margin:0; background:#030818; color:#edfaff; }
         <p class="flight-sr-only" id="flight-status" role="status"></p>
         <div class="flight-warning" id="flight-warning" hidden>
           <div role="status"><small>警報 · 母艦進入航道</small><strong id="flight-boss-name"></strong></div>
-          <button id="flight-skip-warning">略過</button>
+          <button id="flight-skip-warning">略過警示</button>
         </div>
         <div id="flight-panel" class="flight-panel"></div>
+        <section id="flight-settings" class="flight-panel" hidden>
+          <h2>設定</h2><p>調整難度、畫質與注音提示，再返回上一個畫面。</p>
+          <div class="flight-controls settings-fields">
+          <label>難度 <span id="flight-difficulty-control"><select id="flight-difficulty"><option value="casual">休閒</option><option value="standard">標準</option><option value="rapid">極速</option></select></span></label>
+          <label>畫質 <select id="flight-quality"><option value="auto">自動</option><option value="high">高</option><option value="low">低</option></select></label>
+          <label><input type="checkbox" id="flight-hints"> 注音提示</label>
+          </div>
+          <button class="btn-primary" id="flight-settings-done">完成 <kbd>Enter</kbd></button>
+        </section>
         <div class="flight-message" id="flight-message" hidden>
-          <strong id="flight-title"></strong><p id="flight-description"></p>
+          <h2 id="flight-title"></h2><p id="flight-description"></p>
           <div id="flight-result" class="flight-result" hidden></div>
           <div class="flight-actions"><button id="flight-start"></button><button id="flight-next" hidden>下一關</button><button id="flight-return">返回</button></div>
         </div>
@@ -1169,7 +1258,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     $("view-game").addEventListener("click",event => {
       const button = event.target.closest("button");
       if (!button || button.disabled || button.matches("#sound-toggle,[data-code]")) return;
-      const effect = button.matches('[data-mission],[data-panel="map"],[data-open-map]') ? "select" : "ui";
+      const effect = button.matches('[data-mission],[data-route="map"],[data-route^="brief/"]') ? "select" : "ui";
       Promise.resolve(prepareAudio()).then(() => sound(effect));
     },true);
     $("flight-difficulty").value = store.settings.flightDifficulty;
@@ -1205,9 +1294,10 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     };
     $("flight-next").onclick = () => {
       const next = MISSIONS.indexOf(flight.mission) + 1;
-      if (MISSIONS[next] && next <= lastUnlocked()) startFlight(MISSIONS[next]);
+      if (MISSIONS[next] && next <= lastUnlocked()) navigateFlight("brief/" + next);
     };
-    $("flight-return").onclick = () => navigateFlight(flight.returnPanel);
+    $("flight-return").onclick = $("flight-back").onclick = backFlight;
+    $("flight-settings-done").onclick = backFlight;
     $("flight-pause").onclick = () => pauseFlight("航道已凍結，可隨時繼續。");
     $("flight-finish").onclick = () => {
       const g = flight;
@@ -1217,10 +1307,10 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       if (confirmed) finishFlight();
       else focusFlightInput();
     };
-    $("view-game").querySelector(".flight-nav").onclick = event => {
-      const button = event.target.closest("[data-panel]");
-      if (button) navigateFlight(button.dataset.panel);
-    };
+    $("view-game").addEventListener("click", event => {
+      const button = event.target.closest("[data-route]");
+      if (button && !button.disabled) navigateFlight(button.dataset.route);
+    });
     $("flight-skip-warning").onclick = () => {
       dismissBossWarning();
       focusFlightInput();
@@ -1229,22 +1319,111 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     if (flight.ctx) flightFrame = requestAnimationFrame(animateFlight);
   }
 
-  function navigateFlight(panel) {
-    if (["active","paused"].includes(flight.phase)) finishFlight();
-    else clearFlightFeedback();
+  const FLIGHT_PANELS = {
+    bridge:"宇宙戰艦", map:"戰役星圖", endless:"無盡模式", records:"飛行員紀錄", settings:"設定"
+  };
+
+  function flightHash(panel, state = null) {
     const hash = panel === "bridge" ? "" : "#" + panel;
-    if (location.hash !== hash) history.replaceState(null, "", location.pathname + location.search + hash);
+    history.replaceState(state, "", location.pathname + location.search + hash);
+  }
+
+  function navigateFlight(panel, settingsFrom) {
+    const g = flight;
+    if (panel === "settings") {
+      if (["paused","ended"].includes(g.phase) && !g.settingsOverlay) {
+        g.settingsOverlay = true;
+        flightHash("settings",{settingsFrom:g.returnPanel});
+        $("flight-message").hidden = $("target-dock").hidden = true;
+        $("flight-settings").hidden = false;
+        syncFlightNavigation();
+        return;
+      }
+      if (g.panel === "settings" && settingsFrom === undefined) return;
+      const previous = settingsFrom ?? (g.phase === "briefing" ? "brief/" + g.lessonIndex : g.panel);
+      g.settingsFrom = /^(bridge|map|endless|records|brief\/\d+)$/.test(previous) ? previous : "bridge";
+    }
+    g.settingsOverlay = false;
+    if (["active","paused"].includes(g.phase)) finishFlight();
+    const brief = /^brief\/(\d+)$/.exec(panel);
+    if (brief && MISSIONS[Number(brief[1])] && Number(brief[1]) <= lastUnlocked()) {
+      flightHash(panel);
+      showFlightBriefing(Number(brief[1]));
+      return;
+    }
+    if (!Object.hasOwn(FLIGHT_PANELS,panel)) panel = panel.startsWith("brief/") ? "map" : "bridge";
+    flightHash(panel, panel === "settings" ? {settingsFrom:g.settingsFrom} : null);
     showFlightPanel(panel);
+  }
+
+  function backFlight() {
+    const g = flight;
+    if (g.settingsOverlay) {
+      g.settingsOverlay = false;
+      flightHash(g.mission.endless ? "endless" : "brief/" + g.lessonIndex);
+      $("flight-settings").hidden = true;
+      $("flight-message").hidden = false;
+      $("target-dock").hidden = g.phase !== "paused";
+      syncFlightNavigation();
+    } else if (g.phase === "active") pauseFlight("航道已凍結。繼續出擊，或放棄並返回。");
+    else if (g.phase === "briefing") navigateFlight("map");
+    else if (["paused","ended"].includes(g.phase)) navigateFlight(g.returnPanel);
+    else if (g.panel === "settings") navigateFlight(g.settingsFrom || "bridge");
+    else if (g.panel !== "bridge") navigateFlight("bridge");
+  }
+
+  function syncFlightNavigation() {
+    const g = flight;
+    const active = g.phase === "active";
+    const inMission = g.phase !== "ready" && !g.settingsOverlay;
+    const atMenu = !inMission && g.panel === "bridge";
+    const back = $("flight-back");
+    back.disabled = atMenu;
+    back.title = atMenu ? "已在主選單" : active ? "暫停出擊（Esc）" : "返回上一層（Esc）";
+    back.innerHTML = atMenu ? "已在主選單" : "← 返回<span>" + (active ? "（Esc＝暫停）" : "（Esc）") + "</span>";
+    const crumbs = [["bridge",FLIGHT_PANELS.bridge]];
+    const parent = g.settingsOverlay ? "settings" : inMission ? g.returnPanel : g.panel;
+    if (parent !== "bridge") crumbs.push([parent,FLIGHT_PANELS[parent]]);
+    if (inMission && !g.mission.endless) crumbs.push(["brief/" + g.lessonIndex,g.mission.title]);
+    const phaseLabel = {active:"出擊中",paused:"暫停",ended:"結算"}[g.phase];
+    if (phaseLabel && inMission) crumbs.push([null,phaseLabel]);
+    $("flight-crumbs").innerHTML = crumbs.map(([route,label],index) =>
+      index === crumbs.length - 1 ? `<span aria-current="page" title="${esc(label)}">${esc(label)}</span>` :
+      active ? `<span>${esc(label)}</span>` :
+      `<button class="btn-ghost" data-route="${route}">${esc(label)}</button>`
+    ).join('<span class="crumb-divider" aria-hidden="true">›</span>');
+    $("flight-crumbs").scrollLeft = $("flight-crumbs").scrollWidth;
+    $("flight-tools").hidden = active;
+    $("flight-battle-actions").hidden = $("battle-heading").hidden = !active;
+    $("flight-hud").hidden = !active;
+    $("flight-warning").hidden = !active || !g.warningUntil;
+    $("open-flight-settings").disabled = parent === "settings";
+    $("open-flight-settings").title = $("open-flight-settings").disabled ? "已在設定" : "開啟設定";
+  }
+
+  function showFlightBriefing(index) {
+    showFlightPanel("map",false);
+    const mission = MISSIONS[index];
+    const stars = store.campaign.stars[mission.id] || 0;
+    Object.assign(flight,{phase:"briefing",mission,lessonIndex:index,returnPanel:"map"});
+    $("flight-panel").hidden = true;
+    $("view-game").dataset.panel = "briefing";
+    flightMessage(mission.title,"完成度與正確率各達 95%，即可解鎖下一關。","開始任務");
+    $("flight-result").innerHTML = `<p>練習內容　${esc(mission.hint)}</p>
+      <p>輸入方式　${mission.kind === "raw" ? "注音鍵位。請切到英文鍵盤。" : "中文輸入法（IME）"}</p>
+      ${mission.kind === "boss" ? "<p class='brief-alert'>⚠ 母艦警示 · 逐字輸入句子以破除裝甲。</p>" : ""}
+      <p>歷史最佳　${stars ? "★".repeat(stars) : "尚無星級紀錄"}</p>`;
+    $("flight-result").hidden = false;
   }
 
   function syncFlightDifficulty() {
     const select = $("flight-difficulty");
     select.disabled = flight.phase === "active";
-    select.parentElement.title = select.disabled ? "出擊中無法更改，可先暫停或結束後再調" :
+    select.title = select.parentElement.title = select.disabled ? "出擊中無法更改，可先暫停或結束後再調" :
       flight.phase === "paused" ? "難度調整會在下次出擊生效" : "";
   }
 
-  function showFlightPanel(panel) {
+  function showFlightPanel(panel, scrollToMission = true) {
     const g = flight;
     g.phase = "ready";
     g.warpAt = null;
@@ -1257,27 +1436,38 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     syncFlightDifficulty();
     $("flight-hud").hidden = $("flight-warning").hidden = $("flight-message").hidden = true;
     const pane = $("flight-panel");
-    pane.hidden = false;
+    pane.hidden = panel === "settings";
+    $("flight-settings").hidden = panel !== "settings";
+    syncFlightNavigation();
     pane.scrollTop = 0;
     pane.dataset.view = panel;
-    $("view-game").querySelectorAll("[data-panel]").forEach(button => {
-      button.setAttribute("aria-current", button.dataset.panel === panel ? "page" : "false");
-    });
     const frontier = lastUnlocked();
-    if (panel === "map") {
+    if (panel === "settings") {
+      pane.replaceChildren();
+    } else if (panel === "map") {
       const savedFrontier = lastUnlocked(false);
       const node = (mission, index) => {
         const stars = store.campaign.stars[mission.id] || 0;
         const imported = !stars && (index < savedFrontier || store.lessons.zy?.[mission.id]?.passed);
-        return `<button class="mission-node${index === frontier ? " frontier" : ""}" data-mission="${index}" ${index > frontier ? "disabled" : ""}>
+        const locked = index > frontier;
+        const reason = locked ? "先完成：" + MISSIONS[index-1].title : "";
+        return `<button class="mission-node btn-secondary${index === frontier ? " frontier" : ""}" data-mission="${index}" ${locked ? `disabled title="${esc(reason)}"` : ""}>
+          ${index === frontier ? '<span class="frontier-badge">▶ 建議下一關</span>' : ""}
           <strong>${esc(mission.title)}</strong><span>${esc(mission.hint)}</span>
-          <small>${stars ? "★".repeat(stars) + "☆".repeat(3-stars) : imported ? "舊課程進度" : index > frontier ? "🔒 尚未解鎖" : "可出擊"}${index === frontier ? "　› 下一關" : ""}</small></button>`;
+          <small>${stars ? "★".repeat(stars) + "☆".repeat(3-stars) : imported ? "★ 舊課程已完成" : locked ? "🔒 " + esc(reason) : "可出擊"}</small></button>`;
       };
-      pane.innerHTML = `<h2>戰役星圖</h2><p>完成度與正確率各達 95% 解鎖下一關。通關得 ★，正確率 98% 再加 ★，100% 且達
-        60 鍵／分（鍵位）或 30 字／分（中文）得 ★★★。</p>
+      pane.innerHTML = `<div class="map-heading"><h2>戰役星圖</h2><p>選擇任務查看簡報，完成度與正確率各達 95% 即可解鎖下一關。</p>
+        <div class="map-recommendation"><strong>建議下一關</strong>
+        <button class="btn-primary" data-route="brief/${frontier}">前往：${esc(MISSIONS[frontier].title)} <kbd>Enter</kbd></button></div>
+        <p class="map-legend">★ 完成　▶ 建議　🔒 未解鎖</p></div>
         <h3>大千航道</h3><div class="mission-grid">${MISSIONS.slice(0,12).map(node).join("")}</div>
         <h3>中文航道</h3><div class="mission-grid han">${MISSIONS.slice(12,16).map((m,i) => node(m,i+12)).join("")}</div>
         <h3>建築星域</h3><div class="mission-grid arch">${MISSIONS.slice(16).map((m,i) => node(m,i+16)).join("")}</div>`;
+      if (scrollToMission) requestAnimationFrame(() => {
+        if (flight.panel === "map" && flight.phase === "ready") {
+          pane.querySelector(".frontier")?.scrollIntoView({block:"center"});
+        }
+      });
     } else if (panel === "endless") {
       pane.innerHTML = `<h2>無盡模式</h2><p>依敵艦提示輸入注音鍵位或中文字。</p>
         <div class="flight-actions">
@@ -1288,22 +1478,23 @@ html,body { margin:0; background:#030818; color:#edfaff; }
             <option value="60">1 分鐘</option><option value="180">3 分鐘</option><option value="300">5 分鐘</option><option value="0">無盡</option>
           </select></label>
           <label>目標字／分 <input id="endless-goal" type="number" min="1" max="300" value="${Number(store.settings.goalZh) || 40}"></label>
-          <button data-drill="han">開始無盡出擊</button>
         </div>
-        <h3>弱點特訓</h3><div class="flight-actions"><button data-drill="weak-keys">最弱注音鍵</button>
-        <button data-drill="weak-han">常見錯字</button></div>
+        <button class="btn-primary" data-drill="han">開始無盡出擊 <kbd>Enter</kbd></button>
+        <h3>弱點特訓</h3><div class="flight-actions"><button class="btn-secondary" data-drill="weak-keys">最弱注音鍵</button>
+        <button class="btn-secondary" data-drill="weak-han">常見錯字</button></div>
         <p>常見錯字的鍵位練習會採用內建注音字表中的字。</p>`;
       $("endless-input").value = store.settings.endlessInput === "raw" ? "raw" : "ime";
       $("endless-time").value = String(store.settings.endlessTime ?? 60);
     } else if (panel === "records") {
       renderRecords(pane);
+      pane.querySelector("h2").insertAdjacentHTML("afterend", '<p>查看出擊表現、注音弱點與練習趨勢。</p><button class="btn-primary" data-route="bridge">回主選單 <kbd>Enter</kbd></button>');
     } else {
-      const complete = MISSIONS.every(mission => store.campaign.stars[mission.id] ||
-        store.lessons.zy?.[mission.id]?.passed);
       pane.innerHTML = `<div class="bridge-card"><h2>戰役艦橋</h2>
-        <p>下一個目的地<span>${esc(MISSIONS[frontier].title)}</span></p>
-        <button data-mission="${frontier}">${complete ? "重返戰役" : frontier ? "繼續戰役" : "開始戰役"}</button>
-        <button data-open-map>查看星圖</button></div>`;
+        <p>繼續戰役訓練，或選擇其他飛行功能。</p>
+        <button class="btn-primary" data-mission="${frontier}">${frontier || store.campaign.stars[MISSIONS[0].id] ? "繼續戰役" : "開始戰役"} <kbd>Enter</kbd></button>
+        <p class="campaign-progress">第 ${frontier+1}／${MISSIONS.length} 關・${esc(MISSIONS[frontier].title)}</p>
+        <div class="bridge-links">${["map","endless","records","settings"].map(route =>
+          `<button class="btn-secondary" data-route="${route}">${FLIGHT_PANELS[route]}</button>`).join("")}</div></div>`;
       addEnemy("星", -3.3, -.9, 13, "foe");
       addEnemy("月", 3.3, -.3, 15, "rock");
       addEnemy("飛", .5, -1.75, 19, "foe");
@@ -1311,10 +1502,9 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     pane.onclick = event => {
       const button = event.target.closest("button");
       if (!button || button.disabled) return;
-      if ("openMap" in button.dataset) navigateFlight("map");
       if ("mission" in button.dataset) {
         const index = Number(button.dataset.mission);
-        if (index <= lastUnlocked()) startFlight(MISSIONS[index]);
+        navigateFlight("brief/" + index);
       }
       const type = button.dataset.drill;
       if (type) {
@@ -1323,7 +1513,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
         const input = $("endless-input").value;
         Object.assign(store.settings, {endlessTime:duration, goalZh:goal, endlessInput:input});
         saveStore();
-        startFlight({ id:type, title:button.textContent, kind:type === "weak-keys" ? "raw" : input,
+        startFlight({ id:type, title:type === "han" ? "無盡模式" : button.textContent, kind:type === "weak-keys" ? "raw" : input,
           type, endless:true, duration, goal });
       }
     };
@@ -1414,15 +1604,16 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     $("target-dock").hidden = !keepDock;
   }
 
-  function startFlight(mission, demo = false) {
+  function startFlight(mission, demo = false, checkpoint = null) {
     if (!flight.ctx) {
       $("flight-panel").insertAdjacentHTML("beforeend", "<p>此瀏覽器無法啟用 Canvas 2D。</p>");
       return;
     }
-    if (!demo) Promise.resolve(prepareAudio()).then(() => sound("warp"));
+    if (!demo && !checkpoint) Promise.resolve(prepareAudio()).then(() => sound("warp"));
     const g = flight;
     clearFlightFeedback();
     const lessonIndex = MISSIONS.indexOf(mission);
+    if (!demo) flightHash(mission.endless ? "endless" : "brief/" + lessonIndex);
     Object.assign(g, {
       phase:"active", mission, demo, warpAt:demo ? null : g.time, returnPanel:mission.endless ? "endless" : "map",
       difficulty:demo ? DIFFICULTIES.standard : DIFFICULTIES[store.settings.flightDifficulty], raw:mission.kind === "raw",
@@ -1448,17 +1639,26 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     g.queue = [];
     $("view-game").classList.add("in-flight");
     $("view-game").dataset.panel = "battle";
-    $("view-game").querySelectorAll("[data-panel]").forEach(button => button.setAttribute("aria-current","false"));
     syncFlightDifficulty();
     $("flight-warning").hidden = $("flight-panel").hidden = $("flight-message").hidden = true;
-    $("flight-hud").hidden = false;
+    syncFlightNavigation();
     $("flight-keyboard-note").hidden = !g.raw;
     delete $("flight-keyboard-note").dataset.empty;
     $("flight-finish").hidden = !mission.endless;
     $("flight-rate-label").textContent = g.raw ? "鍵／分" : "字／分";
     $("flight-wave-label").textContent = mission.duration ? "剩餘" : g.passage ? "裝甲" : mission.endless ? "擊墜" : "波次";
-    launchWave();
+    if (checkpoint) {
+      if (checkpoint.phase === "ended") {
+        g.phase = "ended";
+        dismissBossWarning();
+        $("flight-finish").hidden = $("target-dock").hidden = true;
+        renderFlightResult(checkpoint.result);
+        return;
+      }
+      restoreFlightCheckpoint(checkpoint);
+    } else launchWave();
     enableFlightInput();
+    if (checkpoint?.phase === "paused") pauseFlight(checkpoint.pauseMessage);
     if (demo) {
       if (!flight.enemies.length) spawnEnemy();
       flight.enemies[0].entry = 1;
@@ -1512,6 +1712,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     const input = $("flight-input");
     g.composing = false;
     input.disabled = false;
+    $("flight-pause").title = "";
     input.value = "";
     input.inputMode = g.raw && !matchMedia("(pointer: coarse)").matches ? "none" : "text";
     input.lang = g.raw ? "en" : "zh-Hant";
@@ -1621,11 +1822,20 @@ html,body { margin:0; background:#030818; color:#edfaff; }
         if (!document.activeElement?.closest(controls)) focusFlightInput();
       });
     });
-    $("view-game").addEventListener("keydown", event => {
-      if (event.key === "Escape" && !event.defaultPrevented && !event.isComposing && !flight.composing &&
-          flight.phase === "active" && !event.target.closest("select")) {
+    document.addEventListener("keydown", event => {
+      if (event.defaultPrevented || event.isComposing || flight.composing || event.keyCode === 229 ||
+          event.repeat || event.ctrlKey || event.altKey || event.metaKey) return;
+      if (event.key === "Escape" && (!event.target.closest("select") || !event.target.matches(":open"))) {
         event.preventDefault();
-        pauseFlight("航道已凍結，可隨時繼續。");
+        backFlight();
+      }
+      if (event.key === "Enter" && flight.phase !== "active" &&
+          !event.target.closest("input,select,textarea,[contenteditable]")) {
+        const primary = [...$("view-game").querySelectorAll(".btn-primary")].find(button => button.offsetWidth && !button.disabled);
+        if (primary) {
+          event.preventDefault();
+          primary.click();
+        }
       }
     });
     input.onkeydown = event => {
@@ -1980,6 +2190,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     paintLock(g.lock);
     $("flight-input").value = "";
     $("flight-input").disabled = $("flight-pause").disabled = true;
+    $("flight-pause").title = "出擊已暫停";
     paintNextKey();
     flightMessage("出擊暫停",message,"繼續出擊");
   }
@@ -1991,18 +2202,26 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     syncFlightDifficulty();
     flight.lastFrame = 0;
     $("flight-message").hidden = true;
+    syncFlightNavigation();
     enableFlightInput();
   }
 
   function flightMessage(title, description, action) {
     $("flight-title").textContent = title;
     $("flight-description").textContent = description;
-    $("flight-start").textContent = action;
-    $("flight-return").textContent = flight.returnPanel === "map" ? "回星圖" : "回無盡模式";
-    const result = flight.phase === "ended";
-    $("flight-message").classList.toggle("result",result);
+    const g = flight;
+    const result = g.phase === "ended";
+    const paused = g.phase === "paused";
+    const start = $("flight-start");
+    start.className = "btn-primary";
+    start.innerHTML = action + " <kbd>Enter</kbd>";
+    const back = $("flight-return");
+    back.className = paused || result ? "btn-secondary" : "btn-ghost";
+    back.innerHTML = (paused ? "放棄並返回" : g.phase === "briefing" ? "返回星圖" :
+      g.returnPanel === "map" ? "回星圖" : "回無盡模式") + " <kbd>Esc</kbd>";
     $("flight-result").hidden = $("flight-next").hidden = true;
     $("flight-message").hidden = false;
+    syncFlightNavigation();
   }
 
   function finishFlight() {
@@ -2043,16 +2262,23 @@ html,body { margin:0; background:#030818; color:#edfaff; }
           clean:g.passage && completion === 100 && !g.errors});
       saveStore();
     }
+    renderFlightResult({speed,unit,acc,completion,won,stars,hp:g.hp,kills:g.kills,errors:g.errors});
+  }
+
+  function renderFlightResult(summary) {
+    const g = flight;
+    const {mission} = g;
+    const {speed,unit,acc,completion,won,stars,hp,kills,errors} = g.result = summary;
     const details = [
-      speed + " " + unit, "正確率 " + acc.toFixed(1) + "%", "錯字／鍵 " + g.errors,
-      "擊墜 " + g.kills + " 艘"
+      speed + " " + unit, "正確率 " + acc.toFixed(1) + "%", "錯字／鍵 " + errors,
+      "擊墜 " + kills + " 艘"
     ];
-    if (mission.endless && !g.raw) details.push("目標 " + mission.goal + " 字／分");
-    const title = !g.hp ? "任務失敗・護盾耗盡" : mission.endless ? "出擊結算" :
-      completion === 100 || won ? "任務完成" : "任務未完成";
-    flightMessage(title,details.join(" · "),"再試一次");
+    if (mission.endless && mission.kind !== "raw") details.push("目標 " + mission.goal + " 字／分");
+    const title = mission.endless ? "出擊結算" : !hp ? "任務失敗・護盾耗盡" :
+      won ? "任務完成" : "任務未完成";
+    flightMessage(title,details.join(" · "),"再玩一次");
     if (!mission.endless) {
-      const progress = Math.min(completion,acc);
+      const progress = Math.max(0,Math.min(completion,acc));
       const deficit = value => value >= 95 ? "達標" : "差 " + (Math.ceil((95-value)*10)/10).toFixed(1) + " 個百分點";
       const result = $("flight-result");
       result.innerHTML = `<div class="flight-stars" aria-label="${stars} 顆星">${"★".repeat(stars) + "☆".repeat(3-stars)}</div>
@@ -2062,7 +2288,18 @@ html,body { margin:0; background:#030818; color:#edfaff; }
         <p>完成度 ${completion.toFixed(1)}%（${deficit(completion)}）<br>正確率 ${acc.toFixed(1)}%（${deficit(acc)}）</p>`;
       result.hidden = false;
       const next = g.lessonIndex + 1;
-      $("flight-next").hidden = !MISSIONS[next] || next > lastUnlocked();
+      const nextButton = $("flight-next");
+      const available = won && !!MISSIONS[next] && next <= lastUnlocked();
+      nextButton.hidden = false;
+      nextButton.disabled = !available;
+      nextButton.title = available ? "" : MISSIONS[next] ? "完成度與正確率達成 95% 才解鎖" : "已是戰役最終關";
+      nextButton.className = available ? "btn-primary" : "btn-secondary";
+      nextButton.innerHTML = available ? "下一關 <kbd>Enter</kbd>" : "下一關";
+      if (available) {
+        $("flight-start").className = "btn-secondary";
+        $("flight-start").textContent = "再玩一次";
+        $("flight-return").className = "btn-ghost";
+      }
     }
   }
 
@@ -2808,11 +3045,16 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       const entry = easeFlight(enemy.entry);
       const motion = reduced ? 1 : entry;
       const laneX = lane ? lane[0]*spread+compactOffset : 0;
-      const laneY = enemy.line ? Math.min(h*.79,Math.max(h*.64,panelBottom+83)) :
+      const passageBeside = enemy.line && panelBottom + 30 > h*.62;
+      const laneY = enemy.line ? (passageBeside ? h*.57 : Math.max(h*.45,panelBottom+30)) :
         Math.min(h*.86,Math.max(h*(lane?.[1] ? .69 : .56),panelBottom+(lane?.[1] ? 130 : 101)));
       enemy.laneY ??= laneY;
       enemy.laneY += (laneY-enemy.laneY)*(reduced ? 1 : .16);
       enemy.drawX = lane ? laneX*motion*enemy.z/g.focal + Math.cos(time+enemy.seed)*.13*motion : enemy.x;
+      if (passageBeside) {
+        const sideX = w*.84;
+        enemy.drawX = (sideX-w*.5)*enemy.z/g.focal;
+      }
       enemy.drawY = (enemy.laneY-h*.43)*motion*enemy.z/g.focal + bob*motion;
       const locked = enemy === g.lock;
       const yaw = Math.PI+Math.sin(time*.9+enemy.seed)*.28;
@@ -2832,7 +3074,8 @@ html,body { margin:0; background:#030818; color:#edfaff; }
           escort.x,escort.y,escort.z,.43,yaw,-.18,escort.side*.22);
       }
       c.globalAlpha = locked ? 1 : .62;
-      const hullSize = enemy.scale*(locked ? 1 : .82);
+      const passageScale = passageBeside ? .53 : w < 480 ? 1.12 : .78;
+      const hullSize = enemy.scale*(enemy.line ? passageScale : 1)*(locked ? 1 : .82);
       const hull = ENEMY_HULLS[enemy.type];
       drawMesh(c,hull,FLIGHT_PALETTES[enemy.type],enemy.drawX,enemy.drawY,enemy.z,
         hullSize,yaw,-.18,Math.sin(time+enemy.seed)*.2);
@@ -3413,20 +3656,93 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     }
   });
 
+  // Keep the current sortie in the tab across reloads, outside the progress store.
+  const FLIGHT_CHECKPOINT_KEY = "typing-trainer:flight-checkpoint";
+  const CHECKPOINT_FIELDS = [
+    "time","motionTime","warpAt","hp","score","combo","bestCombo","kills","bossKills","errors",
+    "consecutiveErrors","correct","scoredUnits","completed","required","playedTime","wave",
+    "queue","unspawned","spawned","activateAt","spawnAt","nextWaveAt","warningUntil",
+    "rawOffset","speed","slowUntil","shotSide","pulseAt","frenzyUntil","approach","capacity"
+  ];
+
+  window.addEventListener("pagehide", event => {
+    const g = flight;
+    if (event.persisted || g.demo || !["active","paused","ended"].includes(g.phase)) return;
+    const checkpoint = {
+      phase:g.phase, index:g.lessonIndex, endless:g.mission.endless ? g.mission : null,
+      settingsOverlay:g.settingsOverlay, result:g.result,
+      pauseMessage:$("flight-description").textContent
+    };
+    if (g.phase !== "ended") {
+      checkpoint.state = Object.fromEntries(CHECKPOINT_FIELDS.map(key => [key,g[key]]));
+      checkpoint.difficulty = Object.keys(DIFFICULTIES).find(key => DIFFICULTIES[key] === g.difficulty);
+      checkpoint.lock = g.enemies.indexOf(g.lock);
+      checkpoint.firstTarget = g.enemies.indexOf(g.firstTarget);
+      checkpoint.enemies = g.enemies.map(({tag,word,hint,passage,...enemy}) => enemy);
+    }
+    try {
+      sessionStorage.setItem(FLIGHT_CHECKPOINT_KEY,JSON.stringify({url:location.href,checkpoint}));
+    } catch { /* A blocked session store leaves the URL route available. */ }
+  });
+
+  function restoreFlightCheckpoint(checkpoint) {
+    const g = flight;
+    clearFlightTargets(true);
+    Object.assign(g,checkpoint.state);
+    if (g.mission.endless) g.unspawned = Infinity;
+    g.difficulty = DIFFICULTIES[checkpoint.difficulty] || g.difficulty;
+    for (const saved of checkpoint.enemies) {
+      const enemy = addEnemy(saved.text,saved.x,saved.y,saved.holdZ,saved.type,saved.slot);
+      Object.assign(enemy,saved);
+      enemy.arrived ??= -Infinity;
+      if (enemy.line) {
+        enemy.passage = $("target-readout").querySelector(".target-line");
+        enemy.tag.hidden = true;
+      }
+    }
+    g.lock = g.enemies[checkpoint.lock] || null;
+    g.firstTarget = g.enemies[checkpoint.firstTarget] || (g.spawned ? {} : null);
+    for (const enemy of g.enemies) {
+      if (enemy.line && enemy === g.lock) updateBoss(enemy);
+      else updateFlightTag(enemy);
+    }
+    paintLock(g.lock);
+    paintFlightHud();
+    $("flight-warning").hidden = !g.warningUntil;
+    if (g.warningUntil) $("flight-boss-name").textContent = g.mission.title;
+    $("flight-keyboard-note").toggleAttribute("data-empty",g.correct > 0);
+  }
+
+  function restoreFlightEntry() {
+    let saved;
+    try {
+      saved = JSON.parse(sessionStorage.getItem(FLIGHT_CHECKPOINT_KEY));
+      sessionStorage.removeItem(FLIGHT_CHECKPOINT_KEY);
+    } catch { return false; }
+    if (saved?.url !== location.href || performance.getEntriesByType("navigation")[0]?.type !== "reload") return false;
+    const {checkpoint} = saved;
+    const locked = !checkpoint.endless && checkpoint.index > lastUnlocked();
+    const mission = checkpoint.endless || MISSIONS[checkpoint.index];
+    if (!mission || locked) return false;
+    showFlightPanel(mission.endless ? "endless" : "map",false);
+    startFlight(mission,false,checkpoint);
+    if (checkpoint.settingsOverlay) navigateFlight("settings");
+    return true;
+  }
+
   function routeFlight() {
-    if (["active","paused"].includes(flight.phase)) finishFlight();
     const hash = location.hash.slice(1);
     if (hash === "battle" || hash === "game") {
       showFlightPanel("map");
       startFlight(MISSIONS[0],true);
-    } else showFlightPanel(["map","endless","records"].includes(hash) ? hash : "bridge");
+    } else navigateFlight(hash || "bridge", history.state?.settingsFrom ?? "bridge");
   }
 
   window.__TT_OPEN_GAME = () => navigateFlight("bridge");
   window.addEventListener("hashchange",routeFlight);
   if (!DIFFICULTIES[store.settings.flightDifficulty]) store.settings.flightDifficulty = "standard";
   renderGame();
-  routeFlight();
+  if (!restoreFlightEntry()) routeFlight();
 })();
 </script>
 </body>
