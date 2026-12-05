@@ -57,11 +57,12 @@ button { cursor:pointer; }
 .kb-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
 
 #reward-toast {
-  position: fixed; z-index: 10; top: 16px; right: 16px; max-width: min(88vw, 440px);
+  position: fixed; z-index: 10; bottom: max(16px, env(safe-area-inset-bottom)); left: 50%;
+  width: max-content; max-width: min(88vw, 440px); translate: -50% 0; pointer-events: none;
   padding: 12px 18px; border-radius: 12px; background: #12394b; color: #e5feff;
   box-shadow: 0 8px 36px #00d8ff55; animation: reward-in .4s ease-out;
 }
-@keyframes reward-in { from { opacity: 0; transform: translateY(-10px) scale(.94); } }
+@keyframes reward-in { from { opacity: 0; transform: translateY(10px) scale(.94); } }
 #view-game {
   --ice: #75f9ff; --muted: #a8c8e4; --rim: #368aaa77;
   color: #edfaff; background: #060e21; border: 1px solid #284961; border-radius: 18px;
@@ -104,7 +105,8 @@ button { cursor:pointer; }
 }
 .flight-tag strong { font-size:max(28px, min(4vw, 36px)); }
 .flight-tag small { color:#b0fcff; font-size:14px; font-weight:750; white-space:nowrap; }
-.flight-tag.locked { border-color:#fff591; box-shadow:0 0 16px #ffdc68; z-index:1; }
+.flight-tag.locked small { font-size:14px; white-space:normal; text-align:center; }
+.flight-tag.locked { max-width:min(84vw,280px); border-color:#fff591; box-shadow:0 0 16px #ffdc68; z-index:1; }
 .flight-warning {
   position:absolute; top:9px; inset-inline:0; padding:6px; text-align:center; font-weight:900;
   color:#ffe0e6; background:linear-gradient(90deg,transparent,#a8133be8,transparent);
@@ -183,6 +185,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
 }
 #view-game button:focus-visible, #view-game select:focus-visible { outline:2px solid var(--ice); outline-offset:2px; }
 #view-game button:hover:not(:disabled), .flight-nav [aria-current="page"] { border-color:var(--ice); color:var(--ice); }
+#flight-difficulty:disabled { pointer-events:none; }
 #view-game button:disabled { opacity:.44; cursor:default; }
 .flight-hud { grid-template-columns:1.4fr repeat(4,1fr); }
 .flight-stage { flex:1; min-height:0; height:auto; }
@@ -197,9 +200,9 @@ html,body { margin:0; background:#030818; color:#edfaff; }
   content:""; position:absolute; inset:-5px; border:1px dashed #fff591; border-radius:9px;
 }
 
-.flight-chain { inset:58% 0 auto; font-size:clamp(22px,4vw,40px); z-index:1; }
-.flight-toast { position:absolute; inset:47% 0 auto; z-index:1; text-align:center; pointer-events:none;
-  font-size:clamp(28px,4.5vw,46px); font-weight:900; color:#caffff;
+.flight-chain { inset:calc(42% + 58px) 0 auto; font-size:clamp(22px,4vw,40px); line-height:1.1; z-index:1; }
+.flight-toast { position:absolute; inset:42% 0 auto; z-index:1; text-align:center; pointer-events:none;
+  font-size:clamp(28px,4.5vw,46px); line-height:1.1; font-weight:900; color:#caffff;
   text-shadow:0 2px 5px #000,0 0 18px #007fa6,0 0 8px #000;
 }
 .flight-toast.miss { color:#ffd0d9; text-shadow:0 2px 5px #000,0 0 16px #b10033; }
@@ -263,7 +266,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
 .records-grid section { padding:4px 14px 12px; border:1px solid var(--rim); border-radius:8px; background:#0b1b33; }
 .records-grid table { border-collapse:collapse; text-align:left; }
 .records-grid th,.records-grid td { padding:3px 14px 3px 0; }
-#history-chart { display:block; width:100%; height:120px; background:#e6f2fc; border-radius:8px; max-width:760px; }
+#history-chart { display:block; width:100%; height:120px; background:#091426; border-radius:8px; max-width:760px; }
 .keyboard { background:#081427; border-color:var(--rim); }
 #view-game .keyboard .key { background:var(--f); color:#132036; border:1px solid #03112750; }
 #view-game .keyboard .key .sub { color:#32455e; }
@@ -286,8 +289,6 @@ html,body { margin:0; background:#030818; color:#edfaff; }
   .flight-input-row input { font-size:16px; }
   .flight-status { font-size:.74rem; }
   .flight-tag { padding:2px 5px; min-width:37px; }
-  .flight-toast { top:62%; }
-  .flight-chain { top:79%; }
   #view-game .keyboard .key { min-width:0; }
   #view-game .keyboard .key.space { min-width:135px; }
   .kb-legend { gap:3px 6px; margin-top:3px; font-size:.63rem; }
@@ -689,7 +690,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     if (!svg) return;
     const w = 640, h = 180, padL = 36, padR = 10, padT = 16, padB = 28;
     if (!rows.length) {
-      svg.innerHTML = "<text x=\"320\" y=\"90\" text-anchor=\"middle\" fill=\"#7a6a5e\" font-size=\"14\">尚無資料</text>";
+      svg.innerHTML = "<text x=\"320\" y=\"90\" text-anchor=\"middle\" fill=\"#bed2e6\" font-size=\"14\">還沒有足夠資料</text>";
       return;
     }
     const vals = rows.map(function (r) { return r.speed || 0; });
@@ -699,7 +700,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       return padL + i * (w - padL - padR) / (rows.length - 1);
     }
     function y(v) { return padT + (1 - v / max) * (h - padT - padB); }
-    const colors = { en: "#c45c3e", zh: "#5c8a66", zy: "#a07941" };
+    const colors = { en: "#f6ae88", zh: "#78e3cd", zy: "#f1cf87" };
     const paths = { en: [], zh: [], zy: [] };
     let dots = "";
     rows.forEach(function (r, i) {
@@ -711,14 +712,14 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     const axis = [0, 0.5, 1].map(function (t) {
       const v = max * t;
       const yy = y(v);
-      return "<line x1=\"" + padL + "\" x2=\"" + (w - padR) + "\" y1=\"" + yy + "\" y2=\"" + yy + "\" stroke=\"#e4d6c6\" /><text x=\"" + (padL - 6) + "\" y=\"" + (yy + 4) + "\" text-anchor=\"end\" fill=\"#7a6a5e\" font-size=\"11\">" + Math.round(v) + "</text>";
+      return "<line x1=\"" + padL + "\" x2=\"" + (w - padR) + "\" y1=\"" + yy + "\" y2=\"" + yy + "\" stroke=\"#2c4059\" /><text x=\"" + (padL - 6) + "\" y=\"" + (yy + 4) + "\" text-anchor=\"end\" fill=\"#bed2e6\" font-size=\"11\">" + Math.round(v) + "</text>";
     }).join("");
     const lines = Object.keys(paths).filter(function (lang) { return paths[lang].length > 1; })
       .map(function (lang) {
         return '<path d="M ' + paths[lang].join(" L ") + '" fill="none" stroke="' + colors[lang] + '" stroke-width="2"/>';
       }).join("");
     svg.innerHTML = axis + lines + dots +
-      '<text x="' + padL + '" y="' + (h - 6) + '" fill="#7a6a5e" font-size="11">中文字／分鐘</text>';
+      '<text x="' + padL + '" y="' + (h - 6) + '" fill="#bed2e6" font-size="11">中文字／分鐘</text>';
   }
 
   const BADGES = [
@@ -772,7 +773,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       shot: [[640,140,.09,.09,"sawtooth"]],
       burst: [[640,160,.09,.08,"sawtooth"], [180,38,.25,.17,"triangle"]],
       miss: [[145,65,.085,.11,"square"]],
-      impact: [[110,30,.35,.24,"sawtooth"]],
+      impact: [[123,34,.38,.24,"sawtooth"],[66,26,.44,.22,"triangle"]],
       alarm: [[260,520,.22,.16,"triangle"], [250,630,.28,.16,"triangle",.29]],
       boss: [[150,28,.56,.22,"sawtooth"], [72,22,.7,.21,"triangle"]],
       reward: [[392,392,.19,.12,"triangle"], [523,523,.2,.12,"triangle",.1], [659,784,.33,.14,"triangle",.2]]
@@ -940,7 +941,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     const canvas = $("flight-canvas");
     flight = {
       ctx:canvas.getContext("2d"), phase:"ready", panel:"bridge", time:0, motionTime:0, lastFrame:0,
-      enemies:[], bursts:[], lasers:[], damage:[], stars:makeStars(145), shake:0,
+      enemies:[], bursts:[], lasers:[], damage:[], shake:0,
       low:store.settings.flightQuality ? store.settings.flightQuality === "low" : matchMedia("(pointer: coarse)").matches,
       hints:!store.settings.hideZhuyin
     };
@@ -991,7 +992,14 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     $("flight-next").onclick = () => startFlight(MISSIONS[MISSIONS.indexOf(flight.mission)+1]);
     $("flight-return").onclick = () => navigateFlight(flight.returnPanel);
     $("flight-pause").onclick = () => pauseFlight("航道已凍結，可隨時繼續。");
-    $("flight-finish").onclick = () => finishFlight();
+    $("flight-finish").onclick = () => {
+      const g = flight;
+      if (!g.mission?.endless || !["active","paused"].includes(g.phase)) return;
+      const confirmed = window.confirm("要結束這次無盡出擊並結算嗎？");
+      g.lastFrame = 0;
+      if (confirmed) finishFlight();
+      else if (g.phase === "active") $("flight-input").focus({preventScroll:true});
+    };
     $("flight-pad").innerHTML = keyboardHTML();
     $("flight-pad").onpointerdown = event => event.preventDefault();
     $("flight-pad").onclick = event => {
@@ -1020,6 +1028,13 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     showFlightPanel(panel);
   }
 
+  function syncFlightDifficulty() {
+    const select = $("flight-difficulty");
+    select.disabled = flight.phase === "active";
+    select.parentElement.title = select.title = select.disabled ? "出擊中無法更改，可先暫停或結束後再調" :
+      flight.phase === "paused" ? "難度調整會在下次出擊生效" : "";
+  }
+
   function showFlightPanel(panel) {
     const g = flight;
     g.phase = "ready";
@@ -1029,7 +1044,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     g.damage.length = g.bursts.length = g.lasers.length = 0;
     $("view-game").classList.remove("in-flight");
     $("view-game").dataset.panel = panel;
-    $("flight-difficulty").disabled = false;
+    syncFlightDifficulty();
     $("flight-console").hidden = $("flight-hud").hidden = $("flight-warning").hidden = $("flight-message").hidden = true;
     const pane = $("flight-panel");
     pane.hidden = false;
@@ -1106,19 +1121,20 @@ html,body { margin:0; background:#030818; color:#edfaff; }
   function renderRecords(pane) {
     const today = todayStr();
     const daily = Object.entries(store.daily).sort(([a],[b]) => b.localeCompare(a)).slice(0,7);
+    const stat = value => value > 0 ? Math.round(value) : "—";
     const streak = store.streak.last && Date.parse(today) - Date.parse(store.streak.last) <= 86400000 ?
       store.streak.count : 0;
     pane.innerHTML = `<h2>飛行員紀錄</h2>
-      <p>等級 ${level()}　·　${store.xp} XP　·　連續出擊 ${streak} 天</p>
+      <p>等級 ${level()}　·　${stat(store.xp)} XP　·　連續出擊 ${stat(streak)} 天</p>
       ${store.games.length ? "" : "<p>先去打一場戰役或無盡模式，出擊後即可查看紀錄。</p>"}
       <h3>注音鍵熱圖</h3><label>依 <select id="heat-metric"><option value="err">錯誤率</option><option value="spd">速度</option></select></label>
       <div class="keyboard" id="heat-kb">${keyboardHTML(false)}</div>
       <div class="records-grid">
         <section><h3>徽章</h3><ul>${BADGES.map(([id,title]) =>
           `<li>${store.badges[id] ? "✓" : "○"} ${title}</li>`).join("")}</ul>
-          <p>營建法規全對 ${LAW_SENTENCES.filter(line => store.lawClears[line]).length}／${LAW_SENTENCES.length}</p></section>
+          <p>營建法規全對 ${stat(LAW_SENTENCES.filter(line => store.lawClears[line]).length)}／${LAW_SENTENCES.length}</p></section>
         <section><h3>每日最佳</h3>${daily.length ? `<table><thead><tr><th>日期</th><th>字／分</th><th>鍵／分</th></tr></thead><tbody>${daily.map(([date,best]) =>
-          `<tr><td>${esc(date)}</td><td>${Math.round(best.zhBest || 0)}</td><td>${Math.round(best.zyBest || 0)}</td></tr>`).join("")}</tbody></table>` : "<p>尚無出擊紀錄</p>"}</section>
+          `<tr><td>${esc(date)}</td><td>${stat(best.zhBest)}</td><td>${stat(best.zyBest)}</td></tr>`).join("")}</tbody></table>` : "<p>還沒有足夠資料</p>"}</section>
       </div>
       <h3>速度曲線</h3><svg id="history-chart" viewBox="0 0 640 180" role="img" aria-label="最近二十筆中文速度"></svg>`;
     drawChart($("history-chart"), store.history.filter(r => r.lang === "zh").slice(-20));
@@ -1186,7 +1202,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     $("view-game").classList.add("in-flight");
     $("view-game").dataset.panel = "battle";
     $("view-game").querySelectorAll("[data-panel]").forEach(button => button.setAttribute("aria-current","false"));
-    $("flight-difficulty").disabled = true;
+    syncFlightDifficulty();
     $("flight-warning").hidden = $("flight-panel").hidden = $("flight-message").hidden = true;
     $("flight-hud").hidden = $("flight-console").hidden = false;
     $("flight-finish").hidden = !mission.endless;
@@ -1376,13 +1392,17 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     const hint = enemy.tag.lastChild;
     const left = enemy.line ? enemy.line[enemy.progress] || "" : enemy.text.slice(enemy.progress);
     enemy.tag.firstChild.textContent = enemy.line ? enemy.text : left;
-    const reading = Array.from(left,ch => ZHUYIN_DICT[ch] || "").filter(Boolean).join(" ");
+    const reading = Array.from(left,ch => ZHUYIN_DICT[ch]).filter(Boolean).map(syllable => {
+      const symbols = Array.from(syllable);
+      if (!/[ˊˇˋ˙]/.test(syllable)) symbols.push("␣");
+      return symbols.join(" · ");
+    }).join(" / ");
     if (g.raw && enemy.codes) {
       const remaining = enemy.codes.slice(enemy === g.lock ? g.rawOffset : 0);
-      const keys = remaining.map(code => code === "Space" ? "空白" : KEY_LABELS[code]).join(" ");
+      const keys = remaining.map(code => code === "Space" ? "␣" : KEY_LABELS[code]).join(" · ");
       if (g.hanKeys) {
-        const symbols = remaining.map(code => code === "Space" ? "空白" : CODE_TO_ZHUYIN[code]).join("");
-        hint.textContent = symbols + " · " + keys;
+        const symbols = remaining.map(code => code === "Space" ? "␣" : CODE_TO_ZHUYIN[code]).join(" · ");
+        hint.textContent = symbols + " / " + keys;
       } else {
         if (remaining.length < enemy.codes.length) {
           enemy.tag.firstChild.textContent = remaining.map(code => code === "Space" ? "一聲" : CODE_TO_ZHUYIN[code]).join("");
@@ -1535,7 +1555,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       g.comboAnimation = chain.animate(motionReduced.matches ?
         [{opacity:1},{opacity:0}] :
         [{opacity:1,transform:"scale(.8)"},{opacity:1,transform:"scale(1.12)",offset:.25},
-         {opacity:0,transform:"translateY(-22px)"}],{duration:470,fill:"forwards"});
+         {opacity:0,transform:"scale(1.04)"}],{duration:470,fill:"forwards"});
     }
     if (destroy) {
       removeEnemy(enemy);
@@ -1556,6 +1576,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     const g = flight;
     if (g?.phase !== "active") return;
     g.phase = "paused";
+    syncFlightDifficulty();
     g.composing = false;
     paintLock(g.lock);
     $("flight-input").value = "";
@@ -1568,6 +1589,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     prepareAudio();
     flight.demo = false;
     flight.phase = "active";
+    syncFlightDifficulty();
     flight.lastFrame = 0;
     $("flight-message").hidden = true;
     enableFlightInput();
@@ -1588,6 +1610,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     const g = flight;
     if (!["active","paused"].includes(g.phase)) return;
     g.phase = "ended";
+    syncFlightDifficulty();
     g.composing = false;
     clearFlightFeedback();
     clearFlightTargets();
@@ -1741,16 +1764,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     paintFlightHud();
     if (!flight.hp) finishFlight();
     flight.shake = 11;
-    flight.impactUntil = flight.time + .42;
-  }
-
-  function makeStars(count) {
-    return Array.from({length:count}, (_, i) => ({
-      angle:Math.random() * Math.PI * 2, radius:.36 + Math.random() * 8,
-      z:Math.random() * 36, speed:2.5 + Math.random() * 4.5,
-      color:["#5addee","#917bff","#e2e8ff","#f989c5"][i % 4],
-      size:.35 + Math.random() * 1.8
-    }));
+    flight.impactUntil = flight.time + .54;
   }
 
   function project(x, y, z) {
@@ -1771,66 +1785,152 @@ html,body { margin:0; background:#030818; color:#edfaff; }
   }
 
   function buildBackdrop() {
-    const { width:w, height:h, low } = flight;
-    const layer = document.createElement("canvas");
-    layer.width = Math.ceil(w);
-    layer.height = Math.ceil(h);
-    const c = layer.getContext("2d");
-    c.fillStyle = "#030718";
-    c.fillRect(0,0,w,h);
-    function cloud(x,y,r,color,sy = 1) {
-      c.save();
-      c.translate(x,y);
-      c.scale(1,sy);
-      const glow = c.createRadialGradient(0,0,0,0,0,r);
-      glow.addColorStop(0,color);
-      glow.addColorStop(1,"transparent");
-      c.fillStyle = glow;
-      c.fillRect(-r,-r,r*2,r*2);
-      c.restore();
+    const {width:w, height:h, low} = flight;
+    const random = (x,y) => {
+      let hash = Math.imul(x,374761393) + Math.imul(y,668265263) | 0;
+      hash = Math.imul(hash ^ (hash >>> 13),1274126177);
+      return ((hash ^ (hash >>> 16)) >>> 0) / 4294967296;
+    };
+    function noise(x,y) {
+      const i = Math.floor(x), j = Math.floor(y);
+      let u = x-i, v = y-j;
+      u *= u*(3-2*u);
+      v *= v*(3-2*v);
+      const a = random(i,j), b = random(i,j+1);
+      return (a+(random(i+1,j)-a)*u)*(1-v) + (b+(random(i+1,j+1)-b)*u)*v;
     }
-    c.globalCompositeOperation = "lighter";
-    cloud(w*.5,h*.43,w*.55,"#1d2c67",.52);
-    cloud(w*.26,h*.64,w*.42,"#39206a",.47);
-    cloud(w*.73,h*.25,w*.43,"#11284d",.53);
-    if (!low) {
-      c.save();
-      c.translate(w*.5,h*.45);
-      c.rotate(-.34);
-      for (let i = 0; i < 22; i++) {
-        const x = (i / 21 - .5) * w;
-        const y = (Math.sin(i * 1.33) * .085 + Math.cos(i*.43) * .12) * h;
-        cloud(x,y,w*(.065+(i%4)*.022),i%3 === 0 ? "#1a3a6c85" : i%3 === 1 ? "#561e665f" : "#1758766e",.42);
+    function canvas(width,height) {
+      const layer = document.createElement("canvas");
+      layer.width = Math.ceil(width);
+      layer.height = Math.ceil(height);
+      return layer;
+    }
+    const base = canvas(w,h);
+    const c = base.getContext("2d");
+    // Sample the continuous clouds at reduced resolution. Stars are painted at full size below.
+    const clouds = canvas(Math.min(low ? 220 : 480,w),Math.min(low ? 140 : 320,h));
+    const ctx = clouds.getContext("2d");
+    const pixels = ctx.createImageData(clouds.width,clouds.height);
+    for (let y = 0; y < clouds.height; y++) {
+      for (let x = 0; x < clouds.width; x++) {
+        const u = x/clouds.width, v = y/clouds.height;
+        const broad = noise(u*7+11,v*6);
+        const detail = noise(u*42,v*28+26);
+        const distance = v-.79+u*.56+.045*Math.sin(u*9);
+        const dust = Math.exp(-Math.pow((distance+(broad-.5)*.19+(detail-.5)*.056)/.045,2));
+        const band = Math.exp(-Math.pow(distance/(.087+broad*.12),2));
+        const glow = 34*band*(.30+.48*broad+.22*detail)*(1-.85*dust);
+        const warm = Math.exp(-(((u-.24)/.19)**2+((v-.57)/.19)**2))*broad*12;
+        const cool = Math.exp(-(((u-.73)/.20)**2+((v-.26)/.16)**2))*detail*10;
+        const grain = random(x,y)*2;
+        const p = 4*(y*clouds.width+x);
+        pixels.data[p] = 3+glow+warm+cool*.35+grain;
+        pixels.data[p+1] = 5+glow*.96+warm*.74+cool*.65+grain;
+        pixels.data[p+2] = 10+glow+warm*.49+cool+grain;
+        pixels.data[p+3] = 255;
       }
-      c.restore();
-      cloud(w*.488,h*.447,w*.18,"#4182c26a",.6);
     }
-    c.globalCompositeOperation = "source-over";
-    for (let i = 0; i < (low ? 75 : 225); i++) {
-      const x = (Math.sin(i*191.73) * .5 + .5) * w;
-      const y = (Math.cos(i*73.38) * .5 + .5) * h;
-      c.fillStyle = i % 7 ? "#abbbf776" : "#e3f9ffbd";
-      c.fillRect(x,y,i%7 ? 1 : 1.8,i%7 ? 1 : 1.8);
+    ctx.putImageData(pixels,0,0);
+    c.drawImage(clouds,0,0,w,h);
+
+    const overscan = 18;
+    const middle = canvas(w+2*overscan,h+2*overscan);
+    const near = canvas(middle.width,middle.height);
+    const layers = [c,middle.getContext("2d"),near.getContext("2d")];
+    const twinkles = [], trailStars = [];
+    const count = Math.round(Math.max(280,Math.min(2600,w*h/290))*(low ? .42 : 1));
+    for (let i = 0; i < count; i++) {
+      const layer = i < count*.7 ? 0 : i < count*.93 ? 1 : 2;
+      const ctx = layers[layer];
+      const x = random(i,51)*ctx.canvas.width;
+      const spread = random(i,53);
+      const y = layer === 0 && i%3 !== 0 ?
+        h*(.79-x/w*.56-.045*Math.sin(x/w*9)+(spread-.5)*(.15+random(i,47)*.48)) :
+        spread*ctx.canvas.height;
+      const magnitude = random(i,61)**5;
+      const brightness = (.15+.80*magnitude)*[.60,.79,1][layer];
+      const radius = (.31+.85*magnitude)*[.76,.89,1][layer];
+      const temperature = random(i,63);
+      const color = temperature < .13 ? "178,204,240" : temperature < .82 ? "237,239,232" :
+        temperature < .94 ? "240,220,175" : temperature < .985 ? "233,169,124" : "222,140,124";
+      if (magnitude > .78) {
+        const halo = radius*(low ? 2.5 : 4.8);
+        const glow = ctx.createRadialGradient(x,y,0,x,y,halo);
+        glow.addColorStop(0,`rgba(${color},${brightness*.29})`);
+        glow.addColorStop(1,`rgba(${color},0)`);
+        ctx.fillStyle = glow;
+        ctx.fillRect(x-halo,y-halo,2*halo,2*halo);
+      }
+      ctx.fillStyle = `rgba(${color},${brightness})`;
+      ctx.beginPath();
+      ctx.arc(x,y,radius,0,Math.PI*2);
+      ctx.fill();
+      if (layer === 2 && magnitude > .72) trailStars.push({x,y,color});
+      if ((!low || i%3 === 0) && layer > 0 && magnitude > .86 && twinkles.length < 12) {
+        twinkles.push({x,y,layer,color,radius,phase:random(i,65)*Math.PI*2});
+      }
     }
-    const px = w*.84, py = h*.23, pr = Math.min(w,h)*.123;
-    c.save();
-    c.translate(px,py);
-    c.rotate(-.44);
-    for (let i = 0; i < 5; i++) {
-      c.beginPath(); c.ellipse(0,0,pr*(1.34+i*.13),pr*(.25+i*.055),0,0,Math.PI*2);
-      c.strokeStyle = "#7c9cf04c"; c.lineWidth = i % 2 ? 1 : 2; c.stroke();
+    drawBackdropPlanet(c,w*.83,h*.24,Math.min(w,h)*.058,noise);
+    return {base,middle,near,overscan,twinkles,trailStars};
+  }
+
+  function drawBackdropPlanet(c,cx,cy,radius,noise) {
+    const sprite = document.createElement("canvas");
+    const size = sprite.width = sprite.height = Math.ceil(radius*4.6);
+    const ctx = sprite.getContext("2d");
+    const pixels = ctx.createImageData(size,size);
+    const tilt = .34, lx = -.57, ly = -.68, lz = .46;
+    const cos = Math.cos(.32), sin = Math.sin(.32);
+    function ringOpacity(r) {
+      if (r < 1.26 || r > 2.15) return 0;
+      const gap = Math.abs(r-1.88) < .035 ? .13 : 1;
+      return gap*(.19+.11*Math.sin(r*62)+.08*noise(r*38,3));
     }
-    const planet = c.createRadialGradient(-pr*.46,-pr*.48,pr*.02,0,0,pr);
-    planet.addColorStop(0,"#89a3d7"); planet.addColorStop(.34,"#43588a");
-    planet.addColorStop(.76,"#172346"); planet.addColorStop(.97,"#080e24"); planet.addColorStop(1,"#778be2");
-    c.fillStyle = planet;
-    c.beginPath(); c.arc(0,0,pr,0,Math.PI*2); c.fill();
-    for (let i = 0; i < 5; i++) {
-      c.beginPath(); c.ellipse(0,0,pr*(1.34+i*.13),pr*(.25+i*.055),0,0,Math.PI);
-      c.strokeStyle = "#98b5ea78"; c.stroke();
+    for (let j = 0; j < size; j++) {
+      for (let i = 0; i < size; i++) {
+        const sx = (i+.5-size/2)/radius, sy = (j+.5-size/2)/radius;
+        const x = sx*cos-sy*sin, y = sx*sin+sy*cos;
+        const d = Math.hypot(x,y), z = Math.sqrt(Math.max(0,1-d*d));
+        const ringZ = y/tilt, ringR = Math.hypot(x,y,ringZ);
+        const ring = ringOpacity(ringR);
+        let red = 0, green = 0, blue = 0, alpha = 0;
+        if (d <= 1) {
+          const light = Math.max(0,x*lx+y*ly+z*lz);
+          const t = (tilt*z-y)/(ly-tilt*lz);
+          const shadow = t > 0 ? ringOpacity(Math.hypot(x+t*lx,y+t*ly,z+t*lz)) : 0;
+          const latitude = y*.95-z*.32;
+          const bands = .83+.13*Math.sin(latitude*24+noise(x*3,y*3)*1.5)+.09*noise(x*8,y*14);
+          const lit = Math.pow(light,.72)*bands*(1-shadow*2.1);
+          const rim = (1-z)**3*light;
+          red = 9+122*lit+47*rim;
+          green = 10+110*lit+58*rim;
+          blue = 15+91*lit+74*rim;
+          alpha = Math.min(1,(1-d)*radius+.5);
+        } else if (d < 1.06) {
+          red = 84;
+          green = 103;
+          blue = 130;
+          alpha = .29*Math.max(0,x*lx+y*ly)*(1-(d-1)/.06);
+        }
+        if (ring && (d > 1 || ringZ > z)) {
+          const alongLight = x*lx+y*ly+ringZ*lz;
+          const shadowed = alongLight < 0 && ringR*ringR-alongLight*alongLight < 1;
+          const a = ring*(shadowed ? .20 : 1);
+          const combined = a+alpha*(1-a);
+          red = (159*a+red*alpha*(1-a))/combined;
+          green = (147*a+green*alpha*(1-a))/combined;
+          blue = (129*a+blue*alpha*(1-a))/combined;
+          alpha = combined;
+        }
+        const p = 4*(j*size+i);
+        pixels.data[p] = red;
+        pixels.data[p+1] = green;
+        pixels.data[p+2] = blue;
+        pixels.data[p+3] = alpha*255;
+      }
     }
-    c.restore();
-    return layer;
+    ctx.putImageData(pixels,0,0);
+    c.drawImage(sprite,cx-size/2,cy-size/2);
   }
 
   function pathLine(c, a, b) {
@@ -1840,31 +1940,35 @@ html,body { margin:0; background:#030818; color:#edfaff; }
   }
 
   function drawStarfield(c) {
-    const { stars, motionTime:time, low, width, height, focal } = flight;
-    const cx = width*.5, cy = height*.43;
-    const drift = Math.sin(time*.2)*.14;
-    c.globalCompositeOperation = low ? "source-over" : "lighter";
-    for (let i = 0; i < (low ? 64 : stars.length); i++) {
-      const s = stars[i];
-      const z = 1 + (36 + s.z - (time * s.speed) % 36) % 36;
-      if (z > 35) continue;
-      const turn = s.angle + (1 - z / 37) * .8 + drift;
-      const x = Math.cos(turn) * s.radius;
-      const y = Math.sin(turn) * s.radius * .72;
-      const scale = focal/z;
-      const trail = 1.5 + 3.8 / z;
-      const tailScale = s.radius*focal/(z+trail);
-      const midScale = s.radius*focal/(z+trail*.44);
-      c.globalAlpha = (1-z/37)*.73;
-      c.strokeStyle = s.color;
-      c.lineWidth = Math.min(3,s.size*(.55+5/z));
-      c.beginPath();
-      c.moveTo(cx+Math.cos(turn-.07)*tailScale,cy+Math.sin(turn-.07)*tailScale*.72);
-      c.quadraticCurveTo(cx+Math.cos(turn-.03)*midScale,cy+Math.sin(turn-.03)*midScale*.72,cx+x*scale,cy+y*scale);
-      c.stroke();
+    const {backdrop, motionTime:time, phase, mission, warningUntil, time:battleTime} = flight;
+    const reduced = motionReduced.matches;
+    const x = reduced ? 0 : Math.sin(time*.44)*8;
+    const y = reduced ? 0 : Math.sin(time*.32)*5;
+    const {base,middle,near,overscan,twinkles,trailStars} = backdrop;
+    c.drawImage(base,0,0);
+    c.drawImage(middle,x*.28-overscan,y*.28-overscan);
+    c.drawImage(near,x-overscan,y-overscan);
+    if (!reduced) {
+      const boost = phase === "active" && (warningUntil > battleTime || mission.endless && tempo() > 1);
+      const dx = Math.cos(time*.44)*(boost ? 6 : 1.3);
+      const dy = Math.cos(time*.32)*(boost ? 3 : .65);
+      c.lineWidth = .7;
+      for (const star of trailStars) {
+        const px = star.x+x-overscan, py = star.y+y-overscan;
+        c.strokeStyle = `rgba(${star.color},${boost ? .19 : .095})`;
+        c.beginPath();
+        c.moveTo(px,py);
+        c.lineTo(px-dx,py-dy);
+        c.stroke();
+      }
+      for (const star of twinkles) {
+        const drift = star.layer === 1 ? .28 : 1;
+        c.fillStyle = `rgba(${star.color},${.055+.045*Math.sin(time*1.6+star.phase)})`;
+        c.beginPath();
+        c.arc(star.x+x*drift-overscan,star.y+y*drift-overscan,star.radius,0,Math.PI*2);
+        c.fill();
+      }
     }
-    c.globalAlpha = 1;
-    c.globalCompositeOperation = "source-over";
   }
 
   function drawMesh(c, mesh, palette, x, y, z, size, yaw, pitch, roll) {
@@ -2031,10 +2135,9 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     const shake = motionReduced.matches ? 0 : g.shake;
     const jx = Math.sin(g.time*137)*shake, jy = Math.cos(g.time*113)*shake*.58;
     c.setTransform(ratio,0,0,ratio,0,0);
-    c.drawImage(g.backdrop,0,0,w,h);
+    drawStarfield(c);
     c.save();
     c.translate(jx,jy);
-    drawStarfield(c);
     // Render far-to-near without allocating a sorted copy on every frame.
     const ordered = g.drawOrder ||= [];
     ordered.length = 0;
@@ -2105,11 +2208,17 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       c.fillRect(0,0,w,h);
     }
     if (g.impactUntil > g.time) {
-      const edge = c.createRadialGradient(w/2,h/2,Math.min(w,h)*.18,w/2,h/2,Math.hypot(w,h)/2);
-      edge.addColorStop(0,"#ff174400");
-      edge.addColorStop(1,`rgba(255,23,68,${(g.impactUntil-g.time)*2})`);
+      c.save();
+      c.translate(w/2,h/2);
+      c.scale(w/2,h/2);
+      const edge = c.createRadialGradient(0,0,.48,0,0,1);
+      edge.addColorStop(0,"#ff163500");
+      edge.addColorStop(.55,"#ea123739");
+      edge.addColorStop(1,"#ff1635df");
+      c.globalAlpha = Math.min(1,(g.impactUntil-g.time)/.38);
       c.fillStyle = edge;
-      c.fillRect(0,0,w,h);
+      c.fillRect(-1,-1,2,2);
+      c.restore();
     }
   }
 
