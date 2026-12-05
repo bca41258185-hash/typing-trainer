@@ -2,26 +2,10 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>勇志的注音打字訓練</title>
 <style>
-
 :root {
-  --bg: #f3ebe0;
-  --paper: #fffaf3;
-  --ink: #3a2f28;
-  --muted: #7a6a5e;
-  --line: #e4d6c6;
-  --sage: #5c8a66;
-  --sage-s: #dceade;
-  --terra: #c45c3e;
-  --terra-s: #f6ddd5;
-  --gold: #c9a06a;
-  --ok: #2d7a4a;
-  --ok-s: #d5efde;
-  --bad: #c4473a;
-  --bad-s: #f8d6d1;
-  --shadow: 0 8px 28px rgba(80, 50, 30, .08);
   --finger-lp: #f0c4c8;
   --finger-lr: #f0d0a8;
   --finger-lm: #e4e4b0;
@@ -33,124 +17,11 @@
   --finger-th: #ddd6ca;
   font-family: system-ui, "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", "Heiti TC", sans-serif;
 }
-* { box-sizing: border-box; }
-html, body { margin: 0; background: var(--bg); color: var(--ink); }
-body { min-height: 100vh; }
-button, select, input, textarea { font: inherit; color: inherit; }
-button { cursor: pointer; }
-.hidden { display: none !important; }
-
-#app { max-width: 1080px; margin: 0 auto; padding: 16px 18px 48px; }
-
-header.app {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px;
-  margin-bottom: 18px;
-}
-header.app h1 { font-size: 1.35rem; margin: 0; letter-spacing: .04em; font-weight: 700; }
-header.app .sub { color: var(--muted); font-size: .9rem; margin: 2px 0 0; }
-.brand { flex: 1 1 auto; min-width: 180px; }
-nav.tabs { display: flex; flex-wrap: wrap; gap: 8px; }
-nav.tabs button, .btn {
-  border: 1px solid var(--line); background: var(--paper);
-  border-radius: 999px; padding: 8px 16px; box-shadow: var(--shadow);
-}
-nav.tabs button.active, .btn.primary {
-  background: var(--ink); color: #fffaf3; border-color: var(--ink);
-}
-.btn.primary:hover { filter: brightness(1.08); }
-.btn.ghost { background: transparent; box-shadow: none; }
-.btn.danger { color: var(--bad); border-color: #e8b8b0; }
-.btn:disabled { opacity: .45; cursor: not-allowed; }
-.btn.sage { background: var(--sage); color: #fff; border-color: var(--sage); }
-
-.pills { display: flex; gap: 10px 16px; flex-wrap: wrap; color: var(--muted); font-size: .92rem; }
-.pills .hi { color: var(--terra); font-weight: 700; }
-.pills .ok { color: var(--sage); font-weight: 700; }
-
-.card {
-  background: var(--paper); border: 1px solid var(--line);
-  border-radius: 16px; padding: 18px 18px 16px; box-shadow: var(--shadow);
-}
-.card h2 { margin: 0 0 6px; font-size: 1.12rem; }
-.lead { margin: 0 0 14px; color: var(--muted); line-height: 1.6; }
-
-.toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
-.toolbar button { border-radius: 10px; }
-
-.grid-lessons {
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-  gap: 10px;
-}
-.lesson {
-  text-align: left; border: 1px solid var(--line); background: #fff;
-  border-radius: 14px; padding: 12px 14px; box-shadow: none;
-  display: flex; flex-direction: column; gap: 4px; min-height: 108px;
-}
-.lesson .num { font-size: .75rem; color: var(--muted); letter-spacing: .04em; }
-.lesson .title { font-weight: 700; }
-.lesson .meta { font-size: .82rem; color: var(--muted); }
-.lesson.passed { border-color: #bad9c2; background: var(--sage-s); }
-.lesson.locked { opacity: .55; cursor: not-allowed; background: #f3eee8; }
-.lesson.next { outline: 2px solid var(--terra); }
-.lesson:not(.locked):hover { border-color: var(--gold); }
-
-.form-grid { display: grid; gap: 14px; grid-template-columns: 1fr 1fr; }
-@media (max-width: 720px) { .form-grid { grid-template-columns: 1fr; } }
-label.field { display: flex; flex-direction: column; gap: 6px; font-size: .9rem; }
-label.field span { color: var(--muted); }
-select, input[type="number"], input[type="text"], textarea#custom-text, textarea#typer {
-  border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px;
-  background: #fff; width: 100%;
-}
-textarea#custom-text { min-height: 90px; resize: vertical; }
-.full { grid-column: 1 / -1; }
-.row-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-
-.stats {
-  display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
-  margin-bottom: 12px;
-}
-@media (max-width: 560px) { .stats { grid-template-columns: repeat(2, 1fr); } }
-.stat { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
-.stat .k { font-size: .78rem; color: var(--muted); }
-.stat .v { font-size: 1.35rem; font-weight: 700; letter-spacing: .02em; }
-.stat .v.warn { color: var(--terra); }
-.stat .v.good { color: var(--sage); }
-
-.practice-top { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
-.toggles { display: flex; gap: 8px; flex-wrap: wrap; }
-.toggles label { display: flex; align-items: center; gap: 6px; font-size: .86rem; color: var(--muted); user-select: none; }
-
-.hint-bar {
-  display: flex; align-items: center; justify-content: space-between; gap: 10px;
-  background: var(--terra-s); border-radius: 12px; padding: 8px 12px; margin-bottom: 10px;
-  font-size: .92rem;
-}
-.hint-bar .finger { font-weight: 700; color: var(--terra); }
-.hint-bar .bump { color: var(--muted); font-size: .85rem; }
-.lesson-note { background: #fff6e8; border: 1px solid #edd7b0; border-radius: 12px; padding: 8px 12px; margin-bottom: 10px; font-size: .9rem; color: #6a542e; }
-
-.passage-wrap {
-  background: #fff; border: 1px solid var(--line); border-radius: 16px;
-  padding: 18px 16px; min-height: 148px; max-height: 280px; overflow: auto;
-  margin-bottom: 12px; line-height: 2.05; font-size: 1.28rem;
-  letter-spacing: .03em; cursor: text; white-space: pre-wrap; overflow-wrap: anywhere;
-}
-.passage-wrap.en { font-family: "Cascadia Mono", "Sarasa Mono TC", "Noto Sans Mono", ui-monospace, Menlo, Consolas, monospace; letter-spacing: 0; line-height: 1.9; font-size: 1.22rem; }
-.ch { border-radius: 3px; padding: 1px 0; }
-.ch.space { border-bottom: 1px dotted #d0c4b6; }
-.ch.ok { color: var(--ok); background: var(--ok-s); }
-.ch.bad { color: var(--bad); background: var(--bad-s); text-decoration: underline; }
-.ch.done { color: #b0a398; }
-.ch.now { background: #ffe08a; outline: 2px solid var(--gold); border-radius: 3px; }
-.ime-preview { color: var(--muted); background: #eee7dc; border-radius: 4px; margin-left: 2px; padding: 0 4px; }
-
-.input-wrap { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
-.input-wrap .lbl { font-size: .82rem; color: var(--muted); }
-#typer { font-size: 1.05rem; min-height: 54px; }
-
+* { box-sizing:border-box; }
+button, select, input { font:inherit; color:inherit; }
+button { cursor:pointer; }
 .keyboard {
-  background: var(--paper); border: 1px solid var(--line); border-radius: 16px;
+  background: #121f36; border: 1px solid #354e65; border-radius: 16px;
   padding: 10px 8px 12px; overflow-x: auto;
 }
 .kb-row { display: flex; justify-content: center; gap: 4px; margin: 4px 0; }
@@ -170,7 +41,7 @@ textarea#custom-text { min-height: 90px; resize: vertical; }
   content: ""; position: absolute; bottom: 6px; width: 10px; height: 2px;
   background: #6a5a4e; border-radius: 2px;
 }
-.key.next { outline: 3px solid var(--terra); transform: translateY(-2px); background: #fff; z-index: 1; }
+.key.next { outline: 3px solid #f8bc51; transform: translateY(-2px); background: #fff; z-index: 1; }
 .key.shift-on { outline: 3px solid var(--gold); }
 .key.flash-bad { background: #e07070 !important; color: #fff; }
 .key[data-finger="lp"] { --f: var(--finger-lp); }
@@ -185,42 +56,12 @@ textarea#custom-text { min-height: 90px; resize: vertical; }
 .kb-legend { display: flex; flex-wrap: wrap; gap: 8px 12px; justify-content: center; margin-top: 8px; font-size: .75rem; color: var(--muted); }
 .kb-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
 
-.result-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin: 12px 0 16px; }
-.result-grid .stat .v { font-size: 1.6rem; }
-.miss-list { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 0; }
-.miss-item { background: var(--bad-s); border-radius: 999px; padding: 4px 10px; font-size: .9rem; }
-.miss-item kbd { font-weight: 700; padding-right: 6px; }
-.goal-met { background: var(--sage-s); color: #215c36; padding: 8px 12px; border-radius: 10px; margin: 8px 0; }
-.goal-miss { background: var(--terra-s); color: #8a3a28; padding: 8px 12px; border-radius: 10px; margin: 8px 0; }
-
-.chart-wrap { width: 100%; overflow: hidden; }
-#speed-chart, #history-chart { width: 100%; height: 180px; display: block; }
-.heat-tools { display: flex; gap: 8px; align-items: center; margin: 8px 0; flex-wrap: wrap; }
-table.hist { width: 100%; border-collapse: collapse; font-size: .86rem; }
-table.hist th, table.hist td { border-bottom: 1px solid var(--line); padding: 7px 6px; text-align: left; }
-table.hist th { color: var(--muted); font-weight: 600; }
-.empty { color: var(--muted); padding: 20px 0; text-align: center; }
-
-footer.note { margin-top: 22px; color: var(--muted); font-size: .8rem; text-align: center; }
-
-@media (max-width: 640px) {
-  .passage-wrap { font-size: 1.12rem; max-height: 220px; }
-  .kb-row { gap: 2px; }
-  .key { min-width: 0; flex: 0 1 42px; padding: 0; height: 36px; font-size: .66rem; }
-  .key.wide { min-width: 46px; }
-  .key.space { min-width: 140px; }
-  header.app h1 { font-size: 1.18rem; }
-}
-
 #reward-toast {
   position: fixed; z-index: 10; top: 16px; right: 16px; max-width: min(88vw, 440px);
   padding: 12px 18px; border-radius: 12px; background: #12394b; color: #e5feff;
   box-shadow: 0 8px 36px #00d8ff55; animation: reward-in .4s ease-out;
 }
 @keyframes reward-in { from { opacity: 0; transform: translateY(-10px) scale(.94); } }
-.practice-combo { color: #42664d; font-weight: 800; min-height: 0; }
-.passage-wrap rt { font-size: .49em; font-weight: 700; }
-#sound-toggle { margin-top: 8px; font-size: .82rem; }
 #view-game {
   --ice: #75f9ff; --muted: #a8c8e4; --rim: #368aaa77;
   color: #edfaff; background: #060e21; border: 1px solid #284961; border-radius: 18px;
@@ -263,7 +104,6 @@ footer.note { margin-top: 22px; color: var(--muted); font-size: .8rem; text-alig
 }
 .flight-tag strong { font-size:clamp(19px,3vw,26px); }
 .flight-tag small { color:#b0fcff; font-size:.87rem; white-space:nowrap; }
-.flight-tag.armored { border-color:#ed9ad4; box-shadow:0 0 12px #db43bd; }
 .flight-tag.locked { border-color:#fff591; box-shadow:0 0 16px #ffdc68; z-index:1; }
 .flight-warning {
   position:absolute; top:9px; inset-inline:0; padding:6px; text-align:center; font-weight:900;
@@ -276,11 +116,8 @@ footer.note { margin-top: 22px; color: var(--muted); font-size: .8rem; text-alig
   color:#ecfffe; font-size:clamp(24px,5vw,52px); font-weight:950;
   text-shadow:0 0 8px #3ffffb,0 0 26px #00c8ff;
 }
-.flight-chain.pop { animation:chain-pop .63s ease-out both; }
-@keyframes chain-pop { 0% { opacity:1; transform:translateY(10px) scale(.72); } 30% { transform:scale(1.12); }
-  62% { opacity:1; } 100% { opacity:0; transform:translateY(-21px) scale(.98); } }
 .flight-message {
-  position:absolute; right:3%; bottom:6%; width:min(42%,295px);
+  position:absolute; right:3%; bottom:6%; width:min(42%,340px); max-height:94%; overflow:auto;
   padding:12px 17px; text-align:center; border:1px solid #5be4fc88; border-radius:12px;
   background:#05142be8; box-shadow:0 0 26px #07cbff35; z-index:2;
 }
@@ -291,7 +128,6 @@ footer.note { margin-top: 22px; color: var(--muted); font-size: .8rem; text-alig
   box-shadow:0 0 19px #29cbff77; cursor:pointer;
 }
 .flight-console { position:relative; bottom:0; z-index:3; border-top:1px solid var(--rim); padding:9px clamp(8px,2vw,18px); }
-#view-game.in-flight .flight-console { position:sticky; }
 .flight-input-row { display:flex; align-items:center; flex-wrap:wrap; gap:6px 10px; }
 .flight-input-row input {
   flex:1 1 145px; min-width:0; padding:9px 12px; border-radius:7px; border:1px solid var(--rim);
@@ -307,10 +143,9 @@ footer.note { margin-top: 22px; color: var(--muted); font-size: .8rem; text-alig
 .flight-boss p { color:#e1edfa; line-height:1.65; font-size:clamp(16px,2.2vw,21px); margin:4px 0; overflow-wrap:anywhere; }
 .flight-boss .cleared { color:#70eacc; opacity:.7; }
 .flight-boss mark { color:#101d30; background:#fff1a0; border-radius:3px; padding:0 2px; }
-.flight-pad { display:grid; gap:3px; margin-top:7px; }
-.flight-pad div { display:flex; justify-content:center; gap:3px; }
-.flight-pad button { flex:1; max-width:58px; min-width:0; padding:1px; min-height:32px; font-size:16px !important; }
-.flight-pad button:last-child:nth-child(1) { max-width:200px; }
+.flight-pad { margin-top:7px; }
+.flight-pad button { flex:1; max-width:58px; min-width:0; font-size:16px !important; }
+.flight-pad button.space { max-width:200px; }
 #view-game [hidden] { display:none !important; }
 @media (max-width: 600px) {
   #app:has(#view-game:not(.hidden)) { padding:10px 9px 24px; }
@@ -321,56 +156,116 @@ footer.note { margin-top: 22px; color: var(--muted); font-size: .8rem; text-alig
   #app:has(#view-game:not(.hidden)) nav.tabs button { flex:1; padding:7px 2px; font-size:.8rem; min-height:38px; }
   #app:has(#view-game:not(.hidden)) #sound-toggle { margin:0; padding:6px 8px; }
   #app:has(#view-game:not(.hidden)) #streak-bar { font-size:.78rem; gap:2px 7px; }
-  .flight-stage { height:clamp(295px,43svh,440px); }
   .flight-header { gap:8px; padding-block:10px; }
   .flight-controls label { display:flex; align-items:center; gap:4px; }
-  #flight-mode { width:138px; }
   #flight-quality { width:49px; padding-inline:4px; }
   .flight-message { bottom:3%; right:5%; width:90%; padding:7px 9px; }
 }
 @media (prefers-reduced-motion: reduce) {
   #reward-toast, .flight-warning { animation:none; }
-  .flight-chain.pop { animation-duration:.25s; }
 }
 
+:root { color-scheme:dark; }
+html,body { margin:0; background:#030818; color:#edfaff; }
+[hidden] { display:none !important; }
+#view-game {
+  display:flex; flex-direction:column; height:var(--viewport-height,100dvh); min-height:250px;
+  border:0; border-radius:0; overflow:hidden;
+}
+.flight-header, .flight-nav, .flight-hud, .flight-console { flex:none; }
+.flight-header { padding:12px clamp(12px,3vw,32px); }
+.flight-header h1 { margin:0; font-size:clamp(22px,4vw,36px); letter-spacing:.14em; }
+.flight-header p { margin:2px 0 0; color:var(--muted); font-size:.83rem; }
+.flight-nav { padding:6px clamp(8px,3vw,32px); display:flex; flex-wrap:wrap; gap:5px; background:#08152a; border-block:1px solid var(--rim); }
+#view-game button, #view-game select, #endless-goal {
+  padding:6px 10px; min-height:40px; border-radius:7px; border:1px solid var(--rim);
+  background:#102844; color:#edfaff;
+}
+#view-game button:focus-visible, #view-game select:focus-visible { outline:2px solid var(--ice); outline-offset:2px; }
+#view-game button:hover:not(:disabled), .flight-nav [aria-current="page"] { border-color:var(--ice); color:var(--ice); }
+#view-game button:disabled { opacity:.44; cursor:default; }
+.flight-hud { grid-template-columns:1.4fr repeat(4,1fr); }
+.flight-stage { flex:1; min-height:0; height:auto; }
+.flight-console { background:#0c1e36; padding:8px clamp(8px,3vw,32px) max(8px,env(safe-area-inset-bottom)); }
+#view-game.in-flight .flight-console { position:relative; }
+.flight-input-row { flex-wrap:nowrap; }
+.flight-input-row input { min-width:0; width:0; min-height:42px; }
+.flight-input-row button { white-space:nowrap; }
+.flight-tag { top:0; left:0; transform:translate3d(var(--x,0px),var(--y,0px),0) translate(-50%,-100%); }
+.flight-tag.partial { background:#3d351c; }
+.flight-tag.locked::before {
+  content:""; position:absolute; inset:-5px; border:1px dashed #fff591; border-radius:9px;
+}
+.flight-chain { inset:55% 0 auto; z-index:1; }
+.flight-panel { position:absolute; inset:0; overflow:auto; z-index:2; padding:clamp(14px,4vw,46px); }
+.flight-panel h2 { margin:0 0 10px; font-size:clamp(23px,4vw,42px); }
+.flight-panel h3 { color:var(--ice); margin:20px 0 8px; letter-spacing:.06em; }
+.flight-panel p { color:var(--muted); line-height:1.55; margin:8px 0 14px; }
+#view-game:not([data-panel="bridge"]) .flight-panel { background:#050e22d9; }
+#view-game[data-panel="bridge"] .flight-panel { display:flex; align-items:flex-end; justify-content:flex-start; }
+.bridge-card {
+  width:min(100%,380px); padding:clamp(14px,3vw,30px); background:#07162bea;
+  border:1px solid #479cbb; border-left:3px solid var(--ice); border-radius:12px;
+  box-shadow:0 0 34px #27bdff24;
+}
+.bridge-card span { display:block; color:#fff; margin-top:4px; }
+.flight-actions { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+.flight-message .flight-actions { justify-content:center; }
+#view-game #flight-start { min-width:0; background:#b7f7ff; color:#061527; font-weight:800; }
+#view-game .bridge-card [data-mission] { background:#b7f7ff; color:#061527; font-weight:800; }
+.mission-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr)); gap:8px; }
+#view-game .mission-node { text-align:left; display:grid; gap:6px; align-content:start; padding:11px 13px; }
+.mission-node span { font-size:.82rem; color:var(--muted); }
+.mission-node small { color:#fff591; }
+.records-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); gap:10px; }
+.records-grid section { padding:4px 14px 12px; border:1px solid var(--rim); border-radius:8px; background:#0b1b33; }
+.records-grid table { border-collapse:collapse; text-align:left; }
+.records-grid th,.records-grid td { padding:3px 14px 3px 0; }
+#history-chart { display:block; width:100%; height:180px; background:#e6f2fc; border-radius:8px; max-width:760px; }
+.keyboard { background:#081427; border-color:var(--rim); }
+#view-game .keyboard .key { background:var(--f); color:#132036; border:1px solid #03112750; }
+#view-game .keyboard .key .sub { color:#32455e; }
+#view-game .keyboard .key.next { background:#fff7ca; outline:2px solid #f8bc51; }
+#view-game .flight-pad { display:block; max-width:700px; margin-inline:auto; padding-block:3px; }
+#view-game .flight-pad .key { min-height:33px; height:33px; padding:0; border-radius:5px; }
+.flight-pad .key.bump::after { bottom:3px; }
+.flight-pad .kb-row { display:flex; justify-content:center; }
+#endless-goal { width:5.2em; }
+#boss-line { position:relative; max-height:clamp(55px,18dvh,175px); overflow:auto; }
+@media (max-width:640px) {
+  .flight-header { padding:6px 8px; gap:4px; }
+  .flight-header h1 { font-size:20px; }
+  .flight-controls { gap:5px; }
+  #view-game .flight-controls button, #view-game .flight-controls select { min-height:35px; padding:4px 7px; }
+  .flight-nav { padding:4px; }
+  #view-game .flight-nav button { flex:1 1 auto; font-size:.82rem; padding:4px; min-height:36px; }
+  .flight-hud > div { padding:3px 5px; }
+  .flight-input-row label { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  .flight-input-row input { font-size:16px; }
+  .flight-status { font-size:.74rem; }
+  .flight-tag { padding:2px 5px; min-width:37px; }
+  .flight-tag strong { font-size:18px; }
+  .flight-tag small { font-size:.68rem; }
+  #view-game .keyboard .key { min-width:0; }
+  #view-game .keyboard .key.space { min-width:135px; }
+  .kb-legend { gap:3px 6px; margin-top:3px; font-size:.63rem; }
+  .flight-message { width:min(90%,340px); bottom:2%; }
+}
+@media (max-height:590px) {
+  .flight-header p, .flight-pad .kb-legend { display:none; }
+  #view-game .flight-pad .key { min-height:26px; height:26px; }
+  .flight-pad .key.bump::after { bottom:1px; }
+}
 </style>
 </head>
 <body>
-<div id="app">
-  <header class="app">
-    <div class="brand">
-      <h1>勇志的注音打字訓練</h1>
-      <p class="sub">從大千鍵位練到中文盲打，再駕著戰艦挑戰深空。</p>
-    </div>
-    <nav class="tabs" id="nav">
-      <button data-view="lessons" class="active">注音課程</button>
-      <button data-view="speed">速度訓練</button>
-      <button data-view="game">宇宙戰艦</button>
-      <button data-view="history">練習紀錄</button>
-    </nav>
-    <button class="btn" id="sound-toggle" type="button" aria-pressed="false">音效關閉</button>
-  </header>
-  <div class="pills" id="streak-bar"></div>
-  <div style="height:14px"></div>
-
-  <section id="view-lessons" class="view"></section>
-  <section id="view-speed" class="view hidden"></section>
-  <section id="view-practice" class="view hidden"></section>
-  <section id="view-result" class="view hidden"></section>
-  <section id="view-game" class="view hidden"></section>
-  <section id="view-history" class="view hidden"></section>
-
-  <output id="reward-toast" role="status" hidden></output>
-  <footer class="note">單機頁面，無需上網。更新檔案後重新開啟即可。練習紀錄保存在本機 localStorage。</footer>
-</div>
+<main id="view-game"></main>
+<output id="reward-toast" role="status" hidden></output>
 <script>
-
 (function () {
   "use strict";
 
   const STORAGE_KEY = "typing-trainer:v1";
-  const PASS_ACC = 95;
-  const PASS_COMPLETION = 0.95;
 
   const FINGER = {
     Backquote:"lp", Digit1:"lp", Digit2:"lr", Digit3:"lm", Digit4:"li", Digit5:"li",
@@ -382,11 +277,6 @@ footer.note { margin-top: 22px; color: var(--muted); font-size: .8rem; text-alig
     ShiftLeft:"lp", KeyZ:"lp", KeyX:"lr", KeyC:"lm", KeyV:"li", KeyB:"li", KeyN:"ri", KeyM:"ri", Comma:"rm", Period:"rr", Slash:"rp", ShiftRight:"rp",
     Space:"th"
   };
-  const FINGER_NAME = {
-    lp:"左手小指", lr:"左手無名指", lm:"左手中指", li:"左手食指",
-    ri:"右手食指", rm:"右手中指", rr:"右手無名指", rp:"右手小指", th:"大拇指"
-  };
-
   const CODE_TO_ZHUYIN = {
     Digit1:"ㄅ", Digit2:"ㄉ", Digit3:"ˇ", Digit4:"ˋ", Digit5:"ㄓ",
     Digit6:"ˊ", Digit7:"˙", Digit8:"ㄚ", Digit9:"ㄞ", Digit0:"ㄢ", Minus:"ㄦ",
@@ -421,44 +311,6 @@ footer.note { margin-top: 22px; color: var(--muted); font-size: .8rem; text-alig
       ["ShiftLeft","Shift","",""],["KeyZ","Z","","ㄈ"],["KeyX","X","","ㄌ"],["KeyC","C","","ㄏ"],["KeyV","V","","ㄒ"],["KeyB","B","","ㄖ"],
       ["KeyN","N","","ㄙ"],["KeyM","M","","ㄩ"],["Comma",",","<","ㄝ"],["Period",".",">","ㄡ"],["Slash","/","?","ㄥ"],["ShiftRight","Shift","",""]
     ]
-  ];
-
-  const SHIFT_PAIRS = {
-    "~":"`","!":"1","@":"2","#":"3","$":"4","%":"5","^":"6","&":"7","*":"8","(":"9",")":"0","_":"-","+":"=",
-    "{":"[","}":"]","|":"\\",":":";","\"":"'","<":",",">":".","?":"/"
-  };
-
-  function charToCode(ch) {
-    if (ch === " ") return { code: "Space", shift: false };
-    if (ZHUYIN_TO_CODE[ch]) return { code: ZHUYIN_TO_CODE[ch], shift: false };
-    if (ch === "\n") return { code: "Enter", shift: false };
-    const shiftNeeded = SHIFT_PAIRS[ch] != null || (ch >= "A" && ch <= "Z");
-    let base = ch;
-    if (SHIFT_PAIRS[ch]) base = SHIFT_PAIRS[ch];
-    if (ch >= "A" && ch <= "Z") base = ch.toLowerCase();
-    const letter = base.length === 1 && /[a-z]/.test(base);
-    if (letter) return { code: "Key" + base.toUpperCase(), shift: shiftNeeded };
-    const map = {
-      "`":"Backquote","1":"Digit1","2":"Digit2","3":"Digit3","4":"Digit4","5":"Digit5",
-      "6":"Digit6","7":"Digit7","8":"Digit8","9":"Digit9","0":"Digit0","-":"Minus","=":"Equal",
-      "[":"BracketLeft","]":"BracketRight","\\":"Backslash",";":"Semicolon","'":"Quote",
-      ",":"Comma",".":"Period","/":"Slash"
-    };
-    if (map[base]) return { code: map[base], shift: shiftNeeded };
-    return null;
-  }
-
-  const EN_WORDS = "the be to of and a in that have I it for not on with he as you do at this but his by from they we say her she or an will my one all would there their what so up out if about who get which go me when make can like time no just him know take people into year your good some could them see other than then now look only come its over think also back after use two how our work first well way even new want because any these give day most us time water sound well still around form also small every found thought keep school world animal house mother father family friend city night morning light dark food book paper plant river mountain street train plane ship room door window table chair happy young long short high low left right under above before between never always often again together change number part place point same different next last early late start stop begin end open close read write listen speak walk run jump sit stand think feel know learn practice type keyboard finger home row speed accuracy".split(" ");
-
-  const EN_SENTENCES = [
-    "The best way to learn touch typing is to keep your eyes on the text and let your fingers find the keys.",
-    "Place your left index finger on F and your right index finger on J. Those two keys have small bumps to help you return home.",
-    "Practice a little every day. Speed will come after accuracy, not the other way around.",
-    "When you make a mistake, stay calm and continue. The goal is a steady rhythm, not a perfect first try.",
-    "A good typist looks at the screen, not the keyboard, and trusts the muscle memory built by short, focused lessons.",
-    "Please send the meeting notes before Friday so everyone can review them over the weekend.",
-    "The library opens at nine in the morning and closes at eight in the evening on weekdays.",
-    "If you can type without looking down, you save attention for thinking, writing, and solving problems."
   ];
 
   const ZH_DAILY = [
@@ -599,37 +451,8 @@ footer.note { margin-top: 22px; color: var(--muted); font-size: .8rem; text-alig
   });
   const COMMON_HAN = Object.keys(ZHUYIN_DICT);
   const COMMON_WORDS = ["星空","月光","森林","海風","白雲","飛船","火山","天空","宇宙","雷電","晨光","艦隊","紅花","藍天"];
-  function syllableCodes(ch) {
-    const reading = ZHUYIN_DICT[ch];
-    if (!reading) return [];
-    return Array.from(/[ˊˇˋ˙]$/.test(reading) ? reading : reading + " ", symbol => ZHUYIN_TO_CODE[symbol]);
-  }
   const LAW_SUBJECT = "營建法規";
   const LAW_SENTENCES = ARCH_CONTENT[LAW_SUBJECT];
-
-  const EN_LESSONS = [
-    { id:"en-01", title:"起始列：F 與 J", keys:"fj", hint:"把左右食指放在 F 與 J 的凸點上，不要低頭看鍵盤。" },
-    { id:"en-02", title:"起始列：D 與 K", keys:"dkfj", new:"dk", hint:"中指放在 D 與 K，食指仍守住凸點。" },
-    { id:"en-03", title:"起始列：S 與 L", keys:"sldkfj", new:"sl", hint:"無名指負責 S 與 L。" },
-    { id:"en-04", title:"起始列：A 與 ;", keys:"a;sldkfj", new:"a;", hint:"小指負責 A 與分號，先求準再求快。" },
-    { id:"en-05", title:"起始列：G 與 H", keys:"ghasdfjkl;", new:"gh", hint:"G、H 由食指內伸，打完立刻回到 F、J。" },
-    { id:"en-06", title:"起始列總複習", keys:"asdfghjkl;", hint:"只看螢幕，用凸點確認食指有沒有回家。" },
-    { id:"en-07", title:"上排：R 與 U", keys:"ruasdfghjkl;", new:"ru", hint:"食指往上打 R、U，打完回到起始列。" },
-    { id:"en-08", title:"上排：E 與 I", keys:"eiruasdfghjkl;", new:"ei", hint:"中指往上就是 E 與 I。" },
-    { id:"en-09", title:"上排：W 與 O", keys:"woeiruasdfghjkl;", new:"wo", hint:"無名指往上是 W 與 O。" },
-    { id:"en-10", title:"上排：Q 與 P", keys:"qpwoweiruasdfghjkl;", new:"qp", hint:"小指往上是 Q 與 P，動作放小一點。" },
-    { id:"en-11", title:"上排：T 與 Y", keys:"tyqwertyuiopasdfghjkl;", new:"ty", hint:"T、Y 仍由食指負責，打完要回家。" },
-    { id:"en-12", title:"下排：V 與 M", keys:"vmasdfghjkl;", new:"vm", hint:"食指向下打 V、M。" },
-    { id:"en-13", title:"下排：C 與 ,", keys:"c,vmasdfghjkl;", new:"c,", hint:"中指向下是 C 與逗點。" },
-    { id:"en-14", title:"下排：X 與 .", keys:"x.c,vmasdfghjkl;", new:"x.", hint:"無名指向下是 X 與句點。" },
-    { id:"en-15", title:"下排：Z 與 /", keys:"z/x.c,vmasdfghjkl;", new:"z/", hint:"小指向下是 Z 與斜線。" },
-    { id:"en-16", title:"下排：B 與 N", keys:"bnasdfghjkl;zxcvbnm,./", new:"bn", hint:"B、N 由食指向內下方伸，打完回凸點。" },
-    { id:"en-17", title:"二十六字母總複習", keys:"abcdefghijklmnopqrstuvwxyz", hint:"字母都齊了，繼續盯著文字，不要偷看鍵盤。" },
-    { id:"en-18", title:"數字列", keys:"1234567890abcdefghijklmnopqrstuvwxyz", new:"1234567890", hint:"數字在最上排，打完數字立刻回 F、J。" },
-    { id:"en-19", title:"常用符號", keys:".,;:'\"?!-()", hint:"符號多半在右手小指與無名指附近，慢慢對位置。" },
-    { id:"en-20", title:"單字練習", type:"words", hint:"把已學過的字母組成單字，維持起始列歸位。" },
-    { id:"en-21", title:"句子練習", type:"sentences", hint:"完整句子會有空格與標點，節奏比速度重要。" }
-  ];
 
   const ZY_LESSONS = [
     { id:"zy-01", title:"凸點起手　ㄑ／ㄨ", keys:"ㄑㄨ", hint:"左右食指放在 F 與 J 的凸點，打完就回位。" },
@@ -643,9 +466,9 @@ footer.note { margin-top: 22px; color: var(--muted); font-size: .8rem; text-alig
     { id:"zy2-09", title:"韻母 · 右手無名指", keys:"ㄡㄠㄟㄞ", hint:"用右無名指找句點、L、O、9。" },
     { id:"zy2-10", title:"韻母 · 右手小指", keys:"ㄥㄤㄣㄢㄦ", hint:"用右小指找斜線、分號、P、0、連字號。" },
     { id:"zy2-11", title:"聲調 · 二三四聲、輕聲與一聲", type:"tone", hint:"6＝ˊ、3＝ˇ、4＝ˋ、7＝˙。一聲沒有調號，在音節最後按空白鍵；輕聲用 7。" },
-    { id:"zy2-12", title:"完整音節 · 看字敲鍵", type:"syllable", hint:"按聲母、介音、韻母、聲調的實際鍵序。遇到一聲以空白鍵收尾，敲完整個音節才會換字。" },
-    { id:"zy2-13", title:"中文輸入法 · 常用字", type:"han", hint:"開啟中文輸入法，選好候選字並送出。組字期間不會比對。" },
-    { id:"zy2-14", title:"中文輸入法 · 詞語", type:"word", hint:"可一次組好整個詞。目標的空格也要輸入。" },
+    { id:"zy2-12", title:"完整音節 · 看注音敲鍵", type:"syllable", hint:"按聲母、介音、韻母、聲調的實際鍵序。遇到一聲以空白鍵收尾，敲完整個音節就會開火。" },
+    { id:"zy2-13", title:"中文輸入法 · 常用字", type:"han", hint:"開啟中文輸入法，選好候選字並送出。組字時可預先鎖定敵艦。" },
+    { id:"zy2-14", title:"中文輸入法 · 詞語", type:"word", hint:"可逐字輸入，也可一次送出整個詞。" },
     { id:"zy2-15", title:"中文輸入法 · 句子", type:"sentence", hint:"連續輸入完整句子，留意全形標點。" },
     { id:"zy2-16", title:"中文輸入法 · 短文", type:"essay", hint:"保持自己的打字節奏，讀到下一小句再繼續。" }
   ];
@@ -681,6 +504,7 @@ footer.note { margin-top: 22px; color: var(--muted); font-size: .8rem; text-alig
       xp: 0,
       badges: {},
       games: [],
+      campaign: { stars:{}, lines:{} },
       lawClears: {},
       hanMisses: {},
       muted: true,
@@ -690,6 +514,7 @@ footer.note { margin-top: 22px; color: var(--muted); font-size: .8rem; text-alig
       streak: { count: 0, last: null },
       settings: {
         hideKeyboard: false,
+        flightDifficulty: "standard",
         hideFeedback: false,
         hideZhuyin: false,
         goalEn: 40,
@@ -710,173 +535,13 @@ footer.note { margin-top: 22px; color: var(--muted); font-size: .8rem; text-alig
       store.settings = Object.assign(defaultStore().settings, parsed.settings || {});
       store.lessons = Object.assign({ en:{}, zy:{} }, parsed.lessons || {});
       if (parsed.xp === undefined && store.settings.lastSetId === "en-words") store.settings.lastSetId = "zh-daily";
+      store.campaign = Object.assign({ stars:{}, lines:{} }, parsed.campaign || {});
       store.streak = Object.assign({ count:0, last:null }, parsed.streak || {});
     }
   } catch (e) { store = defaultStore(); }
 
   function saveStore() {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(store)); } catch (e) {}
-  }
-
-  function passageSets() {
-    const archSets = Object.keys(ARCH_CONTENT).map(function (subject) {
-      return { id: "arch:" + subject, label: subject, lang: "zh", items: ARCH_CONTENT[subject] };
-    });
-    return [
-      { group: "中文", sets: [
-        { id: "zh-daily", label: "日常句子", lang: "zh", items: ZH_DAILY },
-        { id: "zh-essay", label: "短文練習", lang: "zh", items: ZH_ESSAY }
-      ]},
-      { group: "建築", sets: archSets },
-      { group: "英文", sets: [
-        { id: "en-words", label: "常用單字", lang: "en", items: EN_WORDS },
-        { id: "en-sentences", label: "常用句子", lang: "en", items: EN_SENTENCES }
-      ]},
-      { group: "自訂", sets: [
-        { id: "custom", label: "自訂文章", lang: "auto", items: [] }
-      ]}
-    ];
-  }
-
-  function findSet(id) {
-    const groups = passageSets();
-    for (let i = 0; i < groups.length; i++) {
-      for (let j = 0; j < groups[i].sets.length; j++) {
-        if (groups[i].sets[j].id === id) return groups[i].sets[j];
-      }
-    }
-    return null;
-  }
-
-  function joinItems(items, lang, minChars) {
-    const parts = shuffle(items);
-    let text = parts.join(lang === "en" ? " " : "");
-    let guard = 0;
-    while (text.length < minChars && items.length && guard < 30) {
-      text += (lang === "en" ? " " : "") + shuffle(items).join(lang === "en" ? " " : "");
-      guard++;
-    }
-    return text.replace(/\s+/g, " ").trim();
-  }
-
-  function generateKeyDrill(chars, length, emphasis) {
-    const pool = chars.replace(/\s/g, "");
-    const emp = (emphasis || "").replace(/\s/g, "") || pool;
-    const out = [];
-    let n = 0;
-    while (n < length) {
-      const glen = 4 + Math.floor(Math.random() * 2);
-      for (let j = 0; j < glen && n < length; j++) {
-        const use = (Math.random() < 0.6) ? emp : pool;
-        out.push(randOf(use));
-        n++;
-      }
-      if (n < length) { out.push(" "); n++; }
-    }
-    return out.join("").trim();
-  }
-
-  function generateWeakDrill(lang) {
-    const stats = lang === "zy" ? store.zyKeyStats : store.keyStats;
-    const rows = Object.keys(stats).map(function (k) {
-      const s = stats[k];
-      const hits = s.hits || 0;
-      const errors = s.errors || 0;
-      const total = hits + errors;
-      const errRate = total ? errors / total : 0;
-      const avg = s.timeCount ? s.timeSum / s.timeCount : 0;
-      return { k: k, errRate: errRate, avg: avg, total: total };
-    }).filter(function (r) { return r.total >= 4 && (lang === "zy" ? !!CODE_TO_ZHUYIN[r.k] : r.k !== "Space"); });
-    rows.sort(function (a, b) {
-      return (b.errRate - a.errRate) || (b.avg - a.avg);
-    });
-    const keys = rows.slice(0, 6).map(function (r) { return r.k; });
-    if (lang === "en") {
-      const chars = keys.map(function (code) {
-        if (code.indexOf("Key") === 0) return code.slice(3).toLowerCase();
-        const key = KEY_LAYOUT.flat().find(function (entry) { return entry[0] === code; });
-        return code === "Enter" ? "" : key?.[1] || "";
-      }).join("");
-      const fallback = chars || "asdfjkl;";
-      return { text: generateKeyDrill(fallback + "asdfjkl;", 160, fallback), label: "弱鍵加強（英文）", lang: "en", inputMode: "keys" };
-    }
-    const zyChars = keys.map(function (code) { return CODE_TO_ZHUYIN[code] || ""; }).join("");
-    const fallback = zyChars || "ㄑㄨㄎㄜ";
-    const text = generateKeyDrill(fallback + "ㄇㄋㄎㄑㄕㄘㄨㄜㄠㄤ", 140, fallback);
-    return { text:keys.includes("Space") ? "ㄑ ㄨ ".repeat(8) + text : text,
-      label:"弱鍵加強（注音鍵位）", lang:"zy", inputMode:"keys" };
-  }
-
-  function lessonPassed(track, id) {
-    return !!(store.lessons[track] && store.lessons[track][id] && store.lessons[track][id].passed);
-  }
-  function lessonUnlocked(list, track, index) {
-    if (index === 0) return true;
-    return lessonPassed(track, list[index - 1].id);
-  }
-
-  let view = "lessons";
-  let lessonTrack = "zy";
-  let session = null;
-  let tickTimer = null;
-  let kbMode = "en";
-
-  function setView(name) {
-    if (view === "game" && name !== "game") leaveGame();
-    view = name;
-    ["lessons", "speed", "practice", "result", "game", "history"].forEach(function (v) {
-      const el = $("view-" + v);
-      if (el) el.classList.toggle("hidden", v !== name);
-    });
-    document.querySelectorAll("nav.tabs button").forEach(function (b) {
-      b.classList.toggle("active", b.getAttribute("data-view") === (["practice", "result"].includes(name) ? (session.kind === "lesson" ? "lessons" : "speed") : name));
-    });
-    if (name === "lessons") renderLessons();
-    if (name === "speed") renderSpeed();
-    if (name === "history") renderHistory();
-    if (name === "game") {
-      renderGame();
-      if (matchMedia("(max-width: 600px)").matches) $("view-game").scrollIntoView({block:"start"});
-    }
-  }
-
-  function formatTime(ms) {
-    const s = Math.max(0, Math.round(ms / 1000));
-    const m = Math.floor(s / 60);
-    const r = s % 60;
-    return m + ":" + String(r).padStart(2, "0");
-  }
-
-  function elapsedMs() {
-    if (!session || !session.startedAt) return 0;
-    if (session.endedAt) return session.endedAt - session.startedAt;
-    return Date.now() - session.startedAt;
-  }
-
-  function statsOf(sess) {
-    const typed = sess.typed || "";
-    const target = sess.target || "";
-    let correct = 0;
-    const n = typed.length;
-    for (let i = 0; i < n; i++) {
-      if (typed[i] === target[i]) correct++;
-    }
-    const attempts = sess.hits + sess.errors;
-    const mins = elapsedMs() / 60000;
-    const acc = attempts ? (sess.hits / attempts) * 100 : 100;
-    let speed = 0;
-    let unit = "WPM";
-    if (sess.lang === "zh") {
-      speed = mins ? correct / mins : 0;
-      unit = "字／分";
-    } else if (sess.lang === "zy") {
-      speed = mins ? correct / mins : 0;
-      unit = "符號/分";
-    } else {
-      speed = mins ? (correct / 5) / mins : 0;
-      unit = "WPM";
-    }
-    return { correct: correct, errors: sess.errors, typed: n, acc: acc, speed: speed, unit: unit, mins: mins };
   }
 
   function updateStreakOnFinish() {
@@ -906,349 +571,16 @@ footer.note { margin-top: 22px; color: var(--muted); font-size: .8rem; text-alig
     else store.daily[t].zhBest = Math.max(store.daily[t].zhBest || 0, speed);
   }
 
-  function renderStreak() {
-    const t = todayStr();
-    const d = store.daily[t] || {};
-    let streak = store.streak.count || 0;
-    if (store.streak.last && store.streak.last !== t) {
-      const prev = new Date(t + "T00:00:00");
-      const dlast = new Date(store.streak.last + "T00:00:00");
-      const diff = Math.round((prev - dlast) / 86400000);
-      if (diff > 1) streak = 0;
-    }
-    const parts = [];
-    parts.push("連續練習 <span class=\"hi\">" + streak + "</span> 天");
-    if (d.zhBest) parts.push("今日中文最佳 <span class=\"ok\">" + d.zhBest.toFixed(0) + " 字／分</span>");
-    if (d.zyBest) parts.push("今日注音鍵位最佳 <span class=\"ok\">" + d.zyBest.toFixed(0) + " 符號/分</span>");
-    parts.push("等級 " + level() + " · " + store.xp + " XP");
-    if (d.enBest) parts.push("今日英文 " + d.enBest.toFixed(0) + " WPM");
-    $("streak-bar").innerHTML = parts.join("<span>｜</span>");
-  }
-
-
-  function renderLessons() {
-    const list = lessonTrack === "en" ? EN_LESSONS : ZY_LESSONS;
-    const track = lessonTrack;
-    let html = "<div class=\"card\">";
-    html += track === "zy" ? "<h2>大千注音盲打</h2>" : "<h2>英文盲打</h2>";
-    html += "<p class=\"lead\">從起始列開始，正確率達到 " + PASS_ACC + "% 且完成至少 95% 的題目即可解鎖下一課。建議先求準、再求快，眼睛看螢幕、不要看鍵盤。</p>";
-    html += "<div class=\"toolbar\">";
-    html += "<button class=\"btn " + (track === "zy" ? "primary" : "") + "\" data-track=\"zy\">注音鍵位（大千）</button>";
-    html += "<button class=\"btn " + (track === "en" ? "primary" : "") + "\" data-track=\"en\">英文鍵盤</button>";
-    html += "</div>";
-    if (track === "zy") {
-      html += "<p class=\"lead\">注音課程前段練習大千鍵位。使用實體鍵盤時請切到英文，手機也可點螢幕上的注音按鍵。從常用字課開始請開啟中文輸入法。</p>";
-    }
-    html += "<div class=\"grid-lessons\">";
-    list.forEach(function (ls, i) {
-      const unlocked = lessonUnlocked(list, track, i);
-      const rec = (store.lessons[track] || {})[ls.id] || {};
-      const passed = !!rec.passed;
-      let cls = "btn lesson";
-      if (!unlocked) cls += " locked";
-      if (passed) cls += " passed";
-      if (unlocked && !passed) cls += " next";
-      const status = !unlocked ? "尚未解鎖" : passed ? ("已通過　最佳 " + (rec.bestAcc || 0).toFixed(0) + "%") : "可練習";
-      html += "<button class=\"" + cls + "\" data-lid=\"" + esc(ls.id) + "\" " + (unlocked ? "" : "disabled") + ">";
-      html += "<span class=\"num\">第 " + (i + 1) + " 課</span>";
-      html += "<span class=\"title\">" + esc(ls.title) + "</span>";
-      html += "<span class=\"meta\">" + status + "</span>";
-      html += "</button>";
-    });
-    html += "</div></div>";
-    $("view-lessons").innerHTML = html;
-    $("view-lessons").querySelectorAll("[data-track]").forEach(function (b) {
-      b.addEventListener("click", function () { lessonTrack = b.getAttribute("data-track"); renderLessons(); });
-    });
-    $("view-lessons").querySelectorAll("[data-lid]").forEach(function (b) {
-      b.addEventListener("click", function () { startLesson(track, b.getAttribute("data-lid")); });
-    });
-  }
-
-  function renderSpeed() {
-    const groups = passageSets();
-    const s = store.settings;
-    let opts = "";
-    groups.forEach(function (g) {
-      opts += "<optgroup label=\"" + esc(g.group) + "\">";
-      g.sets.forEach(function (set) {
-        opts += "<option value=\"" + esc(set.id) + "\"" + (s.lastSetId === set.id ? " selected" : "") + ">" + esc(set.label) + "</option>";
-      });
-      opts += "</optgroup>";
-    });
-    let html = "<div class=\"card\">";
-    html += "<h2>速度訓練</h2>";
-    html += "<p class=\"lead\">計時從第一次輸入或開始組字算起。可設定目標速度，也可依注音弱鍵或常見錯字加強。</p>";
-    html += "<div class=\"form-grid\">";
-    html += "<label class=\"field\"><span>文章</span><select id=\"set-id\">" + opts + "</select></label>";
-    html += "<label class=\"field\"><span>時間</span><select id=\"time-opt\">";
-    [{v:60,t:"1 分鐘"},{v:180,t:"3 分鐘"},{v:300,t:"5 分鐘"},{v:0,t:"完成一段"}].forEach(function (o) {
-      html += "<option value=\"" + o.v + "\"" + (Number(s.lastTime) === o.v ? " selected" : "") + ">" + o.t + "</option>";
-    });
-    html += "</select></label>";
-    html += "<label class=\"field\"><span>英文目標（WPM）</span><input type=\"number\" id=\"goal-en\" min=\"10\" max=\"200\" value=\"" + esc(s.goalEn) + "\"></label>";
-    html += "<label class=\"field\"><span>中文目標（字／分鐘）</span><input type=\"number\" id=\"goal-zh\" min=\"10\" max=\"200\" value=\"" + esc(s.goalZh) + "\"></label>";
-    html += "<label class=\"field full\"><span>自訂文章（選擇「自訂文章」時使用，會自動記住上次貼上的內容）</span><textarea id=\"custom-text\" placeholder=\"把要練習的文字貼在這裡\">" + esc(s.lastCustom || "") + "</textarea></label>";
-    html += "</div>";
-    html += "<div class=\"row-actions\">";
-    html += "<button class=\"btn primary\" id=\"btn-start-speed\">開始練習</button>";
-    html += "<button class=\"btn\" id=\"btn-weak-zy\">弱鍵加強（注音鍵位）</button>";
-    html += '<button class="btn" id="btn-weak-han">常見錯字加強</button><button class="btn ghost" id="btn-weak-en">英文弱鍵</button>';
-    html += "</div></div>";
-    html += "<div style=\"height:14px\"></div>";
-    html += "<div class=\"card\"><h2>最近速度</h2><p class=\"lead\">最近 20 次練習的速度曲線。</p>";
-    html += "<div class=\"chart-wrap\"><svg id=\"speed-chart\" viewBox=\"0 0 640 180\" preserveAspectRatio=\"none\"></svg></div></div>";
-    $("view-speed").innerHTML = html;
-    drawChart($("speed-chart"), store.history.filter(r => r.lang === "zh").slice(-20));
-    $("custom-text").addEventListener("input", function (e) {
-      store.settings.lastCustom = e.target.value;
-      saveStore();
-    });
-    $("btn-start-speed").addEventListener("click", startSpeedFromForm);
-    $("btn-weak-han").addEventListener("click", startHanWeak);
-    $("btn-weak-en").addEventListener("click", function () { startWeak("en"); });
-    $("btn-weak-zy").addEventListener("click", function () { startWeak("zy"); });
-  }
-
-  function startSpeedFromForm() {
-    const setId = $("set-id").value;
-    const time = Number($("time-opt").value);
-    store.settings.lastSetId = setId;
-    store.settings.lastTime = time;
-    store.settings.goalEn = Number($("goal-en").value) || 40;
-    store.settings.goalZh = Number($("goal-zh").value) || 40;
-    const custom = $("custom-text").value;
-    store.settings.lastCustom = custom;
-    saveStore();
-    const set = findSet(setId);
-    if (!set) return;
-    startSpeed(set, time, custom);
-  }
-
-  function startSpeed(set, time, custom) {
-    const normalized = (custom || "").replace(/\r\n?/g, "\n").replace(/\t/g, " ").trim();
-    const isCustom = set.id === "custom";
-    if (isCustom && !normalized) {
-      alert("請先在自訂文章欄貼上要練習的文字。");
-      $("custom-text").focus();
-      return;
-    }
-    const lang = isCustom ? (/\p{Script=Han}/u.test(normalized) ? "zh" : "en") : set.lang;
-    const makePassage = isCustom ? () => normalized : () => {
-      if (set.id === "arch:" + LAW_SUBJECT) return shuffle(LAW_SENTENCES).join("");
-      if (set.id === "en-words") return shuffle(set.items).slice(0, 48).join(" ");
-      if (set.id === "zh-essay") return randOf(set.items);
-      let text = "";
-      const parts = shuffle(set.items);
-      const length = lang === "en" ? 280 : 160;
-      for (const part of parts) {
-        if (text && lang === "en") text += " ";
-        text += part;
-        if (text.length >= length) break;
-      }
-      return text;
-    };
-    beginSession({
-      kind: "speed",
-      lang: lang,
-      inputMode: lang === "zh" ? "ime" : "keys",
-      target: makePassage(),
-      more: makePassage,
-      label: set.label,
-      setId: set.id,
-      duration: time,
-      goal: lang === "en" ? store.settings.goalEn : store.settings.goalZh,
-      hint: lang === "zh" ? "請使用注音或其他中文輸入法。組字過程不會被算成錯字。" : "眼睛看文章，手指回起始列。空格也算一個字元。"
-    });
-  }
-
-  function startHanWeak() {
-    const misses = { ...store.hanMisses };
-    for (const rec of store.history) {
-      if (rec.lang !== "zh" || rec.trackedHan) continue;
-      for (const [ch, count] of Object.entries(rec.misses || {})) {
-        if (/^\p{Script=Han}$/u.test(ch)) misses[ch] = (misses[ch] || 0) + count;
-      }
-    }
-    const ranked = Object.keys(misses).sort((a, b) => misses[b] - misses[a]).slice(0, 12);
-    const pool = ranked.length ? ranked : COMMON_HAN.slice(0, 18);
-    const make = () => Array.from({ length: 5 }, () => shuffle(pool).join("")).join(" ");
-    beginSession({ kind:"weak", lang:"zh", inputMode:"ime", target:make(), more:make,
-      label:"常見錯字加強", setId:"weak-han", duration:60, goal:store.settings.goalZh,
-      hint:ranked.length ? "依照紀錄中最常打錯的中文字出題。" : "累積錯字紀錄後會依你的弱點出題。" });
-  }
-
-  function startWeak(lang) {
-    const drill = generateWeakDrill(lang);
-    beginSession({
-      kind: "weak",
-      lang: drill.lang,
-      inputMode: drill.inputMode,
-      target: drill.text,
-      more: () => generateWeakDrill(lang).text,
-      label: drill.label,
-      setId: "weak-" + lang,
-      duration: 60,
-      goal: lang === "en" ? store.settings.goalEn : null,
-      hint: "針對最近較慢或較常打錯的鍵所產生的練習。限時 1 分鐘。"
-    });
-  }
-
-  function startLesson(track, id) {
-    const list = track === "en" ? EN_LESSONS : ZY_LESSONS;
-    const index = list.findIndex(function (ls) { return ls.id === id; });
-    if (index < 0 || !lessonUnlocked(list, track, index)) return;
-    const ls = list[index];
-    let target, lang, inputMode;
-    if (ls.type === "words") {
-      lang = "en"; inputMode = "keys";
-      target = joinItems(EN_WORDS, "en", 240);
-    } else if (ls.type === "sentences") {
-      lang = "en"; inputMode = "keys";
-      target = joinItems(EN_SENTENCES, "en", 200);
-    } else if (ls.type === "tone") {
-      lang = "zy"; inputMode = "keys";
-      target = Array.from({length: 14}, () => shuffle(["ˊ","ˇ","ˋ","˙"," "]).join("")).join("");
-    } else if (ls.type === "syllable") {
-      lang = "zy"; inputMode = "syllable";
-      target = shuffle(COMMON_HAN).slice(0, 24).join("");
-    } else if (["han","word","sentence","essay"].includes(ls.type)) {
-      lang = "zh"; inputMode = "ime";
-      const material = { han: () => shuffle(COMMON_HAN).slice(0, 30).join(""),
-        word: () => shuffle(COMMON_WORDS).join(" "), sentence: () => joinItems(ZH_DAILY, "zh", 75),
-        essay: () => randOf(ZH_ESSAY) };
-      target = material[ls.type]();
-    } else if (track === "zy") {
-      lang = "zy"; inputMode = "keys";
-      target = generateKeyDrill(ls.keys, 120, ls.new || ls.keys);
-    } else {
-      lang = "en"; inputMode = "keys";
-      target = generateKeyDrill(ls.keys, 140, ls.new || ls.keys);
-    }
-    beginSession({
-      kind: "lesson",
-      track: track,
-      lessonId: ls.id,
-      lang: lang,
-      inputMode: inputMode,
-      target: target,
-      label: ls.title,
-      setId: ls.id,
-      duration: 0,
-      goal: null,
-      hint: ls.hint || "",
-      showBump: /f/i.test(ls.keys || "") || /ㄑ|fj/.test(ls.keys || "") || track === "en"
-    });
-  }
-
-
-  function beginSession(opts) {
-    session = {
-      kind: opts.kind,
-      track: opts.track || null,
-      lessonId: opts.lessonId || null,
-      lang: opts.lang,
-      inputMode: opts.inputMode,
-      target: Array.from(opts.target),
-      more: opts.more,
-      typed: [],
-      hits: 0,
-      errors: 0,
-      label: opts.label,
-      setId: opts.setId,
-      duration: opts.duration || 0,
-      goal: opts.goal,
-      hint: opts.hint || "",
-      showBump: !!opts.showBump,
-      startedAt: null,
-      endedAt: null,
-      composing: false,
-      hideZhuyin: !!store.settings.hideZhuyin,
-      keyIndex: 0,
-      combo: 0,
-      lawErrors: new Set(),
-      composePreview: "",
-      misses: Object.create(null),
-      lastKeyAt: null,
-      hideKeyboard: !!store.settings.hideKeyboard,
-      hideFeedback: !!store.settings.hideFeedback,
-      ended: false
-    };
-    kbMode = (opts.lang === "zy") ? "zy" : "en";
-    setView("practice");
-    renderPractice();
-    const typer = $("typer");
-    if (typer && !matchMedia("(pointer: coarse)").matches) typer.focus({ preventScroll: true });
-  }
-
-  function renderPractice() {
-    const s = session;
-    let html = "<div class=\"practice-top\">";
-    html += "<div><strong>" + esc(s.label) + "</strong></div>";
-    html += "<div class=\"toggles\">";
-    html += "<label><input type=\"checkbox\" id=\"tog-kb\"" + (s.hideKeyboard ? " checked" : "") + "> 隱藏鍵盤（盲打）</label>";
-    html += "<label><input type=\"checkbox\" id=\"tog-fb\"" + (s.hideFeedback ? " checked" : "") + "> 隱藏對錯回饋</label>";
-    if (s.lang !== "en") html += '<label><input type="checkbox" id="tog-zy"' + (s.hideZhuyin ? ' checked' : '') + '> 隱藏注音提示</label>';
-    html += "<button class=\"btn ghost\" id=\"btn-stop\">結束</button>";
-    html += "</div></div>";
-    html += "<div class=\"stats\">";
-    html += statBox("速度", "0", "stat-speed");
-    html += statBox("正確率", "100%", "stat-acc");
-    html += statBox("錯字數", "0", "stat-err");
-    html += statBox(s.duration ? "剩餘時間" : "已用時間", s.duration ? formatTime(s.duration * 1000) : "0:00", "stat-time");
-    html += "</div>";
-    html += '<div class="practice-combo" id="practice-combo"></div>';
-    if (s.hint) html += "<div class=\"lesson-note\">" + esc(s.hint) + "</div>";
-    html += "<div class=\"hint-bar\" id=\"finger-bar\"><div>" + (s.lang === "zh" ? "下一個字元：" : "下一個鍵：") + "<span class=\"finger\" id=\"finger-name\">準備開始</span></div><div class=\"bump\" id=\"bump-note\"></div></div>";
-    html += "<div class=\"passage-wrap" + (s.lang === "en" ? " en" : "") + "\" id=\"passage\"></div>";
-    const inputLabel = s.lang === "zy" ? "實體鍵盤請在這裡輸入，手機可點下方注音按鍵" : "點這裡開始輸入";
-    html += "<label class=\"input-wrap\"><span class=\"lbl\">" + inputLabel + "</span><textarea id=\"typer\" inputmode=\"" + (s.lang === "zy" ? "none" : "text") + "\"" + " autocomplete=\"off\" autocorrect=\"off\" autocapitalize=\"off\" spellcheck=\"false\" lang=\"" + (s.inputMode === "ime" ? "zh-Hant" : "en") + "\"></textarea></label>";
-    html += "<div class=\"keyboard\" id=\"keyboard\"></div>";
-    $("view-practice").innerHTML = html;
-    $("keyboard").innerHTML = keyboardHTML(kbMode, s.lang === "zy");
-    $("finger-bar").classList.toggle("hidden", s.hideKeyboard);
-    $("tog-kb").addEventListener("change", function () {
-      session.hideKeyboard = $("tog-kb").checked;
-      store.settings.hideKeyboard = session.hideKeyboard;
-      saveStore();
-      $("keyboard").classList.toggle("hidden", session.hideKeyboard || s.lang === "zh");
-      $("finger-bar").classList.toggle("hidden", session.hideKeyboard);
-    });
-    $("tog-fb").addEventListener("change", function () {
-      session.hideFeedback = $("tog-fb").checked;
-      store.settings.hideFeedback = session.hideFeedback;
-      saveStore();
-      paintPassage();
-      updateLive();
-    });
-    $("tog-zy")?.addEventListener("change", event => {
-      s.hideZhuyin = store.settings.hideZhuyin = event.target.checked;
-      saveStore();
-      paintPassage();
-      highlightNext();
-    });
-    $("btn-stop").addEventListener("click", function () { finishSession("stop"); });
-    $("keyboard").classList.toggle("hidden", session.hideKeyboard || s.lang === "zh");
-    bindTyper();
-    paintPassage();
-    updateLive();
-    highlightNext();
-  }
-
-  function statBox(k, v, id) {
-    return "<div class=\"stat\"><div class=\"k\">" + k + "</div><div class=\"v\" id=\"" + id + "\">" + v + "</div></div>";
-  }
-
-  function keyboardHTML(mode, interactive = false) {
+  function keyboardHTML(interactive = true) {
     let html = "";
     KEY_LAYOUT.forEach(function (row) {
       html += "<div class=\"kb-row\">";
-      row.forEach(function (k) {
-        const code = k[0], en = k[1], sh = k[2], zy = k[3];
+      row.filter(k => k[3]).forEach(function (k) {
+        const code = k[0], en = k[1], zy = k[3];
         const finger = FINGER[code] || "";
         const bump = (code === "KeyF" || code === "KeyJ") ? " bump" : "";
-        const main = (mode === "zy" && zy) ? zy : en;
-        const sub = mode === "zy" ? (zy ? en : "") : sh;
+        const main = zy || en;
+        const sub = zy ? en : "";
         const tag = interactive && zy ? "button" : "div";
         html += "<" + tag + " class=\"key" + bump + "\" data-code=\"" + code + "\" data-finger=\"" + finger + "\">";
         html += "<span>" + esc(main) + "</span>";
@@ -1258,7 +590,7 @@ footer.note { margin-top: 22px; color: var(--muted); font-size: .8rem; text-alig
       html += "</div>";
     });
     html += '<div class="kb-row">' + (interactive
-      ? '<button class="key space" data-code="Space" data-finger="th">空白鍵・一聲</button><button class="key wide" data-code="Backspace">退格</button>'
+      ? '<button class="key space" data-code="Space" data-finger="th">空白鍵・一聲</button>'
       : '<div class="key space" data-code="Space" data-finger="th">空白鍵</div>') + '</div>';
     html += "<div class=\"kb-legend\">";
     const items = [["lp","左小指"],["lr","左無名指"],["lm","左中指"],["li","左食指"],["th","拇指"],["ri","右食指"],["rm","右中指"],["rr","右無名指"],["rp","右小指"]];
@@ -1267,436 +599,6 @@ footer.note { margin-top: 22px; color: var(--muted); font-size: .8rem; text-alig
     });
     html += "</div>";
     return html;
-  }
-
-  function paintPassage() {
-    if (!session) return;
-    const target = session.target;
-    const typed = session.typed;
-    const hide = session.hideFeedback;
-    let html = "";
-    const first = Math.max(0, Math.floor(typed.length / 200) * 200 - 80);
-    const last = Math.min(target.length, first + 420);
-    for (let i = first; i < last; i++) {
-      const ch = target[i];
-      let cls = "ch";
-      if (ch === " ") cls += " space";
-      if (i < typed.length) {
-        if (!hide) cls += (typed[i] === ch ? " ok" : " bad");
-        else cls += " done";
-      } else if (i === typed.length) {
-        cls += " now";
-      }
-      const reading = !session.hideZhuyin && i === typed.length && ZHUYIN_DICT[ch];
-      const shown = ch === "\n" ? "↵" : ch === " " && session.lang === "zy" ? "␣" : esc(ch);
-      const annotated = reading ? '<ruby>' + shown + '<rt>' + reading + '</rt></ruby>' : shown;
-      html += "<span class=\"" + cls + "\">" + annotated + "</span>";
-      if (i === typed.length && session.composing && session.composePreview) {
-        html += "<span class=\"ime-preview\">" + esc(session.composePreview) + "</span>";
-      }
-      if (ch === "\n") html += "<br>";
-    }
-    const el = $("passage");
-    if (!el) return;
-    el.innerHTML = html;
-    const now = el.querySelector(".now");
-    if (now) {
-      const offset = now.getBoundingClientRect().top - el.getBoundingClientRect().top;
-      if (offset < 0 || offset + now.offsetHeight > el.clientHeight) {
-        el.scrollTop += offset - el.clientHeight / 2;
-      }
-    }
-  }
-
-  function highlightNext() {
-    if (!session) return;
-    document.querySelectorAll(".key.next, .key.shift-on").forEach(function (k) {
-      k.classList.remove("next"); k.classList.remove("shift-on");
-    });
-    const ch = session.target[session.typed.length];
-    const bar = $("finger-name");
-    const bump = $("bump-note");
-    if (ch == null) {
-      if (bar) bar.textContent = "本段結束";
-      if (bump) bump.textContent = "";
-      return;
-    }
-    const rawCode = session.inputMode === "syllable" && syllableCodes(ch)[session.keyIndex];
-    const info = rawCode ? { code:rawCode } : session.lang === "zh" ? null : charToCode(ch);
-    if (info) {
-      const keyEl = document.querySelector("#keyboard .key[data-code=\"" + info.code + "\"]");
-      if (keyEl) keyEl.classList.add("next");
-      if (info.shift) {
-        const finger = FINGER[info.code];
-        const shift = finger.startsWith("l") ? "ShiftRight" : "ShiftLeft";
-        document.querySelector('#keyboard [data-code="' + shift + '"]').classList.add("shift-on");
-      }
-      const fname = FINGER_NAME[FINGER[info.code] || ""] || "";
-      let label = fname || "這一鍵";
-      if (info.code === "Space" && kbMode === "zy") label += "　（空白鍵／一聲）";
-      else if (kbMode === "zy" && CODE_TO_ZHUYIN[info.code]) label += "　（" + CODE_TO_ZHUYIN[info.code] + "）";
-      else if (ch === " ") label += "　（空白）";
-      else if (ch === "\n") label += "　（換行）";
-      else label += "　（" + ch + "）";
-      if (info.shift) label += "　先按 Shift";
-      if (bar) bar.textContent = label;
-    } else if (bar) bar.textContent = ch === "\n" ? "換行" : ch === " " ? "空白" : ch;
-    if (bump) {
-      bump.textContent = (session.showBump || session.lang !== "zh") ? "左右食指放在 F 與 J 的凸點" : "";
-    }
-  }
-
-  function flashKey(code, ok) {
-    const el = document.querySelector("#keyboard .key[data-code=\"" + code + "\"]");
-    if (!el) return;
-    if (!ok) {
-      el.classList.add("flash-bad");
-      setTimeout(function () { el.classList.remove("flash-bad"); }, 140);
-    }
-  }
-
-  function recordKey(code, ok, dt) {
-    if (!code) return;
-    const bag = session.lang === "zy" ? store.zyKeyStats : store.keyStats;
-    if (!bag[code]) bag[code] = { hits: 0, errors: 0, timeSum: 0, timeCount: 0 };
-    if (ok) bag[code].hits++; else bag[code].errors++;
-    if (ok && dt && dt < 2000) {
-      bag[code].timeSum += dt;
-      bag[code].timeCount++;
-    }
-  }
-
-  function startClock() {
-    if (session.startedAt) return;
-    session.startedAt = Date.now();
-    startTick();
-  }
-
-  function commitChars(value) {
-    if (session.ended) return;
-    if (session.duration && elapsedMs() >= session.duration * 1000) {
-      finishSession("time");
-      return;
-    }
-    const nextTyped = Array.from(value);
-    if (nextTyped.length) startClock();
-    if (session.duration && nextTyped.length >= session.target.length) {
-      const more = session.more();
-      session.target.push(...Array.from((session.lang === "zh" ? "" : " ") + more));
-    }
-    nextTyped.length = Math.min(nextTyped.length, session.target.length);
-    const prev = session.typed;
-    const now = Date.now();
-    const dt = session.lastKeyAt ? now - session.lastKeyAt : 0;
-    let changed = false;
-    for (let i = 0; i < nextTyped.length; i++) {
-      if (prev[i] === nextTyped[i]) continue;
-      const expected = session.target[i];
-      const ok = nextTyped[i] === expected;
-      if (ok) { session.hits++; session.combo++; }
-      else {
-        session.errors++;
-        session.combo = 0;
-        if (session.setId === "arch:" + LAW_SUBJECT) session.lawErrors.add(i);
-        session.misses[expected] = (session.misses[expected] || 0) + 1;
-      }
-      const info = session.lang === "zh" ? null : charToCode(expected);
-      if (info) {
-        recordKey(info.code, ok, changed ? 0 : dt);
-        if (!session.hideFeedback) flashKey(info.code, ok);
-      }
-      changed = true;
-    }
-    if (changed) session.lastKeyAt = now;
-    session.typed = nextTyped;
-    paintPassage();
-    highlightNext();
-    updateLive();
-    if (nextTyped.length === session.target.length && !session.duration) finishSession("complete");
-  }
-
-  function startTick() {
-    if (tickTimer) clearInterval(tickTimer);
-    tickTimer = setInterval(function () {
-      if (!session || session.ended) { clearInterval(tickTimer); return; }
-      updateLive();
-      if (session.duration && session.startedAt) {
-        const left = session.duration * 1000 - elapsedMs();
-        if (left <= 0) finishSession("time");
-      }
-    }, 100);
-  }
-
-  function updateLive() {
-    if (!session) return;
-    const st = statsOf(session);
-    const speedEl = $("stat-speed");
-    const accEl = $("stat-acc");
-    const errEl = $("stat-err");
-    const timeEl = $("stat-time");
-    $("practice-combo").textContent = !session.hideFeedback && session.combo >= 5 ? session.combo + " 連擊" : "";
-    if (!speedEl) return;
-    const speedTxt = st.mins && st.typed ? st.speed.toFixed(0) + " " + st.unit : "—";
-    speedEl.textContent = speedTxt;
-    if (session.goal) {
-      speedEl.classList.toggle("good", st.speed >= session.goal && session.startedAt);
-      speedEl.classList.toggle("warn", session.startedAt && st.speed < session.goal);
-    }
-    accEl.textContent = st.acc.toFixed(0) + "%";
-    accEl.classList.toggle("warn", st.acc < PASS_ACC && st.typed > 0);
-    accEl.classList.toggle("good", st.acc >= PASS_ACC && st.typed > 0);
-    errEl.textContent = session.hideFeedback ? "—" : String(st.errors);
-    if (session.hideFeedback) {
-      accEl.textContent = "—";
-      accEl.classList.remove("warn", "good");
-    }
-    if (session.duration) {
-      const left = session.startedAt ? Math.max(0, session.duration * 1000 - elapsedMs()) : session.duration * 1000;
-      timeEl.textContent = formatTime(left);
-    } else {
-      timeEl.textContent = formatTime(elapsedMs());
-    }
-  }
-
-
-  function bindTyper() {
-    const typer = $("typer");
-    const active = session;
-    let commitTimer;
-    let beforeComposition, afterComposition;
-    const isRaw = active.lang === "zy";
-
-    function syncInput() {
-      if (session !== active || active.ended) return;
-      commitChars(typer.value);
-      const committed = active.typed.join("");
-      if (typer.value !== committed) typer.value = committed;
-    }
-
-    function pressRawKey(code) {
-      if (session !== active || active.ended) return false;
-      if (active.inputMode === "syllable") {
-        if (!CODE_TO_ZHUYIN[code]) return false;
-        const ch = active.target[active.typed.length];
-        const codes = syllableCodes(ch);
-        startClock();
-        const now = Date.now();
-        const expected = codes[active.keyIndex];
-        const ok = code === expected;
-        recordKey(expected, ok, active.lastKeyAt ? now - active.lastKeyAt : 0);
-        active.lastKeyAt = now;
-        if (!active.hideFeedback) flashKey(expected, ok);
-        if (!ok) {
-          active.errors++;
-          active.combo = 0;
-          active.misses[ch] = (active.misses[ch] || 0) + 1;
-        } else if (++active.keyIndex === codes.length) {
-          active.typed.push(ch);
-          active.hits++;
-          active.combo++;
-          active.keyIndex = 0;
-        }
-        if (active.typed.length === active.target.length) finishSession("complete");
-        else {
-          paintPassage();
-          highlightNext();
-          updateLive();
-        }
-        return true;
-      }
-      const current = active.typed;
-      if (code === "Backspace") typer.value = current.slice(0, -1).join("");
-      else if (CODE_TO_ZHUYIN[code]) typer.value = current.join("") + CODE_TO_ZHUYIN[code];
-      else return false;
-      syncInput();
-      return true;
-    }
-
-    $("passage").addEventListener("click", function () { typer.focus(); });
-    typer.addEventListener("keydown", function (e) {
-      if (!isRaw || active.composing || e.isComposing || e.keyCode === 229) return;
-      if (e.ctrlKey || e.metaKey || e.altKey) return;
-      if (pressRawKey(e.code)) e.preventDefault();
-    });
-    if (isRaw) {
-      $("keyboard").addEventListener("click", function (e) {
-        const key = e.target.closest("button[data-code]");
-        if (key && !active.ended) pressRawKey(key.dataset.code);
-      });
-    }
-
-    typer.addEventListener("compositionstart", function () {
-      if (commitTimer !== undefined) {
-        clearTimeout(commitTimer);
-        commitTimer = undefined;
-        if (!isRaw) syncInput();
-      }
-      if (active.ended) return;
-      beforeComposition = typer.value.slice(0, typer.selectionStart);
-      afterComposition = typer.value.slice(typer.selectionEnd);
-      active.composing = true;
-      active.composePreview = "";
-      if (!isRaw && !active.ended) startClock();
-    });
-    typer.addEventListener("compositionupdate", function (e) {
-      if (isRaw || active.ended) return;
-      active.composePreview = e.data || "";
-      paintPassage();
-    });
-    typer.addEventListener("compositionend", function (e) {
-      active.composing = false;
-      active.composePreview = "";
-      if (active.ended) return;
-      if (!isRaw && (typer.value === beforeComposition + e.data + afterComposition ||
-          (!e.data && typer.value === active.typed.join("")))) {
-        syncInput();
-        return;
-      }
-      // Wait for the final DOM value when the keyboard commits after compositionend.
-      commitTimer = setTimeout(function () {
-        commitTimer = undefined;
-        if (active.ended || active.composing) return;
-        if (isRaw) typer.value = active.typed.join("");
-        else syncInput();
-      }, 0);
-    });
-    typer.addEventListener("input", function (e) {
-      if (active.composing || e.isComposing || active.ended) return;
-      clearTimeout(commitTimer);
-      commitTimer = undefined;
-      if (isRaw) typer.value = active.typed.join("");
-      else syncInput();
-    });
-    typer.addEventListener("paste", function (e) { e.preventDefault(); });
-    typer.addEventListener("drop", function (e) { e.preventDefault(); });
-  }
-
-  function finishSession(reason) {
-    if (!session || session.ended) return;
-    session.ended = true;
-    session.endedAt = reason === "time" ? session.startedAt + session.duration * 1000 : Date.now();
-    if (tickTimer) { clearInterval(tickTimer); tickTimer = null; }
-    if (!session.hits && !session.errors) {
-      setView(session.kind === "lesson" ? "lessons" : "speed");
-      return;
-    }
-    const st = statsOf(session);
-    const rec = {
-      at: new Date().toISOString(),
-      day: todayStr(),
-      kind: session.kind,
-      lang: session.lang,
-      label: session.label,
-      setId: session.setId,
-      duration: session.duration,
-      elapsed: elapsedMs(),
-      speed: st.speed,
-      unit: st.unit,
-      acc: st.acc,
-      errors: st.errors,
-      typed: st.typed,
-      correct: st.correct,
-      misses: session.misses,
-      goal: session.goal,
-      reason: reason
-    };
-    if (session.lang === "zh") {
-      for (const [ch, count] of Object.entries(session.misses)) noteHanMiss(ch, count);
-      rec.trackedHan = true;
-    }
-    if (session.setId === "arch:" + LAW_SUBJECT) recordSpeedLawClears(session);
-    store.history.push(rec);
-    updateStreakOnFinish();
-    recordDaily(st.speed, session.lang);
-
-    if (session.kind === "lesson" && session.lessonId) {
-      const track = session.track;
-      if (!store.lessons[track]) store.lessons[track] = {};
-      const prev = store.lessons[track][session.lessonId] || { bestAcc: 0, bestSpeed: 0, passed: false, attempts: 0 };
-      prev.attempts += 1;
-      prev.bestAcc = Math.max(prev.bestAcc || 0, st.acc);
-      prev.bestSpeed = Math.max(prev.bestSpeed || 0, st.speed);
-      const finished = session.typed.length >= session.target.length * PASS_COMPLETION;
-      if (finished && st.acc >= PASS_ACC) prev.passed = true;
-      rec.passed = finished && st.acc >= PASS_ACC;
-      const list = track === "en" ? EN_LESSONS : ZY_LESSONS;
-      const next = list[list.findIndex(function (ls) { return ls.id === session.lessonId; }) + 1];
-      rec.nextLesson = prev.passed && next ? next.id : null;
-      rec.finishedLesson = finished;
-      store.lessons[track][session.lessonId] = prev;
-    }
-    awardProgress(Math.min(100, Math.ceil(st.correct / 3)) + (rec.passed ? 20 : 0), {
-      fast: session.lang === "zh" && st.speed >= 30,
-      clean: reason === "complete" && !st.errors && st.correct === session.target.length
-    });
-    saveStore();
-    renderStreak();
-    renderResult(rec);
-    setView("result");
-  }
-
-  function renderResult(rec) {
-    let html = "<div class=\"card\">";
-    html += "<h2>本次結果</h2>";
-    html += "<p class=\"lead\">" + esc(rec.label) + "　·　" + (rec.reason === "time" ? "時間到" : rec.reason === "complete" ? "已完成本段" : "提前結束") + "</p>";
-    html += "<div class=\"result-grid\">";
-    html += statBox("速度", rec.speed.toFixed(1) + " " + rec.unit, "r-speed");
-    html += statBox("正確率", rec.acc.toFixed(1) + "%", "r-acc");
-    html += statBox("錯字數", String(rec.errors), "r-err");
-    html += statBox("用時", formatTime(rec.elapsed), "r-time");
-    html += statBox("完成字數", rec.correct + " / " + rec.typed, "r-done");
-    html += "</div>";
-    if (rec.goal) {
-      if (rec.speed >= rec.goal) html += "<div class=\"goal-met\">已達到目標速度 " + rec.goal + " " + rec.unit + "。</div>";
-      else html += "<div class=\"goal-miss\">尚未達到目標 " + rec.goal + " " + rec.unit + "，可以再練一次，或先做弱鍵加強。</div>";
-    }
-    if (rec.kind === "lesson") {
-      if (rec.passed) html += "<div class=\"goal-met\">已通過本課。" + (rec.nextLesson ? "下一課已解鎖。" : "已完成此系列課程。") + "</div>";
-      else if (rec.finishedLesson === false) html += "<div class=\"goal-miss\">請盡量打完整課，並把正確率練到 " + PASS_ACC + "%，才能解鎖下一課。</div>";
-      else html += "<div class=\"goal-miss\">正確率還不到 " + PASS_ACC + "%，再練一次這一課吧。</div>";
-    }
-    const misses = Object.keys(rec.misses || {}).sort(function (a, b) { return rec.misses[b] - rec.misses[a]; }).slice(0, 8);
-    html += "<h2 style=\"margin-top:12px;font-size:1rem\">最常打錯</h2>";
-    if (!misses.length) html += "<p class=\"lead\">這次沒有錯字，很厲害。</p>";
-    else {
-      html += "<div class=\"miss-list\">";
-      misses.forEach(function (ch) {
-        let shown = ch === " " ? "空白" : ch === "\n" ? "換行" : ch;
-        if (rec.lang === "zy" && ZHUYIN_TO_CODE[ch] && ch !== " ") {
-          const key = KEY_LAYOUT.flat().find(function (k) { return k[0] === ZHUYIN_TO_CODE[ch]; });
-          if (key) shown += "（" + key[1] + "）";
-        }
-        html += "<span class=\"miss-item\"><kbd>" + esc(shown) + "</kbd>" + rec.misses[ch] + " 次</span>";
-      });
-      html += "</div>";
-    }
-    html += "<div class=\"row-actions\">";
-    html += "<button class=\"btn primary\" id=\"btn-again\">再來一次</button>";
-    if (rec.kind === "speed") html += "<button class=\"btn\" id=\"btn-other\">換一篇</button>";
-    if (rec.nextLesson) html += "<button class=\"btn\" id=\"btn-next-lesson\">下一課</button>";
-    html += "<button class=\"btn\" id=\"btn-back\">回到設定</button>";
-    html += "</div></div>";
-    $("view-result").innerHTML = html;
-    $("btn-again").addEventListener("click", function () { retryLast(rec); });
-    const back = $("btn-back");
-    if (back) back.addEventListener("click", function () { setView(rec.kind === "lesson" ? "lessons" : "speed"); });
-    const other = $("btn-other");
-    if (other) other.addEventListener("click", function () { setView("speed"); });
-    const next = $("btn-next-lesson");
-    if (next) next.addEventListener("click", function () { startLesson(session.track, rec.nextLesson); });
-  }
-
-  function retryLast(rec) {
-    if (rec.kind === "lesson") startLesson(session.track, rec.setId);
-    else if (rec.kind === "weak") {
-      if (rec.lang === "zh") startHanWeak();
-      else startWeak(rec.lang === "zy" ? "zy" : "en");
-    }
-    else {
-      const set = findSet(rec.setId);
-      if (set) startSpeed(set, rec.duration, store.settings.lastCustom);
-      else setView("speed");
-    }
   }
 
   function formatWhen(iso) {
@@ -1708,73 +610,6 @@ footer.note { margin-top: 22px; color: var(--muted); font-size: .8rem; text-alig
       const mm = String(d.getMinutes()).padStart(2, "0");
       return m + "/" + day + " " + hh + ":" + mm;
     } catch (e) { return iso; }
-  }
-
-  function langLabel(lang) {
-    return lang === "zh" ? "中文" : lang === "zy" ? "注音鍵位" : "英文";
-  }
-
-  function renderHistory() {
-    let html = "<div class=\"card\">";
-    html += "<h2>練習紀錄</h2>";
-    html += "<p class=\"lead\">速度曲線與鍵盤熱圖都來自這個瀏覽器裡的練習紀錄，不會上傳。</p>";
-    html += "<div class=\"chart-wrap\"><svg id=\"history-chart\" viewBox=\"0 0 640 180\" preserveAspectRatio=\"none\"></svg></div>";
-    html += '<p class="lead">' + BADGES.map(([id, title]) =>
-      (store.badges[id] ? "✓ " : "○ ") + title).join("　") + '</p>';
-    html += '<p class="lead">營建法規全對進度 ' + LAW_SENTENCES.filter(line => store.lawClears[line]).length +
-      "／" + LAW_SENTENCES.length + '　·　戰艦出擊 ' + store.games.length + ' 局' +
-      (store.games.length ? '　·　最高 ' + store.games.reduce((best, run) => Math.max(best, run.score), 0) + ' 分' : '') + '</p></div>';
-    html += "<div style=\"height:14px\"></div>";
-    html += "<div class=\"card\"><h2>按鍵熱圖</h2>";
-    html += "<p class=\"lead\">顏色越紅，表示這一鍵較常打錯或速度較慢。可切換英文鍵盤或注音鍵位。</p>";
-    html += "<div class=\"heat-tools\">";
-    html += "<button class=\"btn\" id=\"heat-en\">英文鍵盤</button>";
-    html += "<button class=\"btn\" id=\"heat-zy\">注音鍵位</button>";
-    html += "<button class=\"btn\" id=\"heat-err\">依錯誤率</button>";
-    html += "<button class=\"btn\" id=\"heat-spd\">依速度</button>";
-    html += "</div>";
-    html += "<div class=\"keyboard\" id=\"heat-kb\"></div>";
-    html += "</div>";
-    html += "<div style=\"height:14px\"></div>";
-    html += "<div class=\"card\"><h2>明細</h2>";
-    const rows = store.history.slice().reverse().slice(0, 40);
-    if (!rows.length) html += "<p class=\"empty\">還沒有紀錄，先去打一課或做一次速度練習吧。</p>";
-    else {
-      html += "<div style=\"overflow:auto\"><table class=\"hist\"><thead><tr><th>時間</th><th>類型</th><th>內容</th><th>速度</th><th>正確率</th><th>錯字</th></tr></thead><tbody>";
-      rows.forEach(function (r) {
-        html += "<tr><td>" + esc(formatWhen(r.at)) + "</td><td>" + esc(langLabel(r.lang)) + "</td><td>" + esc(r.label) + "</td>";
-        html += "<td>" + r.speed.toFixed(0) + " " + esc(r.unit) + "</td><td>" + r.acc.toFixed(0) + "%</td><td>" + r.errors + "</td></tr>";
-      });
-      html += "</tbody></table></div>";
-    }
-    html += "</div>";
-    if (store.games.length) {
-      html += '<div class="card" style="margin-top:14px"><h2>最近出擊</h2><div style="overflow:auto">' +
-        '<table class="hist"><thead><tr><th>時間</th><th>航線</th><th>結果</th><th>分數</th><th>最高連擊</th></tr></thead><tbody>';
-      for (const run of store.games.slice(-8).reverse()) {
-        const route = run.mode === "raw" ? "注音鍵位入門" : run.mode === "ime" ? "中文輸入法" : run.mode;
-        html += "<tr><td>" + esc(formatWhen(run.at)) + "</td><td>" + esc(route) + "</td><td>" +
-          (run.won ? "擊墜母艦" : "第 " + run.wave + " 波") + "</td><td>" + run.score + "</td><td>" + run.combo + "</td></tr>";
-      }
-      html += "</tbody></table></div></div>";
-    }
-    $("view-history").innerHTML = html;
-    drawChart($("history-chart"), store.history.filter(r => r.lang === "zh").slice(-20));
-    let heatMode = "zy";
-    let heatMetric = "err";
-    function paintHeat() {
-      $("heat-kb").innerHTML = keyboardHTML(heatMode === "zy" ? "zy" : "en");
-      applyHeatmap($("heat-kb"), heatMode === "zy" ? store.zyKeyStats : store.keyStats, heatMetric);
-      $("heat-en").classList.toggle("primary", heatMode === "en");
-      $("heat-zy").classList.toggle("primary", heatMode === "zy");
-      $("heat-err").classList.toggle("primary", heatMetric === "err");
-      $("heat-spd").classList.toggle("primary", heatMetric === "spd");
-    }
-    $("heat-en").addEventListener("click", function () { heatMode = "en"; paintHeat(); });
-    $("heat-zy").addEventListener("click", function () { heatMode = "zy"; paintHeat(); });
-    $("heat-err").addEventListener("click", function () { heatMetric = "err"; paintHeat(); });
-    $("heat-spd").addEventListener("click", function () { heatMetric = "spd"; paintHeat(); });
-    paintHeat();
   }
 
   function applyHeatmap(root, stats, metric) {
@@ -1878,22 +713,6 @@ footer.note { margin-top: 22px; color: var(--muted); font-size: .8rem; text-alig
     if (ch && /^\p{Script=Han}$/u.test(ch)) store.hanMisses[ch] = (store.hanMisses[ch] || 0) + count;
   }
 
-  function recordSpeedLawClears(active) {
-    const fullTarget = active.target.join("");
-    for (const line of LAW_SENTENCES) {
-      let offset = fullTarget.indexOf(line);
-      while (offset !== -1) {
-        const start = Array.from(fullTarget.slice(0, offset)).length;
-        const expected = Array.from(line);
-        if (expected.every((ch, i) => active.typed[start + i] === ch && !active.lawErrors.has(start + i))) {
-          store.lawClears[line] = true;
-          break;
-        }
-        offset = fullTarget.indexOf(line, offset + line.length);
-      }
-    }
-  }
-
   let audio;
   function prepareAudio() {
     if (store.muted) return;
@@ -1908,7 +727,8 @@ footer.note { margin-top: 22px; color: var(--muted); font-size: .8rem; text-alig
   function sound(effect) {
     if (store.muted || !audio || audio.state !== "running" || document.hidden) return;
     const patterns = {
-      shot: [[640,100,.15,.13,"sawtooth"], [130,38,.25,.19,"triangle"]],
+      shot: [[640,140,.09,.09,"sawtooth"]],
+      miss: [[145,65,.085,.11,"square"]],
       impact: [[110,30,.35,.24,"sawtooth"]],
       alarm: [[260,520,.22,.16,"triangle"], [250,630,.28,.16,"triangle",.29]],
       boss: [[150,28,.56,.22,"sawtooth"], [72,22,.7,.21,"triangle"]],
@@ -1934,14 +754,6 @@ footer.note { margin-top: 22px; color: var(--muted); font-size: .8rem; text-alig
     $("sound-toggle").textContent = store.muted ? "音效關閉" : "音效開啟";
     $("sound-toggle").setAttribute("aria-pressed", String(!store.muted));
   }
-
-  $("sound-toggle").addEventListener("click", () => {
-    store.muted = !store.muted;
-    refreshSoundButton();
-    saveStore();
-    if (store.muted) audio?.suspend().catch(() => {});
-    else { prepareAudio(); setTimeout(() => sound("reward"), 80); }
-  });
 
   // All flight geometry uses camera-space coordinates. Positive z points into deep space.
   const FLIGHT_PALETTES = {
@@ -1974,256 +786,504 @@ footer.note { margin-top: 22px; color: var(--muted); font-size: .8rem; text-alig
       [1,6,7,2],[6,5,7,1],[5,8,7,0],[4,8,5,3],[3,8,4,1],[2,8,3,0],[2,7,8,2],[1,7,2,3]],
     engines:[]
   };
-  const BOSS_PATROL = Object.keys(ARCH_CONTENT);
+  const ARCH_SECTORS = Object.keys(ARCH_CONTENT);
+  const MISSIONS = [
+    ...ZY_LESSONS.map(lesson => ({
+      ...lesson,
+      kind: lesson.keys || ["tone","syllable"].includes(lesson.type) ? "raw" :
+        ["sentence","essay"].includes(lesson.type) ? "passage" : "ime"
+    })),
+    ...ARCH_SECTORS.map(subject => ({
+      id:"arch:" + subject, title:subject + " · 母艦", kind:"boss", subject,
+      hint:"逐字輸入本星域原句，打完一整句即可擊墜母艦。"
+    }))
+  ];
+  const DIFFICULTIES = {
+    casual:{ interval:1.15, approach:6.8, capacity:4 },
+    standard:{ interval:.87, approach:5, capacity:5 },
+    rapid:{ interval:.6, approach:3.8, capacity:6 }
+  };
+  const LANES = [[0,0],[-1,0],[1,0],[-1,1],[1,1],[0,1]];
   let flight;
   let flightFrame = 0;
 
+  function lastUnlocked() {
+    let frontier = 0;
+    MISSIONS.forEach((mission, index) => {
+      if (index < ZY_LESSONS.length && store.lessons.zy?.[mission.id]?.passed) frontier = index + 1;
+      if (store.campaign.stars[mission.id]) frontier = Math.max(frontier, index + 1);
+    });
+    return Math.min(frontier, MISSIONS.length - 1);
+  }
+
+  function missionPool(mission) {
+    if (mission.keys) return Array.from(mission.keys);
+    if (mission.type === "tone") return ["ˊ","ˇ","ˋ","˙","一聲"];
+    if (mission.type === "syllable") return [...new Set(Object.values(ZHUYIN_DICT)), "ㄇㄚ˙"];
+    if (mission.type === "word") return COMMON_WORDS;
+    if (mission.type === "weak-keys") {
+      const ranked = Object.entries(store.zyKeyStats).filter(([code, s]) =>
+        CODE_TO_ZHUYIN[code] && (s.errors || s.hits));
+      const weakness = s => (s.errors || 0) / ((s.errors || 0) + (s.hits || 0));
+      ranked.sort(([,a],[,b]) => weakness(b) - weakness(a) ||
+        (b.timeSum / (b.timeCount || 1) || 0) - (a.timeSum / (a.timeCount || 1) || 0));
+      return ranked.length ? ranked.slice(0,8).map(([code]) => code === "Space" ? "一聲" : CODE_TO_ZHUYIN[code]) :
+        Array.from("ㄑㄨㄇㄋㄎㄕ");
+    }
+    if (mission.type === "weak-han") {
+      const misses = { ...store.hanMisses };
+      for (const rec of store.history) {
+        if (rec.lang !== "zh" || rec.trackedHan) continue;
+        for (const [ch,count] of Object.entries(rec.misses || {})) {
+          if (/^\p{Script=Han}$/u.test(ch)) misses[ch] = (misses[ch] || 0) + count;
+        }
+      }
+      const ranked = Object.keys(misses).sort((a,b) => misses[b] - misses[a]);
+      return ranked.length ? ranked.slice(0,12) : COMMON_HAN.slice(0,18);
+    }
+    return COMMON_HAN;
+  }
+
   function renderGame() {
-    if (flight) return;
-    const coarse = matchMedia("(pointer: coarse)").matches;
-    $("view-game").classList.remove("in-flight");
     $("view-game").innerHTML = `
       <header class="flight-header">
-        <h2>宇宙戰艦 <span>3D</span></h2>
+        <div><h1>宇宙戰艦</h1><p>勇志的注音中打訓練</p></div>
         <div class="flight-controls">
-          <label>航線 <select id="flight-mode">
-            <option value="ime">中文輸入法</option><option value="raw">注音鍵位入門</option>
-            ${Object.keys(ARCH_CONTENT).map(subject => '<option value="' + esc(subject) + '">母艦強襲 · ' + esc(subject) + '</option>').join("")}
-          </select></label>
+          <label>難度 <select id="flight-difficulty"><option value="casual">休閒</option><option value="standard">標準</option><option value="rapid">極速</option></select></label>
           <label>畫質 <select id="flight-quality"><option value="high">高</option><option value="low">低</option></select></label>
-          <label><input type="checkbox" id="flight-hints"> 注音</label>
+          <label><input type="checkbox" id="flight-hints"> 注音提示</label>
+          <button id="sound-toggle" type="button" aria-pressed="false"></button>
         </div>
       </header>
-      <div class="flight-hud">
+      <nav class="flight-nav" aria-label="艦橋導覽">
+        <button data-panel="bridge">艦橋</button><button data-panel="map">戰役星圖</button>
+        <button data-panel="endless">無盡模式</button><button data-panel="records">飛行員紀錄</button>
+      </nav>
+      <div class="flight-hud" id="flight-hud" hidden>
         <div><small>護盾</small><strong id="flight-hp">100</strong><meter id="flight-shield" min="0" max="100" value="100" aria-label="護盾"></meter></div>
         <div><small>連擊</small><strong id="flight-combo">×0</strong></div>
-        <div><small>分數</small><strong id="flight-score">0</strong></div>
-        <div><small>波次</small><strong id="flight-wave">1／3</strong></div>
+        <div><small id="flight-rate-label">字／分</small><strong id="flight-rate">0</strong></div>
+        <div><small>正確率</small><strong id="flight-acc">—</strong></div>
+        <div><small id="flight-wave-label">波次</small><strong id="flight-wave">1／2</strong></div>
       </div>
       <div class="flight-stage" id="flight-stage">
         <canvas id="flight-canvas" aria-label="立體星空與行進中的戰艦"></canvas>
         <div class="flight-chain" id="flight-chain" aria-hidden="true"></div>
         <div class="flight-labels" id="flight-labels"></div>
         <div class="flight-warning" id="flight-warning" role="status" hidden>警報　建築母艦進入航道</div>
-        <div class="flight-message" id="flight-message">
-          <strong id="flight-title">深空攔截</strong>
-          <p id="flight-description">輸入敵艦標籤開火。前兩波清理敵艦，第三波迎戰建築母艦。</p>
-          <button id="flight-start">開始出擊</button>
+        <div id="flight-panel" class="flight-panel"></div>
+        <div class="flight-message" id="flight-message" hidden>
+          <strong id="flight-title"></strong><p id="flight-description"></p>
+          <div class="flight-actions"><button id="flight-start"></button><button id="flight-return">返回</button></div>
         </div>
       </div>
-      <div class="flight-console">
+      <div class="flight-console" id="flight-console" hidden>
         <div class="flight-boss" id="flight-boss" hidden>
-          <meter id="boss-health" min="0" max="100" value="100" aria-label="母艦裝甲"></meter>
+          <meter id="boss-health" min="0" max="100" value="100" aria-label="裝甲剩餘"></meter>
           <p id="boss-line"></p>
         </div>
         <div class="flight-input-row">
           <label for="flight-input">射擊輸入</label>
-          <input id="flight-input" autocomplete="off" autocorrect="off" spellcheck="false" disabled placeholder="出擊後輸入">
-          <button id="flight-pad-toggle" hidden>注音鍵盤</button>
-          <button id="flight-pause" disabled>暫停</button>
+          <input id="flight-input" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+          <button id="flight-pad-toggle" aria-expanded="false">鍵盤</button>
+          <button id="flight-pause">暫停</button>
+          <button id="flight-finish" hidden>結算</button>
         </div>
-        <p class="flight-status" id="flight-status" role="status">可選航線，再開始出擊。</p>
-        <div id="flight-pad" class="flight-pad" hidden></div>
+        <p class="flight-status" id="flight-status" role="status"></p>
+        <div id="flight-pad" class="flight-pad keyboard" hidden></div>
       </div>`;
     const canvas = $("flight-canvas");
     flight = {
-      ctx:canvas.getContext("2d"), phase:"ready", time:0, motionTime:0, lastFrame:0, wave:1, maxWave:3,
-      hp:100, score:0, combo:0, bestCombo:0, kills:0, errors:0, bossKills:0,
-      enemies:[], bursts:[], lasers:[], stars:makeStars(185), shake:0, slow:0,
-      low:store.settings.flightQuality ? store.settings.flightQuality === "low" : coarse,
-      hints: !store.settings.hideZhuyin, rawOffset:0, lock:null,
-      targetPrefix:"", composing:false, warningUntil:0, shotCount:0
+      ctx:canvas.getContext("2d"), phase:"ready", panel:"bridge", time:0, motionTime:0, lastFrame:0,
+      enemies:[], bursts:[], lasers:[], damage:[], stars:makeStars(145), shake:0,
+      low:store.settings.flightQuality ? store.settings.flightQuality === "low" : matchMedia("(pointer: coarse)").matches,
+      hints:!store.settings.hideZhuyin
     };
-    const mode = $("flight-mode");
-    mode.value = store.settings.flightRoute || "ime";
-    if (!mode.value) mode.value = "ime";
+    const size = () => {
+      flight.canvasWidth = canvas.clientWidth;
+      flight.canvasHeight = canvas.clientHeight;
+    };
+    size();
+    new ResizeObserver(size).observe(canvas);
+    const viewport = window.visualViewport;
+    viewport?.addEventListener("resize", () => {
+      $("view-game").style.setProperty("--viewport-height", viewport.scale === 1 ? viewport.height + "px" : "100dvh");
+    });
     $("flight-quality").value = flight.low ? "low" : "high";
+    $("flight-difficulty").value = store.settings.flightDifficulty;
     $("flight-hints").checked = flight.hints;
     $("flight-hints").onchange = event => {
       flight.hints = event.target.checked;
       store.settings.hideZhuyin = !flight.hints;
       saveStore();
       flight.enemies.forEach(updateFlightTag);
+      if (flight.phase === "active") $("flight-input").focus({preventScroll:true});
     };
     $("flight-quality").onchange = event => {
       store.settings.flightQuality = event.target.value;
       flight.low = event.target.value === "low";
       flight.backdrop = null;
       saveStore();
+      if (flight.phase === "active") $("flight-input").focus({preventScroll:true});
     };
-    mode.onchange = () => {
-      store.settings.flightRoute = mode.value;
+    $("flight-difficulty").onchange = event => {
+      store.settings.flightDifficulty = event.target.value;
       saveStore();
-      previewFlight();
     };
+    $("sound-toggle").onclick = () => {
+      store.muted = !store.muted;
+      refreshSoundButton();
+      saveStore();
+      if (store.muted) audio?.suspend().catch(() => {});
+      else prepareAudio();
+      if (flight.phase === "active") $("flight-input").focus({preventScroll:true});
+    };
+    refreshSoundButton();
     $("flight-start").onclick = () => {
-      prepareAudio();
       if (flight.phase === "paused") resumeFlight();
-      else startFlight();
+      else startFlight(flight.mission);
     };
-    $("flight-pause").onclick = () => pauseFlight("按繼續出擊返回戰場。");
-    $("flight-pad-toggle").onclick = () => {
-      $("flight-pad").hidden = !$("flight-pad").hidden;
-      $("flight-input").focus({ preventScroll:true });
-    };
-    $("flight-pad").innerHTML = KEY_LAYOUT.map(row => '<div>' + row.filter(key => key[3]).map(([code,,,symbol]) =>
-      '<button type="button" data-raw="' + code + '">' + symbol + '</button>').join("") + '</div>').join("") +
-      '<div><button type="button" data-raw="Space">空白鍵・一聲</button></div>';
+    $("flight-return").onclick = () => navigateFlight(flight.returnPanel);
+    $("flight-pause").onclick = () => pauseFlight("航道已凍結，可隨時繼續。");
+    $("flight-finish").onclick = () => finishFlight();
+    $("flight-pad").innerHTML = keyboardHTML();
     $("flight-pad").onpointerdown = event => event.preventDefault();
     $("flight-pad").onclick = event => {
-      const button = event.target.closest("[data-raw]");
-      if (button) fireRaw(button.dataset.raw);
+      const button = event.target.closest("button[data-code]");
+      if (button) fireRaw(button.dataset.code);
+    };
+    $("flight-pad-toggle").onclick = () => {
+      store.settings.hideKeyboard = !$("flight-pad").hidden;
+      saveStore();
+      syncPad();
+      $("flight-input").focus({preventScroll:true});
+    };
+    $("view-game").querySelector(".flight-nav").onclick = event => {
+      const button = event.target.closest("[data-panel]");
+      if (button) navigateFlight(button.dataset.panel);
     };
     bindFlightInput();
-    previewFlight();
-    if (!flight.ctx) {
-      $("flight-start").disabled = true;
-      $("flight-description").textContent = "這個瀏覽器無法啟用 Canvas，請使用支援 Canvas 2D 的瀏覽器。";
-      return;
+    if (flight.ctx) flightFrame = requestAnimationFrame(animateFlight);
+  }
+
+  function navigateFlight(panel) {
+    if (["active","paused"].includes(flight.phase)) finishFlight();
+    const hash = panel === "bridge" ? "" : "#" + panel;
+    if (location.hash !== hash) history.replaceState(null, "", hash || location.pathname + location.search);
+    showFlightPanel(panel);
+  }
+
+  function showFlightPanel(panel) {
+    const g = flight;
+    g.phase = "ready";
+    g.panel = panel;
+    clearFlightTargets();
+    g.damage.length = g.bursts.length = g.lasers.length = 0;
+    g.missAnimation?.cancel();
+    g.comboAnimation?.cancel();
+    $("view-game").classList.remove("in-flight");
+    $("view-game").dataset.panel = panel;
+    $("flight-difficulty").disabled = false;
+    $("flight-console").hidden = $("flight-hud").hidden = $("flight-warning").hidden = $("flight-message").hidden = true;
+    const pane = $("flight-panel");
+    pane.hidden = false;
+    pane.scrollTop = 0;
+    $("view-game").querySelectorAll("[data-panel]").forEach(button => {
+      button.setAttribute("aria-current", button.dataset.panel === panel ? "page" : "false");
+    });
+    const frontier = lastUnlocked();
+    if (panel === "map") {
+      const node = (mission, index) => {
+        const stars = store.campaign.stars[mission.id] || 0;
+        const imported = !stars && (index < frontier || store.lessons.zy?.[mission.id]?.passed);
+        return `<button class="mission-node" data-mission="${index}" ${index > frontier ? "disabled" : ""}>
+          <strong>${esc(mission.title)}</strong><span>${esc(mission.hint)}</span>
+          <small>${stars ? "★".repeat(stars) + "☆".repeat(3-stars) : imported ? "舊課程進度" : index > frontier ? "尚未解鎖" : "可出擊"}</small></button>`;
+      };
+      pane.innerHTML = `<h2>戰役星圖</h2><p>完成度與正確率各達 95% 解鎖下一關。通關得 ★，正確率 98% 再加 ★，100% 且達
+        60 鍵／分（鍵位）或 30 字／分（中文）得 ★★★。</p>
+        <h3>大千航道</h3><div class="mission-grid">${MISSIONS.slice(0,12).map(node).join("")}</div>
+        <h3>中文航道</h3><div class="mission-grid">${MISSIONS.slice(12,16).map((m,i) => node(m,i+12)).join("")}</div>
+        <h3>建築星域</h3><div class="mission-grid">${MISSIONS.slice(16).map((m,i) => node(m,i+16)).join("")}</div>`;
+    } else if (panel === "endless") {
+      pane.innerHTML = `<h2>無盡模式</h2><p>輸入敵艦上的中文字，練習速度與準確度。</p>
+        <div class="flight-actions">
+          <label>飛行時間 <select id="endless-time">
+            <option value="60">1 分鐘</option><option value="180">3 分鐘</option><option value="300">5 分鐘</option><option value="0">無盡</option>
+          </select></label>
+          <label>目標字／分 <input id="endless-goal" type="number" min="1" max="300" value="${Number(store.settings.goalZh) || 40}"></label>
+          <button data-drill="han">開始無盡出擊</button>
+        </div>
+        <h3>弱點特訓</h3><div class="flight-actions"><button data-drill="weak-keys">最弱注音鍵</button>
+        <button data-drill="weak-han">常見錯字</button></div>`;
+      $("endless-time").value = String(store.settings.endlessTime ?? 60);
+    } else if (panel === "records") {
+      renderRecords(pane);
+    } else {
+      const complete = MISSIONS.every(mission => store.campaign.stars[mission.id] ||
+        store.lessons.zy?.[mission.id]?.passed);
+      pane.innerHTML = `<div class="bridge-card"><h2>戰役艦橋</h2>
+        <p>下一個目的地<span>${esc(MISSIONS[frontier].title)}</span></p>
+        <button data-mission="${frontier}">${complete ? "重返戰役" : frontier ? "繼續戰役" : "開始戰役"}</button>
+        <button data-open-map>查看星圖</button></div>`;
+      addEnemy("星", -3.3, -.9, 13, "foe");
+      addEnemy("月", 3.3, -.3, 15, "rock");
+      addEnemy("飛", .5, -1.75, 19, "foe");
     }
-    flightFrame = requestAnimationFrame(animateFlight);
+    pane.onclick = event => {
+      const button = event.target.closest("button");
+      if (!button || button.disabled) return;
+      if ("openMap" in button.dataset) navigateFlight("map");
+      if ("mission" in button.dataset) {
+        const index = Number(button.dataset.mission);
+        if (index <= lastUnlocked()) startFlight(MISSIONS[index]);
+      }
+      const type = button.dataset.drill;
+      if (type) {
+        const duration = Number($("endless-time").value);
+        const goal = Math.round(Math.max(1, Math.min(300, Number($("endless-goal").value) || 40)));
+        Object.assign(store.settings, {endlessTime:duration, goalZh:goal});
+        saveStore();
+        startFlight({ id:type, title:button.textContent, kind:type === "weak-keys" ? "raw" : "ime",
+          type, endless:true, duration, goal });
+      }
+    };
+  }
+
+  function renderRecords(pane) {
+    const today = todayStr();
+    const daily = Object.entries(store.daily).sort(([a],[b]) => b.localeCompare(a)).slice(0,7);
+    const streak = store.streak.last && Date.parse(today) - Date.parse(store.streak.last) <= 86400000 ?
+      store.streak.count : 0;
+    pane.innerHTML = `<h2>飛行員紀錄</h2>
+      <p>等級 ${level()}　·　${store.xp} XP　·　連續出擊 ${streak} 天</p>
+      <div class="records-grid">
+        <section><h3>徽章</h3><ul>${BADGES.map(([id,title]) =>
+          `<li>${store.badges[id] ? "✓" : "○"} ${title}</li>`).join("")}</ul>
+          <p>營建法規全對 ${LAW_SENTENCES.filter(line => store.lawClears[line]).length}／${LAW_SENTENCES.length}</p></section>
+        <section><h3>每日最佳</h3>${daily.length ? `<table><thead><tr><th>日期</th><th>字／分</th><th>鍵／分</th></tr></thead><tbody>${daily.map(([date,best]) =>
+          `<tr><td>${esc(date)}</td><td>${Math.round(best.zhBest || 0)}</td><td>${Math.round(best.zyBest || 0)}</td></tr>`).join("")}</tbody></table>` : "<p>尚無出擊紀錄</p>"}</section>
+      </div>
+      <h3>速度曲線</h3><svg id="history-chart" viewBox="0 0 640 180" role="img" aria-label="最近二十筆中文速度"></svg>
+      <h3>注音鍵熱圖</h3><label>依 <select id="heat-metric"><option value="err">錯誤率</option><option value="spd">速度</option></select></label>
+      <p>顏色越紅，代表錯誤率越高或按鍵越慢。</p><div class="keyboard" id="heat-kb">${keyboardHTML(false)}</div>`;
+    drawChart($("history-chart"), store.history.filter(r => r.lang === "zh").slice(-20));
+    const paintHeat = () => applyHeatmap($("heat-kb"), store.zyKeyStats, $("heat-metric").value);
+    $("heat-metric").onchange = paintHeat;
+    paintHeat();
   }
 
   function flightStatus(text) { $("flight-status").textContent = text; }
 
-  function previewFlight() {
-    const mode = $("flight-mode").value;
-    const patrol = mode === "raw" || mode === "ime";
-    flight.maxWave = patrol ? 3 : 1;
-    $("flight-description").textContent = mode === "raw" ? "切到英文鍵盤，依注音敲鍵開火。一聲按空白，第三波切回中文迎戰母艦。" :
-      mode === "ime" ? "輸入敵艦標籤開火。前兩波清理敵艦，第三波迎戰建築母艦。" :
-      "開啟注音輸入法，完整輸入一條「" + mode + "」原句擊墜母艦。";
-    if (flight.phase === "ready") {
-      clearFlightTargets();
-      addEnemy("星", -2.8, -.4, 12.4).slot = -1;
-      addEnemy("月", 2.6, .08, 15.2, "rock").slot = 1;
-      addEnemy("飛", .63, -1.45, 18).slot = 0;
-      paintFlightHud();
-    }
-  }
-
   function clearFlightTargets() {
-    flight.enemies = [];
+    flight.enemies.length = 0;
     flight.lock = null;
-    flight.targetPrefix = "";
     flight.rawOffset = 0;
     $("flight-labels").replaceChildren();
   }
 
-  function startFlight() {
-    const mode = $("flight-mode").value;
-    const patrol = mode === "raw" || mode === "ime";
-    Object.assign(flight, { phase:"active", mode, hp:100, score:0, combo:0, bestCombo:0,
-      wave:1, maxWave:patrol ? 3 : 1, kills:0, errors:0, bossKills:0, shotCount:0,
-      playedTime:0, recorded:false, lastRawAt:0, nextWaveAt:null, warningUntil:0, slow:0, shake:0, bursts:[], lasers:[], composing:false });
+  function startFlight(mission, demo = false) {
+    if (!flight.ctx) {
+      $("flight-panel").insertAdjacentHTML("beforeend", "<p>此瀏覽器無法啟用 Canvas 2D。</p>");
+      return;
+    }
+    if (!demo) prepareAudio();
+    const g = flight;
+    Object.assign(g, {
+      phase:"active", mission, demo, returnPanel:mission.endless ? "endless" : "map",
+      difficulty:demo ? DIFFICULTIES.standard : DIFFICULTIES[store.settings.flightDifficulty], raw:mission.kind === "raw",
+      boss:mission.kind === "boss", passage:["passage","boss"].includes(mission.kind),
+      hp:100, score:0, combo:0, bestCombo:0, kills:0, errors:0, consecutiveErrors:0,
+      correct:0, scoredUnits:0, completed:0, playedTime:0, wave:1,
+      maxWave:mission.endless || ["passage","boss"].includes(mission.kind) ? 1 : 2,
+      bursts:[], lasers:[], damage:[], shake:0, composing:false, lastRawAt:0
+    });
+    g.pool = missionPool(mission);
+    g.queue = [];
     $("view-game").classList.add("in-flight");
-    $("flight-mode").disabled = true;
-    $("flight-message").hidden = true;
-    $("flight-chain").classList.remove("pop");
+    $("view-game").dataset.panel = "battle";
+    $("view-game").querySelectorAll("[data-panel]").forEach(button => button.setAttribute("aria-current","false"));
+    $("flight-difficulty").disabled = true;
+    $("flight-warning").hidden = $("flight-panel").hidden = $("flight-message").hidden = true;
+    $("flight-hud").hidden = $("flight-console").hidden = false;
+    $("flight-finish").hidden = !mission.endless;
+    $("flight-rate-label").textContent = g.raw ? "鍵／分" : "字／分";
+    $("flight-wave-label").textContent = mission.duration ? "剩餘" : g.passage ? "裝甲" : mission.endless ? "擊墜" : "波次";
     $("flight-chain").textContent = "";
     launchWave();
+    enableFlightInput();
+    if (demo) {
+      while (g.enemies.length < g.difficulty.capacity) spawnEnemy();
+      pauseFlight("預覽已暫停。繼續出擊即可練習凸點鍵位。");
+    }
   }
 
   function launchWave() {
     clearFlightTargets();
     const g = flight;
-    g.boss = g.wave === g.maxWave;
-    $("flight-boss").hidden = !g.boss;
-    $("flight-warning").hidden = !g.boss;
-    g.unspawned = g.boss ? 0 : g.wave === 1 ? 6 : 9;
-    g.spawnAt = g.time + .6;
-    if (g.boss) {
-      const subject = g.maxWave === 1 ? g.mode : randOf(BOSS_PATROL);
-      const remaining = subject === LAW_SUBJECT ? ARCH_CONTENT[subject].filter(line => !store.lawClears[line]) : [];
-      const line = randOf(remaining.length ? remaining : ARCH_CONTENT[subject]);
-      const enemy = addEnemy("建築母艦", 0, -.35, 19, "boss");
-      enemy.line = Array.from(line);
-      enemy.subject = subject;
-      enemy.progress = 0;
-      enemy.clean = true;
-      g.warningUntil = g.time + 2.7;
+    g.nextWaveAt = null;
+    g.unspawned = g.mission.endless ? Infinity : g.passage ? 0 : 6;
+    if (g.passage) $("boss-line").scrollTop = 0;
+    g.spawnAt = g.time + (g.wave === 1 ? .4 : 0);
+    $("flight-boss").hidden = !g.passage;
+    if (g.passage) {
+      const { subject, type } = g.mission;
+      const lines = g.boss ? ARCH_CONTENT[subject] : type === "essay" ? ZH_ESSAY : ZH_DAILY;
+      const cursor = store.campaign.lines[g.mission.id] || 0;
+      const enemy = addEnemy(g.boss ? "建築母艦" : type === "essay" ? "短文艦" : "句子艦", 0, -.65, 15, "boss");
+      enemy.line = Array.from(lines[cursor % lines.length]);
+      g.required = enemy.line.length;
+      if (g.boss) {
+        $("flight-warning").hidden = false;
+        g.warningUntil = g.time + 1.3;
+        sound("alarm");
+      }
       updateBoss(enemy);
-      sound("alarm");
+    } else {
+      g.required = g.maxWave * 6;
+      if (g.wave > 1) spawnEnemy();
     }
     paintFlightHud();
-    enableFlightInput();
+  }
+
+  function syncPad() {
+    const show = flight.raw && flight.phase === "active" && !store.settings.hideKeyboard;
+    $("flight-pad").hidden = !show;
+    $("flight-pad-toggle").setAttribute("aria-expanded", String(show));
+    $("flight-pad-toggle").disabled = flight.phase !== "active";
+    paintNextKey();
   }
 
   function enableFlightInput() {
-    const raw = flight.mode === "raw" && !flight.boss;
+    const g = flight;
     const input = $("flight-input");
-    flight.composing = false;
+    g.composing = false;
     input.disabled = false;
     input.value = "";
-    input.inputMode = raw ? "none" : "text";
-    input.lang = raw ? "en" : "zh-Hant";
-    input.placeholder = raw ? "使用大千實體或螢幕鍵盤" : "在這裡輸入中文";
-    $("flight-pad-toggle").hidden = !raw;
-    $("flight-pad").hidden = !raw || !matchMedia("(pointer: coarse)").matches;
+    input.inputMode = g.raw ? "none" : "text";
+    input.lang = g.raw ? "en" : "zh-Hant";
+    input.placeholder = g.raw ? "大千實體鍵盤或下方提示板" : "在這裡輸入中文";
+    $("flight-pad-toggle").hidden = !g.raw;
     $("flight-pause").disabled = false;
+    syncPad();
     input.focus({preventScroll:true});
-    if (matchMedia("(pointer: coarse)").matches) {
-      $("flight-shield").closest(".flight-hud").scrollIntoView({block:"start"});
+    flightStatus(g.mission.title + " · " + (g.raw ? "依鍵位出擊，請切到英文鍵盤。" :
+      g.passage ? "依序輸入反白的文字及標點。" : "送出敵艦上的中文字即可射擊。"));
+  }
+
+  function nearest(test = () => true) {
+    let result = null;
+    for (const enemy of flight.enemies) {
+      if ((!result || enemy.z < result.z) && test(enemy)) result = enemy;
     }
-    flightStatus(flight.boss ? "請切到中文輸入法，輸入整句擊破母艦裝甲。" :
-      raw ? "依注音鍵序開火。一聲按空白，輕聲按 7。" : "送出中文字或整個詞就能射擊。");
+    return result;
+  }
+
+  function paintNextKey() {
+    const g = flight;
+    const next = g.raw ? (g.lock || nearest())?.codes[g.rawOffset] : null;
+    if (g.nextKey === next) return;
+    g.nextKey = next;
+    $("flight-pad").querySelector(".next")?.classList.remove("next");
+    if (next) $("flight-pad").querySelector(`[data-code="${next}"]`)?.classList.add("next");
+  }
+
+  function paintLock(enemy, composing = false) {
+    for (const target of flight.enemies) {
+      target.tag.classList.toggle("locked", target === enemy);
+      target.tag.classList.toggle("partial", composing && target === enemy);
+    }
+  }
+
+  function composeLock(value) {
+    const g = flight;
+    const normalized = value.replace(/\s/g,"").replace(/˙/g,"");
+    const matches = enemy => {
+      const remaining = enemy.line ? enemy.line.slice(enemy.progress) : Array.from(enemy.text.slice(enemy.progress));
+      if (remaining.join("").startsWith(normalized)) return true;
+      let reading = "";
+      for (const ch of remaining) {
+        if (!ZHUYIN_DICT[ch]) break;
+        reading += ZHUYIN_DICT[ch].replace(/˙/g,"");
+        if (reading.length >= normalized.length) break;
+      }
+      return reading.startsWith(normalized);
+    };
+    const target = normalized ? (g.lock ? (matches(g.lock) ? g.lock : null) : nearest(matches)) : null;
+    paintLock(target || g.lock, Boolean(target));
+    if (target) target.flashUntil = Math.max(target.flashUntil,g.time+.08);
+    flightStatus(target ? "鎖定　" + value : "組字中　" + value);
   }
 
   function bindFlightInput() {
-    const g = flight;
     const input = $("flight-input");
-    let commitTimer = 0;
-    let pending;
-    function flush() {
-      clearTimeout(commitTimer);
-      const value = input.value || pending || "";
-      pending = undefined;
-      if (flight !== g || g.phase !== "active" || g.composing) return;
-      input.value = "";
-      if (g.mode !== "raw" || g.boss) fireIME(value);
-    }
+    let committed = null;
     input.onkeydown = event => {
-      if (g.phase !== "active" || g.composing || event.isComposing || event.keyCode === 229) return;
-      if (g.mode !== "raw" || g.boss || event.ctrlKey || event.altKey || event.metaKey) return;
-      if (CODE_TO_ZHUYIN[event.code]) {
+      const g = flight;
+      if (g.phase !== "active" || g.composing || event.isComposing || event.keyCode === 229 ||
+          event.ctrlKey || event.altKey || event.metaKey) return;
+      if (g.raw && (CODE_TO_ZHUYIN[event.code] || event.key.length === 1)) {
         event.preventDefault();
         if (!event.repeat) fireRaw(event.code);
       }
     };
-    input.oncompositionstart = () => {
-      if (pending !== undefined) flush();
-      g.composing = true;
-      flightStatus("輸入法組字中…");
-    };
-    input.oncompositionupdate = event => flightStatus("組字中　" + (event.data || ""));
-    input.oncompositionend = event => {
+    input.addEventListener("compositionstart", () => {
+      if (flight.phase !== "active" || flight.raw) return;
+      committed = null;
+      flight.composing = true;
+      composeLock("");
+    });
+    input.addEventListener("compositionupdate", event => {
+      if (flight.phase === "active" && flight.composing) composeLock(event.data || "");
+    });
+    input.addEventListener("compositionend", event => {
+      const g = flight;
+      if (!g.composing) { input.value = ""; return; }
       g.composing = false;
-      pending = event.data || "";
-      commitTimer = setTimeout(flush, 0);
-    };
+      input.value = "";
+      // Some IMEs dispatch a final input event after compositionend.
+      committed = {value:event.data || "", at:performance.now()};
+      paintLock(g.lock);
+      if (g.phase === "active" && committed.value) fireIME(committed.value);
+    });
     input.oninput = event => {
-      if (!g.composing && !event.isComposing) flush();
+      const g = flight;
+      if (g.composing || event.isComposing) return;
+      const value = input.value;
+      input.value = "";
+      const duplicate = committed && performance.now() - committed.at < 80 &&
+        (event.inputType === "insertCompositionText" || event.inputType === "insertFromComposition" ||
+        (event.data === committed.value && value === committed.value));
+      committed = null;
+      if (g.phase === "active" && !g.raw && !duplicate && value) fireIME(value);
     };
     input.onpaste = input.ondrop = event => event.preventDefault();
   }
 
-  function paintFlightHud() {
-    for (const [id, value] of Object.entries({ hp:flight.hp, combo:"×" + flight.combo, score:flight.score,
-      wave:flight.wave + "／" + flight.maxWave })) $("flight-" + id).textContent = value;
-    $("flight-shield").value = flight.hp;
+  function speedOf(g) {
+    return Math.round(g.scoredUnits * 60 / Math.max(1,g.playedTime));
   }
 
-  function addEnemy(text, x, y, z, type = "foe") {
+  function paintFlightHud() {
+    const g = flight;
+    const seconds = Math.max(0,Math.ceil((g.mission.duration || 0) - g.playedTime));
+    const wave = g.mission.duration ? Math.floor(seconds/60) + ":" + String(seconds%60).padStart(2,"0") :
+      g.passage ? Math.max(0,Math.ceil(100*(1-g.completed/g.required))) + "%" :
+      g.mission.endless ? g.kills : g.wave + "／" + g.maxWave;
+    const accuracy = g.correct + g.errors ? Math.floor(100*g.correct/(g.correct+g.errors)) + "%" : "—";
+    for (const [id,value] of Object.entries({hp:g.hp, combo:"×"+g.combo, rate:speedOf(g), acc:accuracy, wave})) {
+      const el = $("flight-" + id);
+      if (el.textContent !== String(value)) el.textContent = value;
+    }
+    $("flight-shield").value = g.hp;
+  }
+
+  function addEnemy(text, x, y, z, type = "foe", slot = null) {
     const tag = document.createElement("div");
     tag.className = "flight-tag";
-    tag.append(document.createElement("strong"), document.createElement("small"));
-    const enemy = {
-      text, x, y, z, type, tag, born:flight.time, seed:Math.random() * 6.28,
-      scale:type === "boss" ? 2.4 : .78,
-      armor:flight.wave === 2 && type === "foe" ? 1.25 : 1,
-      codes:type === "boss" ? [] : Array.from(text).flatMap(syllableCodes)
-    };
-    tag.firstChild.textContent = text;
+    tag.append(document.createElement("strong"),document.createElement("small"));
+    const enemy = { text, x, y, z, type, tag, slot, seed:Math.random()*6.28,
+      scale:type === "boss" ? 2.4 : .91, progress:0, clean:true, flashUntil:0 };
     updateFlightTag(enemy);
     $("flight-labels").append(tag);
     flight.enemies.push(enemy);
@@ -2231,89 +1291,99 @@ footer.note { margin-top: 22px; color: var(--muted); font-size: .8rem; text-alig
   }
 
   function updateFlightTag(enemy) {
+    const g = flight;
     const hint = enemy.tag.lastChild;
-    enemy.tag.classList.toggle("armored", enemy.armor > 1);
-    hint.textContent = enemy.type === "boss" ?
-      (ZHUYIN_DICT[enemy.line?.[enemy.progress]] || "") :
-      Array.from(enemy.text, ch => ZHUYIN_DICT[ch]).join("　");
-    hint.hidden = !flight.hints || !hint.textContent;
+    const left = enemy.line ? enemy.line[enemy.progress] || "" : enemy.text.slice(enemy.progress);
+    enemy.tag.firstChild.textContent = enemy.line ? enemy.text : left;
+    hint.textContent = g.raw ? "" : Array.from(left,ch => ZHUYIN_DICT[ch] || "").filter(Boolean).join(" ");
+    hint.hidden = !g.hints || !hint.textContent;
   }
 
   function updateBoss(enemy) {
-    const line = enemy.line;
-    const done = enemy.progress;
-    $("boss-line").innerHTML = '<span class="cleared">' + esc(line.slice(0, done).join("")) +
-      '</span><mark>' + esc(line[done] || "") + '</mark>' + esc(line.slice(done + 1).join(""));
-    $("boss-health").value = 100 * (1 - done / line.length);
+    const {line,progress} = enemy;
+    $("boss-line").innerHTML = '<span class="cleared">' + esc(line.slice(0,progress).join("")) +
+      '</span><mark>' + esc(line[progress] || "") + '</mark>' + esc(line.slice(progress+1).join(""));
+    $("boss-health").value = 100*(1-progress/line.length);
     updateFlightTag(enemy);
+    const passage = $("boss-line");
+    const marker = passage.querySelector("mark");
+    if (marker && marker.offsetTop + marker.offsetHeight > passage.scrollTop + passage.clientHeight) {
+      passage.scrollTop = marker.offsetTop - 8;
+    }
   }
 
   function fireRaw(code) {
     const g = flight;
-    if (g.phase !== "active" || g.composing || g.mode !== "raw" || g.boss || !g.enemies.length) return;
-    const candidates = g.enemies.slice().sort((a,b) => a.z - b.z);
-    const enemy = g.lock || candidates.find(target => target.codes[0] === code);
-    const expected = (enemy || candidates[0]).codes[g.rawOffset];
-    const ok = enemy && code === expected;
+    if (g.phase !== "active" || !g.raw || !g.enemies.length) return;
+    const enemy = g.lock || nearest(target => target.codes[0] === code);
+    const expected = (enemy || nearest()).codes[g.rawOffset];
+    const ok = Boolean(enemy && code === expected);
     const stats = store.zyKeyStats[expected] ||= {hits:0, errors:0, timeSum:0, timeCount:0};
     stats[ok ? "hits" : "errors"]++;
     const now = performance.now();
-    if (ok && g.lastRawAt && now - g.lastRawAt < 2000) {
-      stats.timeSum += now - g.lastRawAt;
+    if (ok && g.lastRawAt && now-g.lastRawAt < 2000) {
+      stats.timeSum += now-g.lastRawAt;
       stats.timeCount++;
     }
     g.lastRawAt = now;
-    g.shotCount++;
     if (!ok) { missFlight(); return; }
-    enemy.tag.classList.add("locked");
+    g.correct++;
+    g.scoredUnits++;
     g.lock = enemy;
-    if (++g.rawOffset === enemy.codes.length) hitFlight(enemy, true);
-    else flightStatus("鎖定「" + enemy.text + "」　" + g.rawOffset + "／" + enemy.codes.length + " 鍵");
+    paintLock(enemy);
+    g.rawOffset++;
+    if (g.rawOffset === enemy.codes.length) {
+      hitFlight(enemy,true);
+    } else {
+      enemy.tag.firstChild.textContent = enemy.codes.slice(g.rawOffset).map(key => key === "Space" ? "␣" : CODE_TO_ZHUYIN[key]).join("");
+      enemy.flashUntil = g.time + .1;
+      flightStatus("鎖定　" + enemy.text + "　" + g.rawOffset + "／" + enemy.codes.length);
+    }
+    paintNextKey();
   }
 
   function fireIME(value) {
+    const g = flight;
     for (const ch of value) {
-      const g = flight;
       if (g.phase !== "active" || !g.enemies.length) break;
-      g.shotCount++;
-      if (g.boss) {
-        const enemy = g.enemies[0];
-        const expected = enemy.line[enemy.progress];
-        if (ch !== expected) {
-          enemy.clean = false;
-          missFlight(expected);
-          continue;
-        }
-        enemy.progress++;
+      const enemy = g.lock || nearest(target => (target.line?.[target.progress] ?? target.text[0]) === ch);
+      const expected = enemy?.line?.[enemy.progress] ?? enemy?.text[enemy.progress];
+      if (!enemy || ch !== expected) {
+        if (enemy) enemy.clean = false;
+        const target = nearest();
+        missFlight(expected || target.line?.[target.progress] || target.text[target.progress]);
+        continue;
+      }
+      g.lock = enemy;
+      g.correct++;
+      if (/^\p{Script=Han}$/u.test(ch)) g.scoredUnits++;
+      enemy.progress++;
+      const destroy = enemy.progress === (enemy.line?.length ?? enemy.text.length);
+      if (g.passage) {
+        g.completed++;
         updateBoss(enemy);
-        hitFlight(enemy, enemy.progress === enemy.line.length);
-        continue;
-      }
-      const prefix = g.targetPrefix + ch;
-      const candidates = g.enemies.filter(enemy => enemy.text.startsWith(prefix)).sort((a,b) => a.z - b.z);
-      if (!candidates.length) {
-        missFlight(g.lock?.text[g.targetPrefix.length] || g.enemies.slice().sort((a,b) => a.z - b.z)[0].text[0]);
-        g.targetPrefix = "";
-        g.lock?.tag.classList.remove("locked");
-        g.lock = null;
-        continue;
-      }
-      const full = candidates.find(enemy => enemy.text === prefix);
-      if (full) hitFlight(full, true);
-      else {
-        g.lock?.tag.classList.remove("locked");
-        g.targetPrefix = prefix;
-        g.lock = candidates[0];
-        g.lock.tag.classList.add("locked");
-        flightStatus("鎖定「" + g.lock.text + "」　已輸入「" + prefix + "」");
-      }
+      } else updateFlightTag(enemy);
+      if (!destroy) paintLock(enemy);
+      hitFlight(enemy,destroy);
     }
   }
 
   function missFlight(expected) {
-    flight.combo = 0;
-    flight.errors++;
+    const g = flight;
+    g.combo = 0;
+    g.errors++;
+    g.consecutiveErrors++;
     noteHanMiss(expected);
+    const input = $("flight-input");
+    g.missAnimation?.cancel();
+    const movement = motionReduced.matches ? 0 : 4;
+    g.missAnimation = input.animate([
+      { transform:"translateX(0)", backgroundColor:"#781e3b" },
+      { transform:`translateX(${movement}px)` },
+      { transform:`translateX(${-movement}px)` },
+      { transform:"translateX(0)" }
+    ],140);
+    sound("miss");
     paintFlightHud();
     flightStatus("未命中，請再輸入目前目標。");
   }
@@ -2321,82 +1391,75 @@ footer.note { margin-top: 22px; color: var(--muted); font-size: .8rem; text-alig
   function removeEnemy(enemy) {
     const g = flight;
     enemy.tag.remove();
-    g.enemies = g.enemies.filter(target => target !== enemy);
+    g.enemies.splice(g.enemies.indexOf(enemy),1);
     if (g.lock === enemy) {
       g.lock = null;
-      g.targetPrefix = "";
       g.rawOffset = 0;
     }
+    paintNextKey();
   }
 
   function hitFlight(enemy, destroy) {
     const g = flight;
     g.combo++;
-    g.bestCombo = Math.max(g.bestCombo, g.combo);
-    const power = 1 + Math.min(2, Math.floor(g.combo / 4) * .25);
-    if (!g.boss) {
-      enemy.armor -= power;
-      destroy = enemy.armor <= 0;
-      if (!destroy) {
-        enemy.tag.classList.remove("locked");
-        g.lock = null;
-        g.rawOffset = 0;
-        g.targetPrefix = "";
-        updateFlightTag(enemy);
-      }
-    }
-    g.score += Math.round((destroy ? (g.boss ? 420 : 100) : 15) * power);
-    g.lasers.push({ x:enemy.drawX ?? enemy.x, y:enemy.drawY ?? enemy.y, z:enemy.z, age:0, power });
-    createBurst(enemy, destroy);
-    g.shake = destroy ? (g.boss ? 13 : 6) : 2;
-    sound(destroy && g.boss ? "boss" : "shot");
-    if (g.combo >= 3 && (destroy || g.combo % 5 === 0)) {
-      const chain = $("flight-chain");
-      chain.textContent = g.combo + " 連擊";
-      chain.classList.remove("pop");
-      void chain.offsetWidth;
-      chain.classList.add("pop");
-    }
+    g.consecutiveErrors = 0;
+    g.bestCombo = Math.max(g.bestCombo,g.combo);
+    const power = 1 + Math.min(2,Math.floor(g.combo/4)*.25);
+    const points = Math.round((destroy ? (g.boss ? 420 : 100) : 15)*power);
+    g.score += points;
     if (destroy) {
       g.kills++;
-      g.slow = g.boss ? .82 : .19;
-      if (g.boss) {
-        g.bossKills++;
-        if (enemy.subject === LAW_SUBJECT && enemy.clean) {
-          store.lawClears[enemy.line.join("")] = true;
-          saveStore();
-        }
-        g.bossClean = enemy.clean;
-        g.phase = "victory";
-        $("flight-input").disabled = true;
-        $("flight-pause").disabled = true;
-        $("flight-pad").hidden = true;
-        finishFlight(true, true);
-      }
+      if (!g.passage) g.completed++;
+    }
+    enemy.flashUntil = g.time + .12;
+    enemy.z += g.passage ? .18 : .38;
+    const hit = {x:enemy.drawX ?? enemy.x, y:enemy.drawY ?? enemy.y, z:enemy.z, age:0, power};
+    g.lasers.push(hit);
+    g.damage.push({...hit, amount:g.passage ? Math.round(1000/g.required)/10 : 1});
+    if (g.lasers.length > 10) g.lasers.shift();
+    if (g.damage.length > 12) g.damage.shift();
+    createBurst(enemy,destroy);
+    g.shake = destroy ? (g.boss ? 10 : 4) : 1.5;
+    sound(destroy && g.boss ? "boss" : "shot");
+    if (g.combo >= 2) {
+      const chain = $("flight-chain");
+      chain.textContent = g.combo + " 連擊";
+      g.comboAnimation?.cancel();
+      g.comboAnimation = chain.animate(motionReduced.matches ?
+        [{opacity:1},{opacity:0}] :
+        [{opacity:1,transform:"scale(.8)"},{opacity:1,transform:"scale(1.12)",offset:.25},
+         {opacity:0,transform:"translateY(-22px)"}],{duration:470,fill:"forwards"});
+    }
+    if (destroy) {
       removeEnemy(enemy);
-      if (!g.boss) {
-        g.lock?.tag.classList.remove("locked");
-        g.lock = null;
-        g.rawOffset = 0;
-        g.targetPrefix = "";
+      if (g.passage) {
+        store.campaign.lines[g.mission.id] = (store.campaign.lines[g.mission.id] || 0) + 1;
+        if (g.mission.subject === LAW_SUBJECT && enemy.clean) store.lawClears[enemy.line.join("")] = true;
+        g.bossKills = Number(g.boss);
+        finishFlight();
+        return;
       }
+      queueReplacement();
     }
     paintFlightHud();
-    flightStatus(destroy ? (g.boss ? "母艦已擊墜！" : "命中！") : (g.boss ? "命中母艦裝甲。" : "裝甲已破，再輸入一次即可擊墜。"));
+    flightStatus(destroy ? "命中！敵艦已擊墜。" : "命中！繼續輸入。");
   }
 
   function pauseFlight(message) {
-    if (flight?.phase !== "active") return;
-    flight.phase = "paused";
-    flight.composing = false;
+    const g = flight;
+    if (g?.phase !== "active") return;
+    g.phase = "paused";
+    g.composing = false;
+    paintLock(g.lock);
     $("flight-input").value = "";
-    $("flight-input").disabled = true;
-    $("flight-pause").disabled = true;
-    $("flight-pad").hidden = true;
-    flightMessage("出擊暫停", message, "繼續出擊");
+    $("flight-input").disabled = $("flight-pause").disabled = true;
+    syncPad();
+    flightMessage("出擊暫停",message,"繼續出擊");
   }
 
   function resumeFlight() {
+    prepareAudio();
+    flight.demo = false;
     flight.phase = "active";
     flight.lastFrame = 0;
     $("flight-message").hidden = true;
@@ -2407,98 +1470,138 @@ footer.note { margin-top: 22px; color: var(--muted); font-size: .8rem; text-alig
     $("flight-title").textContent = title;
     $("flight-description").textContent = description;
     $("flight-start").textContent = action;
+    $("flight-return").textContent = flight.returnPanel === "map" ? "回星圖" : "回無盡模式";
     $("flight-message").hidden = false;
   }
 
-  function finishFlight(won, cinematic = false, leaving = false) {
+  function finishFlight() {
     const g = flight;
-    if (!g.recorded && (g.shotCount || g.playedTime >= 3)) {
-      g.recorded = true;
-      store.games.push({ at:new Date().toISOString(), mode:g.mode, won, wave:g.wave,
-        score:g.score, combo:g.bestCombo, kills:g.kills, errors:g.errors, bossKills:g.bossKills });
-      updateStreakOnFinish();
-      awardProgress(Math.min(140, 3 * g.kills + Math.floor(g.score / 30)) + (won ? 45 : 0),
-        { win:won, boss:!!g.bossKills, clean:!!(g.bossKills && g.bossClean) });
-      saveStore();
-      renderStreak();
+    if (!["active","paused"].includes(g.phase)) return;
+    g.phase = "ended";
+    g.composing = false;
+    $("flight-input").disabled = $("flight-pause").disabled = true;
+    $("flight-pad").hidden = $("flight-pad-toggle").hidden = $("flight-finish").hidden = $("flight-warning").hidden = true;
+    const {mission} = g;
+    const unit = g.raw ? "鍵／分" : "字／分";
+    const acc = g.correct + g.errors ? 100*g.correct/(g.correct+g.errors) : 0;
+    const completion = mission.endless ? 0 : 100*g.completed/g.required;
+    const speed = speedOf(g);
+    const won = !mission.endless && completion >= 95 && acc >= 95;
+    if (won) {
+      const stars = acc === 100 && speed >= (g.raw ? 60 : 30) ? 3 : acc >= 98 ? 2 : 1;
+      store.campaign.stars[mission.id] = Math.max(stars,store.campaign.stars[mission.id] || 0);
     }
-    if (leaving) return;
-    if (cinematic) {
-      g.resultsAt = g.time + .75;
+    if (!g.demo && (g.correct || g.errors || g.playedTime >= 3)) {
+      const at = new Date().toISOString();
+      const lang = g.raw ? "zy" : "zh";
+      store.games.push({at, mode:mission.title, won, wave:g.wave, score:g.score, combo:g.bestCombo,
+        kills:g.kills, errors:g.errors, bossKills:g.bossKills || 0});
+      store.history.push({at, lang, label:mission.title, speed, unit, acc, errors:g.errors, trackedHan:true});
+      recordDaily(speed,lang);
+      updateStreakOnFinish();
+      awardProgress(Math.min(140, 3*g.kills+Math.floor(g.score/30)) + (won ? 45 : 0),
+        {win:won, boss:!!g.bossKills, fast:!g.raw && speed >= 30,
+          clean:g.passage && completion === 100 && !g.errors});
+      saveStore();
+    }
+    const details = [
+      speed + " " + unit, "正確率 " + acc.toFixed(1) + "%", "錯字／鍵 " + g.errors,
+      "擊墜 " + g.kills + " 艘"
+    ];
+    if (!mission.endless) details.push("完成度 " + completion.toFixed(1) + "%",
+      won ? "最佳 " + "★".repeat(store.campaign.stars[mission.id]) : "解鎖門檻 95%");
+    if (mission.endless && !g.raw) details.push("目標 " + mission.goal + " 字／分");
+    flightMessage(won ? (g.boss ? "建築母艦已擊墜" : "任務完成") :
+      mission.endless ? "出擊結算" : "任務結束",details.join(" · "),"再來一局");
+  }
+
+  function tempo() {
+    const g = flight;
+    return g.consecutiveErrors >= 3 || g.hp <= 34 ? .82 : g.combo >= 8 ? 1.2 : 1;
+  }
+
+  function queueReplacement() {
+    const g = flight;
+    if (g.unspawned && g.enemies.length < 2) g.spawnAt = Math.min(g.spawnAt,g.time+.18);
+  }
+
+  function spawnEnemy() {
+    const g = flight;
+    const slot = LANES.findIndex((_,i) => !g.enemies.some(enemy => enemy.slot === i));
+    if (!g.queue.length) g.queue = shuffle(g.pool);
+    const distinct = g.queue.findIndex(text => !g.enemies.some(enemy => enemy.text === text));
+    const text = g.queue.splice(Math.max(0,distinct),1)[0];
+    const enemy = addEnemy(text,0,0,20,slot === 4 ? "rock" : "foe",slot);
+    if (g.raw) {
+      if (text === "一聲") enemy.codes = ["Space"];
+      else {
+        const symbols = g.mission.type === "syllable" && !/[ˊˇˋ˙]/.test(text) ? text + " " : text;
+        enemy.codes = Array.from(symbols,symbol => ZHUYIN_TO_CODE[symbol]);
+      }
+      paintNextKey();
+    }
+    g.unspawned--;
+    g.spawnAt = g.time + g.difficulty.interval/tempo();
+  }
+
+  function tickFlight(dt, elapsed) {
+    const g = flight;
+    g.playedTime += elapsed;
+    if (g.mission.duration && g.playedTime >= g.mission.duration) {
+      finishFlight();
       return;
     }
-    g.phase = "ended";
-    $("view-game").classList.remove("in-flight");
-    $("flight-input").disabled = true;
-    $("flight-pause").disabled = true;
-    $("flight-pad").hidden = true;
-    $("flight-pad-toggle").hidden = true;
-    $("flight-warning").hidden = true;
-    $("flight-mode").disabled = false;
-    flightMessage(won ? "任務完成　母艦已擊墜" : "護盾耗盡　任務結束",
-      g.score + " 分 · 最高 " + g.bestCombo + " 連擊 · 擊墜 " + g.kills + " 艘", "再來一局");
-  }
-
-  function leaveGame() {
-    if (!flight) return;
-    if (["active","paused","victory"].includes(flight.phase)) finishFlight(flight.phase === "victory", false, true);
-    cancelAnimationFrame(flightFrame);
-    flightFrame = 0;
-    flight = null;
-  }
-
-  function tickFlight(dt) {
-    const g = flight;
-    g.playedTime += dt;
-    if (g.boss) {
+    if (g.passage) {
       const enemy = g.enemies[0];
-      enemy.z = Math.max(6.9, enemy.z - dt * 1.88);
-      if (enemy.z <= 6.9) {
-        enemy.attackAt ??= g.time + 10;
+      enemy.z = Math.max(7.9,enemy.z - dt*.95);
+      if (g.boss && enemy.z <= 7.9 && !g.composing) {
+        enemy.attackAt ??= g.time + 16;
         if (g.time >= enemy.attackAt) {
-          enemy.attackAt = g.time + 9;
-          damageShield(14);
+          enemy.attackAt = g.time + 16;
+          damageShield(9);
         }
       }
-      if (g.time > g.warningUntil) $("flight-warning").hidden = true;
-      return;
-    }
-    if (g.unspawned && g.time >= g.spawnAt && g.enemies.length < 3) {
-      const slot = g.enemies.length ? [-1,0,1].find(i => !g.enemies.some(e => e.slot === i)) : 0;
-      const pool = g.mode === "raw" || g.wave === 1 ? COMMON_HAN : COMMON_WORDS;
-      const available = pool.filter(text => !g.enemies.some(enemy => enemy.text[0] === text[0]));
-      const enemy = addEnemy(randOf(available), slot * 2.8, slot === 0 ? -1.5 : slot * .38, g.wave === 1 ? 22 : 25,
-        g.unspawned % 3 === 0 ? "rock" : "foe");
-      enemy.slot = slot;
-      g.unspawned--;
-      g.spawnAt = g.time + (g.wave === 1 ? 3.2 : 2.35);
-    }
-    for (const enemy of g.enemies) {
-      enemy.z -= dt * (g.wave === 1 ? 1.9 : 2.85);
-      if (enemy.z > 5) continue;
-      createBurst(enemy, false);
-      removeEnemy(enemy);
-      damageShield(19);
-      if (g.phase !== "active") return;
-    }
-    if (!g.enemies.length && !g.unspawned) {
-      g.nextWaveAt ??= g.time + .75;
-      if (g.time >= g.nextWaveAt) {
-        g.wave++;
-        g.nextWaveAt = null;
-        launchWave();
+      if (g.warningUntil && g.time >= g.warningUntil) {
+        $("flight-warning").hidden = true;
+        g.warningUntil = 0;
       }
+    } else {
+      if (g.unspawned && g.time >= g.spawnAt && g.enemies.length < g.difficulty.capacity) spawnEnemy();
+      const velocity = 15*tempo()/g.difficulty.approach;
+      for (let i = g.enemies.length - 1; i >= 0; i--) {
+        const enemy = g.enemies[i];
+        // Give an in-progress IME candidate or multi-key sequence time to finish.
+        const locked = enemy === g.lock || (g.composing && enemy.tag.classList.contains("partial"));
+        enemy.z = Math.max(locked ? 5.4 : 4,enemy.z - dt*velocity);
+        if (locked || enemy.z > 5) continue;
+        createBurst(enemy,false);
+        removeEnemy(enemy);
+        queueReplacement();
+        if (!g.mission.endless) damageShield(12);
+        if (g.phase !== "active") return;
+      }
+      if (!g.enemies.length && !g.unspawned) {
+        g.nextWaveAt ??= g.time + .4;
+        if (g.time >= g.nextWaveAt) {
+          if (g.wave === g.maxWave) finishFlight();
+          else { g.wave++; launchWave(); }
+        }
+      }
+    }
+    if (g.time >= (g.hudAt || 0)) {
+      g.hudAt = g.time + .25;
+      paintFlightHud();
     }
   }
 
   function damageShield(amount) {
-    flight.hp = Math.max(0, flight.hp - amount);
+    flight.hp = Math.max(0,flight.hp-amount);
     flight.combo = 0;
-    flight.shake = 9;
+    flight.shake = 7;
     sound("impact");
     flightStatus("護盾遭到撞擊，剩餘 " + flight.hp + "。");
     paintFlightHud();
-    if (!flight.hp) finishFlight(false);
+    if (!flight.hp) finishFlight();
   }
 
   function makeStars(count) {
@@ -2519,7 +1622,7 @@ footer.note { margin-top: 22px; color: var(--muted); font-size: .8rem; text-alig
   function playerOrigin() {
     const z = 5.4;
     const preview = flight.width < 600 && flight.phase === "ready";
-    return [Math.sin(flight.motionTime * .73) * .17, flight.height * (preview ? .14 : .235) * z / flight.focal, z];
+    return [Math.sin(flight.motionTime * .73) * .17, flight.height * (preview ? .19 : .26) * z / flight.focal, z];
   }
 
   function playerSize() {
@@ -2597,25 +1700,27 @@ footer.note { margin-top: 22px; color: var(--muted); font-size: .8rem; text-alig
   }
 
   function drawStarfield(c) {
-    const { stars, motionTime:time, low } = flight;
+    const { stars, motionTime:time, low, width, height, focal } = flight;
+    const cx = width*.5, cy = height*.43;
+    const drift = Math.sin(time*.2)*.14;
     c.globalCompositeOperation = low ? "source-over" : "lighter";
     for (let i = 0; i < (low ? 64 : stars.length); i++) {
       const s = stars[i];
       const z = 1 + (36 + s.z - (time * s.speed) % 36) % 36;
       if (z > 35) continue;
-      const turn = s.angle + (1 - z / 37) * .8 + Math.sin(time*.2)*.14;
+      const turn = s.angle + (1 - z / 37) * .8 + drift;
       const x = Math.cos(turn) * s.radius;
       const y = Math.sin(turn) * s.radius * .72;
-      const p = project(x,y,z);
+      const scale = focal/z;
       const trail = 1.5 + 3.8 / z;
-      const a = project(Math.cos(turn-.07)*s.radius,Math.sin(turn-.07)*s.radius*.72,z+trail);
-      const mid = project(Math.cos(turn-.03)*s.radius,Math.sin(turn-.03)*s.radius*.72,z+trail*.44);
+      const tailScale = s.radius*focal/(z+trail);
+      const midScale = s.radius*focal/(z+trail*.44);
       c.globalAlpha = (1-z/37)*.73;
       c.strokeStyle = s.color;
       c.lineWidth = Math.min(3,s.size*(.55+5/z));
       c.beginPath();
-      c.moveTo(...a.slice(0,2));
-      c.quadraticCurveTo(mid[0],mid[1],p[0],p[1]);
+      c.moveTo(cx+Math.cos(turn-.07)*tailScale,cy+Math.sin(turn-.07)*tailScale*.72);
+      c.quadraticCurveTo(cx+Math.cos(turn-.03)*midScale,cy+Math.sin(turn-.03)*midScale*.72,cx+x*scale,cy+y*scale);
       c.stroke();
     }
     c.globalAlpha = 1;
@@ -2632,20 +1737,37 @@ footer.note { margin-top: 22px; color: var(--muted); font-size: .8rem; text-alig
       const ty = b*cp - tz*sp;
       return [x+(tx*cr-ty*sr)*size,y+(tx*sr+ty*cr)*size,z+(tz*cp+b*sp)*size];
     };
-    const vertices = mesh.points.map(transform);
-    const points = vertices.map(v => project(...v));
-    const origin = project(x,y,z);
-    const faces = mesh.faces.map(face => ({
-      indices:face.slice(0,-1), panel:face.at(-1),
-      depth:face.slice(0,-1).reduce((sum,index) => sum + vertices[index][2],0)/(face.length-1)
-    })).sort((a,b) => b.depth-a.depth);
+    const {width,height,focal} = flight;
+    const points = mesh.projected ||= mesh.points.map(() => [0,0,0]);
+    for (let i = 0; i < mesh.points.length; i++) {
+      const [a,b,d] = mesh.points[i];
+      const tx = a*cy + d*sy;
+      const tz = d*cy - a*sy;
+      const ty = b*cp - tz*sp;
+      const vz = z+(tz*cp+b*sp)*size;
+      const scale = focal/Math.max(.25,vz);
+      const point = points[i];
+      point[0] = width*.5 + (x+(tx*cr-ty*sr)*size)*scale;
+      point[1] = height*.43 + (y+(tx*sr+ty*cr)*size)*scale;
+      point[2] = vz;
+    }
+    const projectedSize = focal/Math.max(.25,z)*size;
+    const faces = mesh.paintFaces ||= mesh.faces.map(face => ({
+      indices:face.slice(0,-1), panel:face.at(-1), depth:0
+    }));
+    for (const face of faces) {
+      let depth = 0;
+      for (const index of face.indices) depth += points[index][2];
+      face.depth = depth/face.indices.length;
+    }
+    faces.sort((a,b) => b.depth-a.depth);
     for (const face of faces) {
       c.beginPath();
-      for (const index of face.indices) c.lineTo(points[index][0], points[index][1]);
+      for (const index of face.indices) c.lineTo(points[index][0],points[index][1]);
       c.closePath();
       c.fillStyle = palette.panels[face.panel];
       c.fill();
-      c.lineWidth = Math.max(.55, Math.min(1.7,origin[2]*size*.016));
+      c.lineWidth = Math.max(.55,Math.min(1.7,projectedSize*.016));
       c.strokeStyle = palette.edge + (face.panel > 1 ? "ac" : "63");
       c.stroke();
     }
@@ -2653,7 +1775,7 @@ footer.note { margin-top: 22px; color: var(--muted); font-size: .8rem; text-alig
       const at = project(...transform(engine));
       const tail = project(...transform([engine[0]*1.11,engine[1]+.18,engine[2] -
         (flight.low ? .32 : .92 + Math.sin(flight.time*31+engine[0]*10)*.35)]));
-      drawBeam(c, at, tail, palette.engine, Math.max(1.5, origin[2]*size*.095), .68);
+      drawBeam(c, at, tail, palette.engine, Math.max(1.5, projectedSize*.095), .68);
     }
   }
 
@@ -2682,7 +1804,7 @@ footer.note { margin-top: 22px; color: var(--muted); font-size: .8rem; text-alig
 
   function createBurst(enemy, large) {
     const g = flight;
-    const count = g.low ? (large ? 15 : 5) : large ? (enemy.type === "boss" ? 135 : 53) : 10;
+    const count = g.low ? (large ? 15 : 5) : large ? (enemy.type === "boss" ? 66 : 28) : 6;
     const color = enemy.type === "boss" ? "#ff9872" : enemy.type === "rock" ? "#ca91ff" : "#63f7ff";
     const span = enemy.type === "boss" && large ? 1.15 : large ? .65 : .26;
     const particles = Array.from({length:count}, (_,i) => {
@@ -2692,7 +1814,7 @@ footer.note { margin-top: 22px; color: var(--muted); font-size: .8rem; text-alig
         size:.017 + Math.random()*.047, color:i%5 ? color : "#fff2ac" };
     });
     g.bursts.push({ x:enemy.drawX ?? enemy.x, y:enemy.drawY ?? enemy.y, z:enemy.z, particles, age:0, span, color });
-    if (g.bursts.length > 20) g.bursts.shift();
+    if (g.bursts.length > 9) g.bursts.shift();
   }
 
   function drawEffects(c) {
@@ -2716,13 +1838,9 @@ footer.note { margin-top: 22px; color: var(--muted); font-size: .8rem; text-alig
       c.strokeStyle = color;
       c.lineWidth = 1 + alpha*2;
       c.stroke();
-      if (!g.low && age < .23) {
-        const halo = c.createRadialGradient(center[0],center[1],0,center[0],center[1],Math.max(2,radius*2.2));
-        halo.addColorStop(0,"#ffffff");
-        halo.addColorStop(.25,color+"c8");
-        halo.addColorStop(1,"transparent");
-        c.fillStyle = halo;
-        c.fillRect(center[0]-radius*2.2,center[1]-radius*2.2,radius*4.4,radius*4.4);
+      if (age < .23 && (!g.low || age < .09)) {
+        const r = Math.max(8,radius*(g.low ? 1.2 : 2.2));
+        c.drawImage(g.hitGlow,center[0]-r,center[1]-r,r*2,r*2);
       }
       for (const p of particles) {
         const at = project(x+p.vx*age,y+p.vy*age,z+p.vz*age);
@@ -2736,18 +1854,33 @@ footer.note { margin-top: 22px; color: var(--muted); font-size: .8rem; text-alig
     c.restore();
   }
 
+  function radialSprite(center, middle) {
+    const sprite = document.createElement("canvas");
+    sprite.width = sprite.height = 96;
+    const ctx = sprite.getContext("2d");
+    const gradient = ctx.createRadialGradient(48,48,0,48,48,48);
+    gradient.addColorStop(0,center);
+    gradient.addColorStop(.32,middle);
+    gradient.addColorStop(1,"transparent");
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0,0,96,96);
+    return sprite;
+  }
+
   function drawFlight() {
     const g = flight;
     const canvas = $("flight-canvas");
-    const w = canvas.clientWidth, h = canvas.clientHeight;
+    const w = g.canvasWidth, h = g.canvasHeight;
     if (!w || !h) return;
     const ratio = Math.min(devicePixelRatio || 1,g.low ? 1 : 1.55);
     if (g.width !== w || g.height !== h || g.ratio !== ratio) {
-      Object.assign(g,{ width:w, height:h, ratio, focal:Math.min(w*.50,h*.95), backdrop:null });
+      Object.assign(g,{width:w,height:h,ratio,focal:Math.min(w*.54,h*1.18),backdrop:null});
       canvas.width = Math.round(w*ratio);
       canvas.height = Math.round(h*ratio);
     }
     g.backdrop ||= buildBackdrop();
+    g.hitGlow ||= radialSprite("#fff","#79caffb0");
+    g.playerGlow ||= radialSprite("#306dda78","#234aa046");
     const c = g.ctx;
     const shake = g.low || motionReduced.matches ? 0 : g.shake;
     const jx = Math.sin(g.time*137)*shake, jy = Math.cos(g.time*113)*shake*.58;
@@ -2756,38 +1889,55 @@ footer.note { margin-top: 22px; color: var(--muted); font-size: .8rem; text-alig
     c.save();
     c.translate(jx,jy);
     drawStarfield(c);
-    for (const enemy of g.enemies.slice().sort((a,b) => b.z-a.z)) {
-      enemy.drawX = enemy.x + Math.cos(g.time*1.25+enemy.seed)*.19;
-      enemy.drawY = enemy.y + Math.sin(g.time*1.4+enemy.seed)*.14;
+    // Render far-to-near without allocating a sorted copy on every frame.
+    const ordered = g.drawOrder ||= [];
+    ordered.length = 0;
+    for (const enemy of g.enemies) ordered.push(enemy);
+    ordered.sort((a,b) => b.z-a.z);
+    for (const enemy of ordered) {
+      const lane = enemy.slot === null ? null : LANES[enemy.slot];
+      const bob = Math.sin(g.time*1.4+enemy.seed)*.13;
+      const spread = lane ? Math.min(w*.29,300) : 0;
+      // Anchor ships to lanes while retaining perspective scale as they approach.
+      enemy.drawX = lane ? (lane[0]*spread*enemy.z/g.focal) + Math.cos(g.time+enemy.seed)*.13 : enemy.x;
+      enemy.drawY = lane ? (h*(lane[1] ? .035 : -.24)*enemy.z/g.focal) + bob : enemy.y+bob;
       const mesh = enemy.type === "rock" ? ASTEROID : enemy.type === "boss" ? MOTHERSHIP : FIGHTER;
-      const yaw = enemy.type === "rock" ? g.time*.9+enemy.seed : Math.PI + Math.sin(g.time*.9+enemy.seed)*.31;
+      const yaw = enemy.type === "rock" ? g.time*.9+enemy.seed : Math.PI+Math.sin(g.time*.9+enemy.seed)*.31;
       drawMesh(c,mesh,FLIGHT_PALETTES[enemy.type],enemy.drawX,enemy.drawY,enemy.z,
         enemy.scale,yaw,-.18,Math.sin(g.time+enemy.seed)*.2);
       const [px,py,scale] = project(enemy.drawX,enemy.drawY,enemy.z);
-      const laneGap = Math.min(w*.29,Math.max(94,3*scale));
-      const labelX = enemy.slot ? w*.5+enemy.slot*laneGap : enemy.slot === 0 ? w*.5 : px;
-      const tagX = Math.max(57,Math.min(w-57,labelX));
-      const tagY = Math.max(73,py - Math.max(15, scale*enemy.scale*.58));
-      if (Math.abs(labelX-px) > 10) {
-        pathLine(c,[tagX-jx,tagY-jy],[px,py-4]);
-        c.strokeStyle = "#81e7ff69"; c.lineWidth = 1; c.stroke();
+      if (enemy.flashUntil > g.time) {
+        const r = Math.max(12,scale*enemy.scale*1.1);
+        c.drawImage(g.hitGlow,px-r,py-r,r*2,r*2);
       }
-      enemy.tag.style.left = tagX + "px";
-      enemy.tag.style.top = tagY + "px";
+      const tagX = Math.round(Math.max(43,Math.min(w-43,px)));
+      const tagY = Math.round(Math.max(44,py-Math.max(8,Math.min(h*.13,scale*enemy.scale*.65))));
+      if (enemy.tagX !== tagX) {
+        enemy.tagX = tagX;
+        enemy.tag.style.setProperty("--x",tagX+"px");
+      }
+      if (enemy.tagY !== tagY) {
+        enemy.tagY = tagY;
+        enemy.tag.style.setProperty("--y",tagY+"px");
+      }
     }
     const player = playerOrigin();
     const size = playerSize();
     if (!g.low) {
-      c.save();
-      c.globalCompositeOperation = "lighter";
       const [x,y] = project(...player);
       const r = Math.min(w,h)*.29;
-      const halo = c.createRadialGradient(x,y,0,x,y,r);
-      halo.addColorStop(0,"#306dda78"); halo.addColorStop(.4,"#234aa046"); halo.addColorStop(1,"transparent");
-      c.fillStyle = halo; c.fillRect(x-r,y-r,r*2,r*2); c.restore();
+      c.drawImage(g.playerGlow,x-r,y-r,r*2,r*2);
     }
     drawMesh(c,FIGHTER,FLIGHT_PALETTES.ally,...player,size,.05+Math.sin(g.motionTime*.73)*.11,.47,Math.sin(g.motionTime*.73)*.054);
     drawEffects(c);
+    c.font = "bold 18px system-ui";
+    c.fillStyle = "#fff9bc";
+    for (const effect of g.damage) {
+      const [x,y] = project(effect.x,effect.y,effect.z);
+      c.globalAlpha = 1-effect.age*2;
+      c.fillText("−"+effect.amount,x+7,y-14-effect.age*42);
+    }
+    c.globalAlpha = 1;
     c.restore();
     drawCockpit(c,w,h);
   }
@@ -2821,29 +1971,35 @@ footer.note { margin-top: 22px; color: var(--muted); font-size: .8rem; text-alig
 
   const motionReduced = matchMedia("(prefers-reduced-motion: reduce)");
 
+  function ageEffects(effects, dt, lifetime) {
+    for (let i = effects.length - 1; i >= 0; i--) {
+      const effect = effects[i];
+      effect.age += dt;
+      if (effect.age >= lifetime(effect)) effects.splice(i,1);
+    }
+  }
+
   function animateFlight(now) {
     const g = flight;
-    if (!g || document.hidden) { flightFrame = 0; return; }
-    const dt = g.lastFrame ? Math.min(.05,(now-g.lastFrame)/1000) : 0;
+    if (document.hidden) { flightFrame = 0; return; }
+    const elapsed = g.lastFrame ? (now-g.lastFrame)/1000 : 0;
+    const dt = Math.min(.05,elapsed);
     g.lastFrame = now;
     if (g.phase !== "paused") {
-      const step = dt * (g.slow && !motionReduced.matches ? .31 : 1);
       g.time += dt;
-      g.motionTime += step;
-      g.slow = Math.max(0,g.slow-dt);
+      g.motionTime += dt;
       g.shake *= Math.pow(.013,dt);
-      for (const effect of [...g.lasers,...g.bursts]) effect.age += step;
-      g.bursts = g.bursts.filter(burst => burst.age < .42+burst.span*.65);
-      g.lasers = g.lasers.filter(laser => laser.age < .23);
-      if (g.phase === "active") tickFlight(step);
-      if (g.phase === "victory" && g.time >= g.resultsAt) finishFlight(true);
+      ageEffects(g.lasers,dt,() => .23);
+      ageEffects(g.bursts,dt,burst => .42+burst.span*.65);
+      ageEffects(g.damage,dt,() => .5);
+      if (g.phase === "active") tickFlight(dt,elapsed);
     }
     drawFlight();
     flightFrame = requestAnimationFrame(animateFlight);
   }
 
   document.addEventListener("visibilitychange", () => {
-    if (!flight || !flight.ctx) return;
+    if (!flight.ctx) return;
     if (document.hidden) {
       cancelAnimationFrame(flightFrame);
       flightFrame = 0;
@@ -2854,36 +2010,20 @@ footer.note { margin-top: 22px; color: var(--muted); font-size: .8rem; text-alig
     }
   });
 
-  function openGame() {
-    if (view === "practice" && session && !session.ended) finishSession("stop");
-    setView("game");
+  function routeFlight() {
+    if (["active","paused"].includes(flight.phase)) finishFlight();
+    const hash = location.hash.slice(1);
+    if (hash === "battle" || hash === "game") {
+      showFlightPanel("map");
+      startFlight(MISSIONS[0],true);
+    } else showFlightPanel(["map","endless","records"].includes(hash) ? hash : "bridge");
   }
-  window.__TT_OPEN_GAME = openGame;
-  window.addEventListener("hashchange", () => {
-    if (location.hash === "#game") openGame();
-  });
 
-  document.getElementById("nav").addEventListener("click", function (e) {
-    const btn = e.target.closest("button[data-view]");
-    if (!btn) return;
-    if (session && !session.ended && view === "practice") {
-      if (!confirm("練習還在進行中，確定要離開嗎？目前進度會先結算。")) return;
-      finishSession("stop");
-      if (view === "result") return;
-    }
-    setView(btn.getAttribute("data-view"));
-  });
-
-  window.addEventListener("keydown", function (e) {
-    if (e.key === "Escape" && view === "practice" && session && !session.ended && !session.composing && !e.isComposing && e.keyCode !== 229) {
-      finishSession("stop");
-    }
-  });
-
-  refreshSoundButton();
-  renderStreak();
-  if (location.hash === "#game" || new URLSearchParams(location.search).get("view") === "game") openGame();
-  else setView("lessons");
+  window.__TT_OPEN_GAME = () => navigateFlight("bridge");
+  window.addEventListener("hashchange",routeFlight);
+  if (!DIFFICULTIES[store.settings.flightDifficulty]) store.settings.flightDifficulty = "standard";
+  renderGame();
+  routeFlight();
 })();
 </script>
 </body>
