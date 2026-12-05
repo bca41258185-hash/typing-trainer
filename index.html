@@ -118,8 +118,21 @@ button { cursor:pointer; }
 .flight-tag.locked strong, .flight-tag .target-step.current { font-size:34px; }
 .flight-tag.danger { border-bottom-color:#ff607c; box-shadow:0 0 16px #ff456b90; }
 .flight-tag.danger::before {
-  content:"▼▼"; position:absolute; top:-17px; left:0; width:100%;
-  color:#ff7890; font-size:13px; font-weight:900; text-shadow:0 1px 4px #300612;
+  content:"▼▼"; position:absolute; top:-17px; left:50%; transform:translateX(-50%);
+  white-space:nowrap; color:#ff7890; font-size:13px; font-weight:900; text-shadow:0 1px 4px #300612;
+}
+.flight-tag.threat { border-color:#ff607c; }
+.flight-tag.threat::before { content:"▼ 逼近"; }
+.flight-tag.danger.threat::after {
+  inset:-3px; width:auto; height:auto; border:3px solid #ff8ca0; border-radius:inherit;
+  background:none; box-shadow:0 0 10px #ff456b;
+  animation:danger-blink .7s ease-in-out infinite alternate;
+}
+.flight-tag.danger.urgent::after { animation-duration:.25s; }
+.flight-tag.urgent::before { content:"▼ 即將撞擊"; color:#ffd0d8; }
+@keyframes danger-blink { from { opacity:.25; } to { opacity:1; } }
+@media (prefers-reduced-motion:reduce) {
+  .flight-tag.danger.threat::after { animation:none; }
 }
 .flight-tag.closest::before { color:#ff9dad; text-shadow:0 0 7px #ff3359; }
 .flight-tag.danger::after {
@@ -139,6 +152,28 @@ button { cursor:pointer; }
 .flight-tag .target-step.done { color:#83fff0; text-decoration:underline; text-underline-offset:2px; }
 .flight-tag .target-step.current, .target-line mark { background:#fff1a0; color:#101d30; font-weight:900; }
 .flight-tag .target-step.current { font-size:34px; z-index:1; }
+.flight-tag.cruiser.locked { --tag-scale:1; max-width:calc(100cqw - 16px); }
+.flight-tag.cruiser strong { display:flex; flex-wrap:wrap; justify-content:center; gap:4px; font-size:24px; }
+.flight-tag.cruiser.locked strong { font-size:34px; }
+.armor-unit {
+  display:grid; justify-items:center; align-content:start; gap:3px;
+  min-width:32px; padding:3px 4px; border:1px solid #509cb9; border-radius:4px;
+  background:#132b44; color:#fff; -webkit-text-stroke:0; text-shadow:none;
+}
+.armor-unit.current { background:#fff1a0; border-color:#fff1a0; color:#101d30; }
+.armor-unit.done { background:#123c49; color:#83fff0; border-color:#83fff0; }
+.armor-unit.done > span { text-decoration:line-through; }
+.armor-unit small { font-size:22px; line-height:1.15; }
+.armor-unit .armor-key { font-size:14px; }
+.armor-unit .armor-typed { text-decoration:underline; text-underline-offset:3px; }
+.flight-tag.hit .armor-unit.broken { animation:armor-break .26s ease-out; }
+@keyframes armor-break {
+  from { background:#eeffff; color:#041129; transform:translateY(-3px) rotate(-4deg); }
+}
+@media (prefers-reduced-motion:reduce) {
+  .flight-tag.hit .armor-unit.broken { animation:none; }
+}
+
 .target-compose { width:100%; color:#fff; font-size:22px; overflow-wrap:anywhere; }
 
 .flight-warning { position:absolute; z-index:5; inset:0; pointer-events:none;
@@ -251,8 +286,9 @@ html,body { margin:0; background:#030818; color:#edfaff; }
 
 .mission-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr)); gap:8px; }
 #view-game .mission-node { text-align:left; display:grid; gap:6px; align-content:start; padding:11px 13px; }
-.mission-node span { font-size:.82rem; color:var(--muted); }
+.mission-node span { color:var(--muted); }
 .mission-node small { color:#fff591; }
+.mission-node :is(span,small) { font-size:max(12px,.82rem); line-height:1.45; }
 .mission-grid { border-left:3px solid var(--lane,#51cfe7); padding-left:10px; }
 .mission-grid.han { --lane:#bca1ff; }
 .mission-grid.arch { --lane:#ffc280; }
@@ -470,6 +506,16 @@ html,body { margin:0; background:#030818; color:#edfaff; }
   width:min(94%,540px); max-height:94%; overflow:auto; padding:clamp(14px,3vw,24px);
   background:#08192ff5; border-color:#70eaff;
 }
+.flight-debrief { display:contents; }
+.flight-debrief:has(> .result:not([hidden])) {
+  position:absolute; inset:8px; z-index:7; display:flex; flex-direction:column;
+  align-items:center; justify-content:center; gap:8px; pointer-events:none;
+}
+.flight-debrief > #flight-message.result, .flight-debrief:has(> .result:not([hidden])) > #reward-toast {
+  position:relative; inset:auto; transform:none; margin:0;
+}
+.flight-debrief > #flight-message.result { pointer-events:auto; min-height:0; }
+.flight-debrief:has(> .result:not([hidden])) > #reward-toast { flex:none; }
 #flight-message .brief-alert { color:#ffe29e; }
 #flight-message .flight-actions .btn-primary { order:-1; }
 #view-game #battle-heading {
@@ -674,10 +720,20 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     左:"ㄗㄨㄛˇ", 右:"ㄧㄡˋ", 高:"ㄍㄠ", 低:"ㄉㄧ", 早:"ㄗㄠˇ", 晚:"ㄨㄢˇ",
     宇:"ㄩˇ", 宙:"ㄓㄡˋ", 太:"ㄊㄞˋ", 雷:"ㄌㄟˊ", 電:"ㄉㄧㄢˋ", 盾:"ㄉㄨㄣˋ",
     艦:"ㄐㄧㄢˋ", 戰:"ㄓㄢˋ", 隊:"ㄉㄨㄟˋ", 微:"ㄨㄟˊ", 晨:"ㄔㄣˊ", 石:"ㄕˊ",
-    大:"ㄉㄚˋ", 小:"ㄒㄧㄠˇ", 快:"ㄎㄨㄞˋ", 慢:"ㄇㄢˋ", 好:"ㄏㄠˇ", 你:"ㄋㄧˇ", 我:"ㄨㄛˇ"
+    大:"ㄉㄚˋ", 小:"ㄒㄧㄠˇ", 快:"ㄎㄨㄞˋ", 慢:"ㄇㄢˋ", 好:"ㄏㄠˇ", 你:"ㄋㄧˇ", 我:"ㄨㄛˇ",
+    建:"ㄐㄧㄢˋ", 築:"ㄓㄨˊ", 結:"ㄐㄧㄝˊ", 構:"ㄍㄡˋ", 防:"ㄈㄤˊ", 區:"ㄑㄩ",
+    劃:"ㄏㄨㄚˋ", 耐:"ㄋㄞˋ", 震:"ㄓㄣˋ", 無:"ㄨˊ", 障:"ㄓㄤˋ", 礙:"ㄞˋ",
+    樓:"ㄌㄡˊ", 梯:"ㄊㄧ", 坡:"ㄆㄛ", 度:"ㄉㄨˋ", 容:"ㄖㄨㄥˊ", 積:"ㄐㄧ",
+    蔽:"ㄅㄧˋ", 基:"ㄐㄧ", 地:"ㄉㄧˋ", 施:"ㄕ", 工:"ㄍㄨㄥ", 鋼:"ㄍㄤ",
+    筋:"ㄐㄧㄣ", 混:"ㄏㄨㄣˋ", 凝:"ㄋㄧㄥˊ", 土:"ㄊㄨˇ"
   });
   const COMMON_HAN = Object.keys(ZHUYIN_DICT);
-  const COMMON_WORDS = ["星空","月光","森林","海風","白雲","飛船","火山","天空","宇宙","雷電","晨光","艦隊","紅花","藍天"];
+  const COMMON_WORDS = ["星空","月光","森林","海風","白雲","飛船","火山","天空","宇宙","雷電","晨光","艦隊","紅花","藍天",
+    "星光","山水","小鳥","白天","火紅","藍天白雲","宇宙飛船"];
+  const ARCH_TERMS = ["建築","結構","防火","區劃","防火區劃","耐震","無障礙","樓梯",
+    "坡度","容積","建蔽","基地","施工","鋼筋","混凝土"
+  ].filter(word => Array.from(word).every(ch => Object.hasOwn(ZHUYIN_DICT,ch)));
+  const CRUISER_WORDS = [...COMMON_WORDS,...ARCH_TERMS];
   const LAW_SUBJECT = "營建法規";
   const LAW_SENTENCES = ARCH_CONTENT[LAW_SUBJECT];
 
@@ -928,7 +984,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     ["fast", "初達 30 字／分"], ["streak", "連練七天"], ["clean", "完整段落零錯字"],
     ["law", "營建法規十句全對"], ["win", "宇宙戰艦首勝"], ["boss", "擊墜建築母艦"]
   ];
-  let rewardTimer;
+  let rewardTimer, rewardFrame;
   function level() { return 1 + Math.floor(store.xp / 120); }
 
   function awardProgress(xp, achievements) {
@@ -949,7 +1005,8 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     clearTimeout(rewardTimer);
     toast.hidden = true;
     toast.textContent = earned.join(" · ");
-    requestAnimationFrame(() => { toast.hidden = false; });
+    cancelAnimationFrame(rewardFrame);
+    rewardFrame = requestAnimationFrame(() => { toast.hidden = false; });
     rewardTimer = setTimeout(() => { toast.hidden = true; }, 3400);
     sound("reward");
   }
@@ -959,6 +1016,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
   }
 
   let audio;
+  const warningVoices = new Set();
   function prepareAudio() {
     if (store.muted) return;
     const Audio = window.AudioContext || window.webkitAudioContext;
@@ -982,6 +1040,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       impact: [[123,34,.38,.24,"sawtooth"],[66,26,.44,.22,"triangle"]],
       alarm: [[260,520,.22,.16,"triangle"], [250,630,.28,.16,"triangle",.29]],
       danger: [[450,720,.08,.08,"triangle"], [450,720,.1,.08,"triangle",.12]],
+      urgent: [[620,920,.07,.09,"triangle"], [620,920,.07,.09,"triangle",.09], [620,1020,.08,.09,"triangle",.18]],
       boss: [[150,28,.56,.22,"sawtooth"], [72,22,.7,.21,"triangle"]],
       pulse: [[88,43,.13,.045,"triangle"]],
       overdrive: [[220,440,.18,.05,"triangle"],[330,660,.25,.04,"sine",.1]],
@@ -998,6 +1057,10 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       gain.gain.exponentialRampToValueAtTime(volume, at + .012);
       gain.gain.exponentialRampToValueAtTime(.001, at + duration);
       voice.connect(gain).connect(audio.destination);
+      if (["danger","urgent","alarm","pulse"].includes(effect)) {
+        warningVoices.add(voice);
+        voice.onended = () => warningVoices.delete(voice);
+      }
       voice.start(at);
       voice.stop(at + duration);
     }
@@ -1068,9 +1131,20 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       [1,6,7,2],[6,5,7,1],[5,8,7,0],[4,8,5,3],[3,8,4,1],[2,8,3,0],[2,7,8,2],[1,7,2,3]],
     engines:[]
   };
-  Object.assign(ENEMY_HULLS,{boss:MOTHERSHIP,rock:ASTEROID});
+  Object.assign(ENEMY_HULLS,{
+    boss:MOTHERSHIP, rock:ASTEROID,
+    cruiser:reshapeHull(MOTHERSHIP, ([x,y,z]) => [x*.76,y*1.25,Math.max(-1.5,Math.min(1.4,z))])
+  });
+  FLIGHT_PALETTES.cruiser = {
+    edge:"#a7d4ff", panels:["#182b45","#315474","#537999","#26394f","#c1fff7"], engine:"#7eedff"
+  };
+  const CRUISER_HIT_PALETTE = {
+    ...FLIGHT_PALETTES.cruiser, edge:"#ffffff",
+    panels:["#748fa8","#b8deef","#efffff","#9cbbd6","#ffffff"]
+  };
   const ENEMY_TYPES = ["foe","gunship","drone","stealth","elite"];
   const ESCORTS = [-1,1];
+  const ENEMY_HOLD_DEPTH = 24;
   const ARCH_SECTORS = Object.keys(ARCH_CONTENT);
   const MISSIONS = [
     ...ZY_LESSONS.map(lesson => ({
@@ -1116,7 +1190,6 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     if (mission.keys) return Array.from(mission.keys);
     if (mission.type === "tone") return ["ˊ","ˇ","ˋ","˙","一聲"];
     if (mission.type === "syllable") return [...new Set(Object.values(ZHUYIN_DICT)), "ㄇㄚ˙"];
-    if (mission.type === "word") return COMMON_WORDS;
     if (mission.type === "weak-keys") {
       const ranked = Object.entries(store.zyKeyStats).filter(([code, s]) =>
         CODE_TO_ZHUYIN[code] && (s.errors || s.hits));
@@ -1193,12 +1266,14 @@ html,body { margin:0; background:#030818; color:#edfaff; }
           </div>
           <button class="btn-primary" id="flight-settings-done">完成 <kbd>Enter</kbd></button>
         </section>
-        <div class="flight-message" id="flight-message" hidden>
-          <h2 id="flight-title"></h2><p id="flight-description"></p>
-          <div id="flight-result" class="flight-result" hidden></div>
-          <div class="flight-actions"><button id="flight-start"></button><button id="flight-next" hidden>下一關</button><button id="flight-return">返回</button></div>
+        <div class="flight-debrief">
+          <output id="reward-toast" role="status" hidden></output>
+          <div class="flight-message" id="flight-message" hidden>
+            <h2 id="flight-title"></h2><p id="flight-description"></p>
+            <div id="flight-result" class="flight-result" hidden></div>
+            <div class="flight-actions"><button id="flight-start"></button><button id="flight-next" hidden>下一關</button><button id="flight-return">返回</button></div>
+          </div>
         </div>
-        <output id="reward-toast" role="status" hidden></output>
       </div>`;
     const canvas = $("flight-canvas");
     flight = {
@@ -1539,7 +1614,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
   }
 
   function positionFlightToast() {
-    const {toastAnimation, toastAnchor} = flight;
+    const {toastAnimation} = flight;
     if (toastAnimation?.playState !== "running") return;
     const stage = $("flight-stage");
     const toast = $("flight-toast");
@@ -1579,7 +1654,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       difficulty:demo ? DIFFICULTIES.standard : DIFFICULTIES[store.settings.flightDifficulty], raw:mission.kind === "raw",
       tutorial:lessonIndex >= 0 && lessonIndex < 6, lessonIndex,
       hanKeys:mission.endless && mission.kind === "raw" && mission.type !== "weak-keys",
-      bossKills:0, hudAt:0, warningUntil:0, lastFrame:0, speed:1.55, slowUntil:0, debrisTime:0,
+      bossKills:0, hudAt:0, warningUntil:0, cruiserBudget:lessonIndex >= 3 && lessonIndex <= 6 ? .65 : .5, lastFrame:0, speed:1.55, slowUntil:0, debrisTime:0,
       boss:mission.kind === "boss", passage:["passage","boss"].includes(mission.kind),
       hp:100, score:0, combo:0, bestCombo:0, kills:0, errors:0, consecutiveErrors:0,
       correct:0, scoredUnits:0, completed:0, playedTime:0, wave:1,
@@ -1708,7 +1783,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       requestAnimationFrame(focusFlightInput);
     }
     if (reason === "release" && g.lock) {
-      g.lock.rawOffset = 0;
+      g.lock.rawOffset = g.lock.units?.[g.lock.progress-1]?.end ?? 0;
       g.lock.inputGraceUntil = 0;
       setFlightLock(null);
     } else if (g.lock) updateFlightTag(g.lock);
@@ -1896,7 +1971,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     const entryDuration = opening ? .16 : g.difficulty === DIFFICULTIES.rapid ? .56 :
       g.difficulty === DIFFICULTIES.casual ? .88 : .72;
     const enemy = { text, x, y, z:startZ, startZ, holdZ:z, entry:0, entryDuration, type, tag, word, hint, passage, reading, compose, slot,
-      seed:Math.random()*6.28, scale:type === "boss" ? .94 : .91, progress:0, rawOffset:0, clean:true, flashUntil:0,
+      seed:Math.random()*6.28, scale:type === "cruiser" ? 1.5 : type === "boss" ? .94 : .91, progress:0, rawOffset:0, clean:true, flashUntil:0,
       arrived:-Infinity, escorts:slot !== null && type !== "rock" ? escortSides.map(side => ({
         side, type:side > 0 ? "drone" : "stealth", delay:side > 0 ? .16 : .07
       })) : [] };
@@ -1913,6 +1988,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     const {word,hint,compose,passage,reading,tag} = enemy;
     tag.classList.toggle("locked",locked);
     tag.classList.toggle("passage",Boolean(enemy.line));
+    tag.classList.toggle("cruiser",Boolean(enemy.units));
     word.hidden = Boolean(enemy.line);
     passage.hidden = !enemy.line;
     reading.hidden = !locked;
@@ -1924,7 +2000,10 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       word.replaceChildren(done,left);
     }
     let steps, offset;
-    if (g.raw) {
+    if (enemy.units) {
+      renderArmor(enemy);
+      steps = [];
+    } else if (g.raw) {
       steps = (enemy.codes || []).map(code => [
         code === "Space" ? "␣" : CODE_TO_ZHUYIN[code],
         code === "Space" ? "空白" : KEY_LABELS[code]
@@ -1966,6 +2045,33 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     }
   }
 
+  function renderArmor(enemy) {
+    const g = flight;
+    enemy.word.replaceChildren(...enemy.units.map((unit,index) => {
+      const cell = document.createElement("span");
+      cell.className = "armor-unit";
+      cell.classList.toggle("current",index === enemy.progress);
+      cell.classList.toggle("done",index < enemy.progress);
+      cell.classList.toggle("broken",index === enemy.progress-1 && enemy.flashUntil > g.time);
+      const label = document.createElement("span");
+      label.textContent = unit.text;
+      const reading = document.createElement("small");
+      if (g.raw) {
+        reading.className = "armor-key";
+        const start = unit.end-unit.codes.length;
+        unit.codes.forEach((code,i) => {
+          const key = document.createElement("span");
+          key.classList.toggle("armor-typed",start+i < enemy.rawOffset);
+          key.textContent = code === "Space" ? "␣" : KEY_LABELS[code];
+          if (i) reading.append(" ");
+          reading.append(key);
+        });
+      } else reading.textContent = ZHUYIN_DICT[unit.text];
+      cell.append(label,reading);
+      return cell;
+    }));
+  }
+
   function updateBoss(enemy) {
     const {line,progress} = enemy;
     const {passage} = enemy;
@@ -2004,13 +2110,23 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       stats.timeCount++;
     }
     g.lastRawAt = now;
-    if (!ok) { missFlight(g.hanKeys ? enemy.text : undefined); return false; }
+    if (!ok) {
+      missFlight(g.hanKeys ? (enemy.units?.[enemy.progress]?.text ?? enemy.text) : undefined);
+      return false;
+    }
     g.correct++;
-    g.scoredUnits++;
     enemy.rawOffset++;
+    if (enemy.units && enemy.rawOffset < enemy.units[enemy.progress].end) {
+      enemy.inputGraceUntil = g.time + 2.5;
+      updateFlightTag(enemy);
+      paintNextKey();
+      return true;
+    }
+    g.scoredUnits++;
+    if (enemy.units) enemy.progress++;
     $("flight-keyboard-note").dataset.empty = "";
     const destroy = enemy.rawOffset === enemy.codes.length;
-    if (!destroy) updateFlightTag(enemy);
+    if (!destroy && !enemy.units) updateFlightTag(enemy);
     hitFlight(enemy,destroy);
     paintNextKey();
     return !destroy;
@@ -2020,7 +2136,8 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     const g = flight;
     for (const ch of value) {
       if (g.phase !== "active") break;
-      if (!g.lock) setFlightLock(nearestEnemy(enemy => remainingText(enemy).startsWith(ch)));
+      if (!g.lock) setFlightLock(nearestEnemy(enemy => remainingText(enemy).startsWith(value)) ||
+        nearestEnemy(enemy => remainingText(enemy).startsWith(ch)));
       const enemy = g.lock;
       if (!enemy) {
         missFlight();
@@ -2039,7 +2156,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       if (g.passage) {
         g.completed++;
         updateBoss(enemy);
-      } else updateFlightTag(enemy);
+      } else if (!enemy.units) updateFlightTag(enemy);
       hitFlight(enemy,destroy);
       if (destroy) break;
     }
@@ -2101,7 +2218,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     g.consecutiveErrors = 0;
     g.bestCombo = Math.max(g.bestCombo,g.combo);
     const power = 1 + Math.min(2,Math.floor(g.combo/4)*.25);
-    const points = Math.round((destroy ? (g.boss ? 420 : 100) : 15)*power);
+    const points = Math.round((destroy ? (g.boss ? 420 : enemy.units ? 240 : 100) : 15)*power);
     g.score += points;
     if (destroy) {
       g.kills++;
@@ -2112,8 +2229,9 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     enemy.inputGraceUntil = g.time + 2.5;
     const recoil = g.passage ? .18 : .55;
     enemy.z += recoil;
+    if (enemy.units && !destroy) updateFlightTag(enemy);
     flashTarget("hit");
-    showToast("命中！");
+    showToast(enemy.units && !destroy ? "裝甲 −1" : "命中！");
     if (!motionReduced.matches) {
       if (destroy) g.hitStop = g.boss ? .080 : .044;
       if (destroy || g.combo % 5 === 0) g.pulseUntil = g.time + .18;
@@ -2168,6 +2286,23 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     const g = flight;
     if (g?.phase !== "active") return;
     g.phase = "paused";
+    g.lasers.length = g.damage.length = g.bursts.length = 0;
+    g.hitStop = g.impactUntil = g.pulseUntil = g.frenzyUntil = g.shake = 0;
+    g.warpAt = null;
+    g.pulseAt = g.time + .48;
+    for (const key of ["comboAnimation","toastAnimation","lossAnimation"]) g[key]?.cancel();
+    for (const id of ["flight-toast","flight-loss","flight-status"]) $(id).textContent = "";
+    clearTimeout(rewardTimer);
+    cancelAnimationFrame(rewardFrame);
+    for (const voice of warningVoices) voice.stop();
+    warningVoices.clear();
+    $("reward-toast").hidden = $("flight-warning").hidden = true;
+    for (const enemy of g.enemies) {
+      enemy.shieldAt = undefined;
+      enemy.flashUntil = 0;
+      enemy.arrived = -Infinity;
+      enemy.tag.classList.remove("hit","miss","danger","closest","threat","urgent");
+    }
     syncFlightDifficulty();
     resetFlightInput("pause");
     $("flight-input").disabled = true;
@@ -2192,6 +2327,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     const g = flight;
     const result = g.phase === "ended";
     const paused = g.phase === "paused";
+    $("flight-message").classList.toggle("result",result);
     const start = $("flight-start");
     start.className = "btn-primary";
     start.innerHTML = action + " <kbd>Enter</kbd>";
@@ -2331,7 +2467,9 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       best = score;
       arrival = candidate;
     }
-    return (enemy.holdZ-5)/Math.max(1,arrival-g.time-enemy.entryDuration);
+    const speed = (enemy.holdZ-5)/Math.max(1,arrival-g.time-enemy.entryDuration);
+    const cruiserLimit = (ENEMY_HOLD_DEPTH-5)/max*(.89+enemy.seed*.01);
+    return enemy.units ? Math.min(speed*.68,cruiserLimit) : speed;
   }
 
   function advanceEntries(dt) {
@@ -2344,30 +2482,90 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     }
   }
 
+  function rawEnemyCodes(text) {
+    const g = flight;
+    if (text === "一聲") return ["Space"];
+    const reading = g.hanKeys ? ZHUYIN_DICT[text] : text;
+    const fullSyllable = g.hanKeys || g.mission.type === "syllable";
+    return Array.from(fullSyllable && !/[ˊˇˋ˙]/.test(reading) ? reading + " " : reading,
+      symbol => ZHUYIN_TO_CODE[symbol]);
+  }
+
+  function cruiserRate() {
+    const g = flight;
+    const index = g.lessonIndex;
+    if (g.mission.endless) return .30 + Math.min(.12,g.playedTime/600);
+    return index < 3 ? 0 : index <= 6 ? .20 : index <= 11 ? .28 : index === 12 ? .15 : .60;
+  }
+
+  function cruiserUnits() {
+    const g = flight;
+    const index = g.lessonIndex;
+    let units;
+    if (!g.raw || g.hanKeys) {
+      const maxLength = index === 12 ? 2 : g.hanKeys ? 3 : 4;
+      const word = shuffle(CRUISER_WORDS).find(term => term.length <= maxLength &&
+        !g.enemies.some(enemy => enemy.text === term));
+      if (!word) return null;
+      units = Array.from(word);
+    } else {
+      const count = g.mission.type === "syllable" || index <= 6 ? 2 : 2 + Math.floor(Math.random()*2);
+      units = shuffle(g.pool).slice(0,count);
+      if (units.length < 2) return null;
+      if (g.enemies.some(enemy => enemy.text === units.join(""))) return null;
+    }
+    let end = 0;
+    return units.map(text => {
+      const codes = g.raw ? rawEnemyCodes(text) : [];
+      end += codes.length;
+      return {text,codes,end};
+    });
+  }
+
+  function enemyLoad() {
+    return flight.enemies.reduce((load,enemy) => load + (enemy.units ? 1.5 : 1),0);
+  }
+
   function spawnEnemy() {
     const g = flight;
+    const rate = cruiserRate();
+    const budget = Math.min(2,g.cruiserBudget + rate);
+    const openingCruiser = !g.spawned && (g.mission.endless || g.lessonIndex === 13);
+    const cruiserDue = rate && (openingCruiser || budget >= 1) &&
+      g.enemies.filter(enemy => enemy.units).length < 2;
+    // Let the next cruiser use the freed space before another skiff takes it.
+    if (cruiserDue && enemyLoad() + 1.5 > g.capacity) return;
+    const units = cruiserDue ? cruiserUnits() : null;
+    g.cruiserBudget = budget - Number(Boolean(units));
     const slot = LANES.findIndex((_,i) => !g.enemies.some(enemy => enemy.slot === i));
-    if (!g.queue.length) g.queue = shuffle(g.pool);
-    const distinct = g.queue.findIndex(text => !g.enemies.some(enemy => enemy.text === text));
-    const words = g.mission.type === "han" && g.spawned % 4 === 3 ?
-      COMMON_WORDS.filter(word => !g.enemies.some(enemy => enemy.text === word)) : [];
-    const text = words.length ? words[Math.floor(Math.random()*words.length)] :
-      g.queue.splice(Math.max(0,distinct),1)[0];
-    const type = g.lessonIndex === 0 && !g.spawned ? "foe" : ENEMY_TYPES[g.spawned % ENEMY_TYPES.length];
+    let text, type;
+    if (units) {
+      text = units.map(unit => unit.text).join("");
+      type = "cruiser";
+    } else {
+      if (!g.queue.length) g.queue = shuffle(g.pool);
+      const distinct = g.queue.findIndex(text => !g.enemies.some(enemy => enemy.text === text));
+      text = g.queue.splice(Math.max(0,distinct),1)[0];
+      type = g.lessonIndex < 3 && !g.mission.endless ? "foe" : ENEMY_TYPES[g.spawned % ENEMY_TYPES.length];
+    }
     g.spawned++;
-    const enemy = addEnemy(text,0,0,24+Math.random()*5,type,slot);
+    const enemy = addEnemy(text,0,0,ENEMY_HOLD_DEPTH+Math.random()*5,type,slot);
+    if (units) enemy.units = units;
     enemy.closingSpeed = approachSpeed(enemy);
     enemy.tutorialFirst = g.tutorial && g.wave === 1 && g.spawned === 1;
-    if (g.raw) {
-      const reading = g.hanKeys ? ZHUYIN_DICT[text] : text;
-      const fullSyllable = g.hanKeys || g.mission.type === "syllable";
-      const symbols = fullSyllable && !/[ˊˇˋ˙]/.test(reading) ? reading + " " : reading;
-      enemy.codes = text === "一聲" ? ["Space"] : Array.from(symbols,symbol => ZHUYIN_TO_CODE[symbol]);
-      updateFlightTag(enemy);
-    }
+    if (g.raw) enemy.codes = units ? units.flatMap(unit => unit.codes) : rawEnemyCodes(text);
+    updateFlightTag(enemy);
     g.unspawned--;
     if (g.openingLeft) g.openingLeft--;
     g.spawnAt = g.time + (g.openingLeft ? .24+Math.random()*.10 : .72);
+  }
+
+  function closingRate(enemy) {
+    const g = flight;
+    const partial = enemy === g.lock && (enemy.inputGraceUntil > g.time || (g.composing && g.partialMatch));
+    const tutorialGrace = enemy.tutorialFirst && g.playedTime < 2.4 ? .46 : 1;
+    const slow = g.slowUntil > g.time ? .7 : 1;
+    return enemy.closingSpeed*tempo()*tutorialGrace*slow*(partial ? .7 : 1);
   }
 
   function tickFlight(dt, elapsed) {
@@ -2392,16 +2590,13 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       }
     } else {
       g.capacity = flightCapacity();
-      if (g.unspawned && g.time >= g.spawnAt && g.enemies.length < g.capacity) spawnEnemy();
+      if (g.unspawned && g.time >= g.spawnAt && enemyLoad() + 1 <= g.capacity) spawnEnemy();
       for (let i = g.enemies.length-1; i >= 0; i--) {
         const enemy = g.enemies[i];
         if (enemy.entry < 1) continue;
         const engaged = enemy === g.lock;
         const partial = engaged && (enemy.inputGraceUntil > g.time || (g.composing && g.partialMatch));
-        const tutorialGrace = enemy.tutorialFirst && g.playedTime < 2.4 ? .46 : 1;
-        const slow = g.slowUntil > g.time ? .7 : 1;
-        const step = dt*enemy.closingSpeed*tempo()*tutorialGrace*slow*(partial ? .7 : 1);
-        enemy.z = Math.max(partial ? 5.4 : 5,enemy.z-step);
+        enemy.z = Math.max(partial && !enemy.units ? 5.4 : 5,enemy.z-dt*closingRate(enemy));
         if (enemy.z > 5) continue;
         createBurst(enemy,false);
         removeEnemy(enemy);
@@ -2409,13 +2604,19 @@ html,body { margin:0; background:#030818; color:#edfaff; }
         damageShield(g.lessonIndex === 0 ? 8 : 12);
         if (g.phase !== "active") return;
       }
-      const closest = nearestEnemy(enemy => enemy.entry === 1 && !enemy.warned);
-      if (closest?.z < 9 && g.time >= g.dangerAt) {
-        closest.warned = true;
-        g.dangerAt = g.time+1.8;
-        sound("danger");
-        showToast("敵艦逼近！","impact");
-        flightStatus("敵艦逼近！");
+      if (g.time >= g.dangerAt) {
+        const urgent = nearestEnemy(enemy => enemy.entry === 1 && enemy.z < 9 && enemy.warned &&
+          !enemy.urgentWarned && (enemy.z-5)/closingRate(enemy) <= 1.5);
+        const approaching = urgent || nearestEnemy(enemy => enemy.entry === 1 && enemy.z < 9 && !enemy.warned);
+        if (approaching) {
+          if (urgent) urgent.urgentWarned = true;
+          else approaching.warned = true;
+          g.dangerAt = g.time + (urgent ? .8 : .65);
+          const message = urgent ? "敵艦即將撞擊！" : "敵艦逼近！";
+          sound(urgent ? "urgent" : "danger");
+          showToast(message,"impact");
+          flightStatus(message);
+        }
       }
       if (!g.enemies.length && !g.unspawned) {
         g.nextWaveAt ??= g.time + .65;
@@ -2825,16 +3026,17 @@ html,body { margin:0; background:#030818; color:#edfaff; }
 
   function createBurst(enemy, large, power = 1, delay = 0) {
     const g = flight;
+    const cruiser = enemy.type === "cruiser";
     const count = delay ? (g.low ? 6 : 12) : large ?
-      Math.min(58,Math.round((g.low ? 12 : enemy.type === "boss" ? 52 : 30)*Math.sqrt(power))) : g.low ? 4 : 7;
+      Math.min(58,Math.round((g.low ? (cruiser ? 17 : 12) : enemy.type === "boss" ? 52 : cruiser ? 44 : 30)*Math.sqrt(power))) : g.low ? 4 : 7;
     const color = enemy.type === "boss" ? "#ff9872" : enemy.type === "rock" ? "#ca91ff" : "#63f7ff";
-    const span = delay ? .51 : large ? (enemy.type === "boss" ? 1.3 : .95)*Math.sqrt(power) : .26;
+    const span = delay ? .51 : large ? (enemy.type === "boss" ? 1.3 : cruiser ? 1.23 : .95)*Math.sqrt(power) : cruiser ? .36 : .26;
     const particles = Array.from({length:count}, (_,i) => {
       const angle = Math.random() * Math.PI * 2;
       const speed = (.45 + Math.random()*2.6) * span;
       return { vx:Math.cos(angle)*speed, vy:Math.sin(angle)*speed, vz:(Math.random()-.5)*3.3,
         spin:(Math.random()-.5)*16, size:.017 + Math.random()*.047,
-        shard:large && i%4 === 0, color:large ? i%5 ? "#ff9b58" : "#fff2ac" : color };
+        shard:(large || cruiser) && i%3 === 0, color:large ? i%5 ? "#ff9b58" : "#fff2ac" : color };
     });
     g.bursts.push({ x:enemy.drawX ?? enemy.x, y:enemy.drawY ?? enemy.y, z:enemy.z, particles, age:-delay, span, color, wreck:large ? enemy : null });
     let total = g.bursts.reduce((sum,burst) => sum+burst.particles.length,0);
@@ -2963,7 +3165,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     // Work in CSS pixels so the bounds match the DOM even at a higher canvas DPR.
     const plates = ordered.map(enemy => {
       const anchor = enemy.screen;
-      const scale = enemy === g.lock && !enemy.line ? 1.25 : 1;
+      const scale = enemy === g.lock && !enemy.line && !enemy.units ? 1.25 : 1;
       const halfWidth = enemy.tag.offsetWidth*scale/2;
       const halfHeight = enemy.tag.offsetHeight*scale/2;
       const offset = Math.min(82,anchor.radius)+(enemy.line ? 15 : 9)+halfHeight;
@@ -3138,10 +3340,15 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       const passageScale = w < 480 ? .98 : 1.12;
       const hullSize = enemy.scale*(enemy.line ? passageScale : 1)*(locked ? 1 : .82);
       const hull = ENEMY_HULLS[enemy.type];
-      drawMesh(c,hull,FLIGHT_PALETTES[enemy.type],enemy.drawX,enemy.drawY,enemy.z,
+      const palette = enemy.units && g.time-enemy.shieldAt < .16 && !reduced ?
+        CRUISER_HIT_PALETTE : FLIGHT_PALETTES[enemy.type];
+      drawMesh(c,hull,palette,enemy.drawX,enemy.drawY,enemy.z,
         hullSize,yaw,-.18,Math.sin(time+enemy.seed)*.2);
       if (locked) lockBounds = projectedHullBounds(hull.projected);
-      const danger = !g.demo && (enemy.z < 9 || (enemy === closest && enemy.z < 14));
+      const danger = !g.demo && g.phase === "active" && !enemy.line && enemy.entry === 1 &&
+        (enemy.z < 9 || (enemy === closest && enemy.z < 14));
+      const threat = danger && enemy.z < 9;
+      const urgent = threat && (enemy.z-5)/closingRate(enemy) <= 1.5;
       const prominent = danger && enemy === closest;
       drawShipLights(c,enemy,px,py,scale*hullSize,time);
       const warpAge = g.time-enemy.arrived;
@@ -3174,6 +3381,8 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       if (locked && enemy.reading.textContent !== reading) enemy.reading.textContent = reading;
       enemy.tag.classList.toggle("danger",danger);
       enemy.tag.classList.toggle("closest",prominent);
+      enemy.tag.classList.toggle("threat",threat);
+      enemy.tag.classList.toggle("urgent",urgent);
       if (danger) enemy.tag.style.setProperty("--danger-distance",Math.min(100,(14-enemy.z)/9*100)+"%");
       enemy.screen = {
         x:(camera.a*px+camera.c*py+camera.e)/ratio,
@@ -3250,7 +3459,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
 
   const LOCK_DURATION = .32;
   const WARP_DURATION = .20;
-  const TARGET_CODES = {foe:"FTR", gunship:"GUN", drone:"UAV", stealth:"STL", elite:"ELT", boss:"BCV", rock:"AST"};
+  const TARGET_CODES = {foe:"FTR", gunship:"GUN", cruiser:"CRU", drone:"UAV", stealth:"STL", elite:"ELT", boss:"BCV", rock:"AST"};
 
   function drawArrivalTrail(c,enemy,x,y,scale) {
     const g = flight;
@@ -3719,7 +3928,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
   const CHECKPOINT_FIELDS = [
     "time","motionTime","hp","score","combo","bestCombo","kills","bossKills","errors",
     "consecutiveErrors","correct","scoredUnits","completed","required","playedTime","wave",
-    "queue","unspawned","spawned","openingLeft","spawnAt","nextWaveAt","warningUntil",
+    "queue","cruiserBudget","unspawned","spawned","openingLeft","spawnAt","nextWaveAt","warningUntil",
     "speed","slowUntil","shotSide","pulseAt","frenzyUntil","dangerAt"
   ];
 
