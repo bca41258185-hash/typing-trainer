@@ -147,7 +147,8 @@ async function checkWrongPick(page) {
     testFrame(16);
     if (g.lock !== word) throw Error('First committed character did not lock the cruiser');
     document.getElementById('flight-sim-pick').click();
-    testFrame(16);
+    // Let the post-commit plate ease finish so a larger topic-word cruiser can clear its hull.
+    for (let i=0;i<20;i++) testFrame(16);
     return {correct: word.units[0].text, expected: word.units[1].text, wrong: g.wrongPick?.ch};
   });
   assert.ok(expected.wrong, 'Debug button should enter a homophone');
