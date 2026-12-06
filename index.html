@@ -1071,6 +1071,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("bad store");
       store = Object.assign(defaultStore(), parsed);
       store.pilot = Object.assign(defaultPilot(),parsed.pilot || {});
       store.pilot.best = Object.assign({},store.pilot.best);
@@ -1080,8 +1081,47 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       if (parsed.xp === undefined && store.settings.lastSetId === "en-words") store.settings.lastSetId = "zh-daily";
       store.campaign = Object.assign({ stars:{}, lines:{} }, parsed.campaign || {});
       store.streak = Object.assign({ count:0, last:null }, parsed.streak || {});
+      sanitizeStore(store);
     }
   } catch (e) { store = defaultStore(); }
+
+  // Hand-edited or half-written saves can hold the wrong type at any depth; coerce them back to the shape the game reads.
+  function sanitizeStore(data) {
+    const base = defaultStore();
+    const plain = value => value !== null && typeof value === "object" && !Array.isArray(value);
+    const plainOf = value => plain(value) ? value : {};
+    const rowsOf = value => Array.isArray(value) ? value.filter(plain)
+      .map(row => typeof row.at === "string" || row.at === undefined ? row : {...row, at:undefined}) : [];
+    const mapOf = value => Object.fromEntries(Object.entries(plainOf(value)).filter(([,item]) => plain(item)));
+    const countsOf = value => Object.fromEntries(Object.entries(plainOf(value))
+      .filter(([,item]) => Number.isFinite(item) && item >= 0));
+    data.lessons = {en:mapOf(data.lessons?.en), zy:mapOf(data.lessons?.zy)};
+    data.history = rowsOf(data.history);
+    data.games = rowsOf(data.games);
+    data.xp = Number.isFinite(data.xp) && data.xp >= 0 ? data.xp : 0;
+    data.badges = plainOf(data.badges);
+    data.lawClears = plainOf(data.lawClears);
+    data.hanMisses = countsOf(data.hanMisses);
+    data.keyStats = mapOf(data.keyStats);
+    data.zyKeyStats = mapOf(data.zyKeyStats);
+    data.daily = mapOf(data.daily);
+    data.muted = typeof data.muted === "boolean" ? data.muted : base.muted;
+    data.campaign = {stars:countsOf(data.campaign?.stars), lines:countsOf(data.campaign?.lines)};
+    const pilot = plainOf(data.pilot);
+    const best = {...plainOf(pilot.best)};
+    if (String(best.unit).includes("鍵")) { delete best.speed; delete best.unit; }
+    data.pilot = {
+      best, recent:rowsOf(pilot.recent).slice(-10),
+      pickWrongTotal:Number.isFinite(pilot.pickWrongTotal) ? pilot.pickWrongTotal : 0,
+      pickCorrectTotal:Number.isFinite(pilot.pickCorrectTotal) ? pilot.pickCorrectTotal : 0
+    };
+    data.streak = {count:Number.isFinite(data.streak?.count) ? data.streak.count : 0,
+      last:typeof data.streak?.last === "string" ? data.streak.last : null};
+    data.settings = plainOf(data.settings);
+    for (const key of Object.keys(base.settings)) {
+      if (typeof data.settings[key] !== typeof base.settings[key] && base.settings[key] !== null) data.settings[key] = base.settings[key];
+    }
+  }
 
   function saveStore() {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(store)); } catch (e) {}
@@ -1786,7 +1826,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       g.settingsFrom = /^(bridge|map|endless|records|brief\/\d+)$/.test(previous) ? previous : "bridge";
     }
     g.settingsOverlay = false;
-    if (["active","paused"].includes(g.phase)) finishFlight();
+    if (["active","paused"].includes(g.phase)) finishFlight(false,true);
     const brief = /^brief\/(\d+)$/.exec(panel);
     if (brief && MISSIONS[Number(brief[1])] && Number(brief[1]) <= lastUnlocked()) {
       flightHash(panel);
@@ -2124,7 +2164,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
   ];
 
   const PILOT_AXES = [
-    {key:"speed", label:"速度", unit:"", score:value => value/60},
+    {key:"speed", label:"速度", unit:"", score:(value,metrics) => value/(metrics?.unit?.includes("鍵") ? 120 : 60)},
     {key:"acc", label:"準確率", unit:"%", score:value => value/100},
     {key:"pick", label:"選字正確率", unit:"%", score:value => value/100},
     {key:"reaction", label:"反應", unit:" 秒", score:value => (12-value)/9, lower:true},
@@ -2163,7 +2203,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     const layers = (metrics, name) => {
       if (!metrics) return "";
       const points = PILOT_AXES.map((axis,i) => Number.isFinite(metrics[axis.key]) ?
-        point(i,72*Math.max(0,Math.min(1,axis.score(metrics[axis.key])))) : null);
+        point(i,72*Math.max(0,Math.min(1,axis.score(metrics[axis.key],metrics)))) : null);
       const available = points.filter(Boolean);
       const shape = available.length === points.length ?
         `<polygon points="${available.join(" ")}"/>` : points.map((start,i) => {
@@ -2225,9 +2265,10 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       recent.at(-1) : sorties.at(-1);
     const best = {...pilot.best};
     for (const metrics of [...sorties,...recent]) {
-      const speed = betterPilotValue(PILOT_AXES[0],best.speed,metrics.speed);
-      if (Number.isFinite(metrics.speed) && metrics.speed === speed && metrics.unit) best.unit = metrics.unit;
-      for (const axis of PILOT_AXES) best[axis.key] = betterPilotValue(axis,best[axis.key],metrics[axis.key]);
+      const keys = metrics.unit?.includes("鍵");
+      const speed = keys ? best.speed : betterPilotValue(PILOT_AXES[0],best.speed,metrics.speed);
+      if (!keys && Number.isFinite(metrics.speed) && metrics.speed === speed && metrics.unit) best.unit = metrics.unit;
+      for (const axis of PILOT_AXES) if (!(keys && axis.key === "speed")) best[axis.key] = betterPilotValue(axis,best[axis.key],metrics[axis.key]);
     }
     const rankIndex = RANKS.findLastIndex(([minimum]) => level() >= minimum);
     const [rankLevel,rank] = RANKS[rankIndex];
@@ -2894,7 +2935,9 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     });
     document.addEventListener("keydown", event => {
       if (event.defaultPrevented || event.repeat || event.ctrlKey || event.altKey || event.metaKey) return;
-      if (event.key === "Escape" && (!event.target.closest("select") || !event.target.matches(":open"))) {
+      // Esc cancels an IME composition; it must not also pause the sortie.
+      if (event.key === "Escape" && !event.isComposing && event.keyCode !== 229 &&
+          (!event.target.closest("select") || !event.target.matches(":open"))) {
         event.preventDefault();
         backFlight();
       }
@@ -3187,7 +3230,8 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     if (g.composing) return false;
     const enemy = matchFlightInput(target => code && target.codes[target.rawOffset] === code);
     const target = g.lock || nearestEnemy();
-    const expected = target?.codes[target.rawOffset];
+    if (!target) return false;
+    const expected = target.codes[target.rawOffset];
     const statCode = expected || code;
     const stats = CODE_TO_ZHUYIN[statCode] ?
       store.zyKeyStats[statCode] ||= {hits:0, errors:0, timeSum:0, timeCount:0} : null;
@@ -3604,7 +3648,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     syncFlightNavigation();
   }
 
-  function finishFlight(keepImpact = false) {
+  function finishFlight(keepImpact = false, abandoned = false) {
     const g = flight;
     if (!["active","paused"].includes(g.phase)) return;
     g.phase = "ended";
@@ -3621,8 +3665,9 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     const acc = g.correct + g.errors ? 100*g.correct/(g.correct+g.errors) : 0;
     const completion = mission.endless ? 0 : 100*g.completed/g.required;
     const speed = speedOf(g);
-    const won = !mission.endless && completion >= 95 && acc >= 95;
-    const stars = won ? (acc === 100 && speed >= (g.raw ? 60 : 30) ? 3 : acc >= 98 ? 2 : 1) : 0;
+    const won = !mission.endless && g.hp > 0 && completion >= 95 && acc >= 95;
+    // Wrong IME picks are not typing errors and do not fail a sortie, but they keep it from earning a perfect 3 stars.
+    const stars = won ? (acc === 100 && !g.wrongPicks && speed >= (g.raw ? 60 : 30) ? 3 : acc >= 98 ? 2 : 1) : 0;
     if (won) {
       g.warpAt = performance.now();
       sound("warp");
@@ -3630,7 +3675,9 @@ html,body { margin:0; background:#030818; color:#edfaff; }
         store.campaign.stars[mission.id] = Math.max(stars,store.campaign.stars[mission.id] || 0);
       }
     }
-    if (!g.demo && (g.correct || g.errors || g.wrongPicks || g.playedTime >= 3)) {
+    // Walking away from a campaign sortie is not a result: it must not set records or feed the radar.
+    const discard = abandoned && !mission.endless;
+    if (!g.demo && !discard && (g.correct || g.errors || g.wrongPicks || g.playedTime >= 3)) {
       const at = new Date().toISOString();
       const lang = g.raw ? "zy" : "zh";
       const sortie = {
@@ -3645,7 +3692,9 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       pilot.pickWrongTotal += sortie.wrongPicks ?? 0;
       pilot.pickCorrectTotal += sortie.pickCorrect ?? 0;
       const metrics = pilotMetrics(sortie);
-      if (!Number.isFinite(pilot.best.speed) || speed >= pilot.best.speed) pilot.best.unit = unit;
+      // 鍵／分 and 字／分 are different scales; the best-speed axis only tracks 字／分.
+      if (g.raw) metrics.speed = null;
+      else if (!Number.isFinite(pilot.best.speed) || speed >= pilot.best.speed) pilot.best.unit = unit;
       for (const axis of PILOT_AXES) pilot.best[axis.key] = betterPilotValue(axis,pilot.best[axis.key],metrics[axis.key]);
       store.history.push({at, lang, label:mission.title, speed, unit, acc, errors:g.errors, trackedHan:true});
       reconcileDaily(dailyHistory());
@@ -3680,7 +3729,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       result.innerHTML = `<div class="flight-stars" aria-label="${stars} 顆星">${"★".repeat(stars) + "☆".repeat(3-stars)}</div>
         <div class="unlock-progress" role="progressbar" aria-label="解鎖進度，兩項都須達 95%" aria-valuenow="${progress.toFixed(2)}">
           <span style="width:${progress}%"></span><i aria-hidden="true"></i></div>
-        <p>解鎖門檻 95% · 完成度與正確率皆須達標</p>
+        <p>解鎖門檻 95% · 完成度與正確率皆須達標${summary.wrongPicks ? "<br>三星需要零選字錯誤" : ""}</p>
         <p>完成度 ${completion.toFixed(1)}%（${deficit(completion)}）<br>正確率 ${acc.toFixed(1)}%（${deficit(acc)}）</p>`;
       result.hidden = false;
       const next = g.lessonIndex + 1;
@@ -3994,8 +4043,9 @@ html,body { margin:0; background:#030818; color:#edfaff; }
         const remainingGap = (g.lastImpactAt ?? -Infinity)+impactSpacing()-g.time;
         // Stretch only the untraveled part of the approach when gameplay slows or collisions bunch up.
         const remainingAtStart = Math.max(0,enemy.impactAt-g.time+clockStep);
-        const step = Math.min(dt*approachClockRate(enemy),
-          remainingAtStart*clockStep/Math.max(clockStep,remainingGap+clockStep));
+        // The first frame after a resume has no elapsed time; 0/0 here used to turn the approach into NaN and ram the ship.
+        const step = clockStep > 0 ? Math.min(dt*approachClockRate(enemy),
+          remainingAtStart*clockStep/Math.max(clockStep,remainingGap+clockStep)) : 0;
         enemy.approachProgress = Math.min(1,enemy.approachProgress+step/enemy.approachDuration);
         enemy.impactAt = g.time+Math.max(0,remainingAtStart-step);
         if (enemy.impactAt-g.time < 1e-7) enemy.approachProgress = 1;
@@ -4003,9 +4053,11 @@ html,body { margin:0; background:#030818; color:#edfaff; }
         const remaining = timeToImpact(enemy);
         if (remaining <= ENEMY_SHOT_DURATION && enemy.shotAt == null) enemy.shotAt = g.time;
         if (remaining > ENEMY_SHOT_DURATION) enemy.shotAt = null;
-        if (enemy.z > 5 || remainingGap > 0) continue;
+        if (!(enemy.z <= 5) || remainingGap > 0) continue;
         createBurst(enemy,false);
         removeEnemy(enemy,true);
+        // A rammed ship still costs shield, but it must not use up one of the targets the wave needs to clear.
+        if (Number.isFinite(g.unspawned)) g.unspawned++;
         queueReplacement();
         g.lastImpactAt = g.time;
         damageShield(g.lessonIndex < 0 || g.lessonIndex >= 7 ? 12 : g.lessonIndex < 3 ? 6 : 8);
@@ -6764,6 +6816,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     } catch { return false; }
     if (saved?.url !== location.href || performance.getEntriesByType("navigation")[0]?.type !== "reload") return false;
     const {checkpoint} = saved;
+    if (!checkpoint || typeof checkpoint !== "object") return false;
     const locked = !checkpoint.endless && checkpoint.index > lastUnlocked();
     const mission = checkpoint.endless || MISSIONS[checkpoint.index];
     if (!mission || locked) return false;
