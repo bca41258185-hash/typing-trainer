@@ -303,9 +303,9 @@ html,body { margin:0; background:#030818; color:#edfaff; }
 .flight-result { margin:10px 0; }
 .flight-result p { color:#e4f6ff; }
 .flight-stars { color:#fff192; font-size:24px; letter-spacing:.14em; }
-.unlock-progress { position:relative; margin:8px auto; height:12px; border-radius:6px; background:#263d59; }
-.unlock-progress span { display:block; height:100%; border-radius:6px; background:#66ebf9; }
-.unlock-progress i { position:absolute; left:95%; top:-3px; bottom:-3px; border-left:2px solid #fff192; }
+.pass-progress { position:relative; margin:8px auto; height:12px; border-radius:6px; background:#263d59; }
+.pass-progress span { display:block; height:100%; border-radius:6px; background:#66ebf9; }
+.pass-progress i { position:absolute; left:95%; top:-3px; bottom:-3px; border-left:2px solid #fff192; }
 #flight-message.result { inset:50% auto auto 50%; transform:translate(-50%,-50%); width:min(92%,480px);
   background:#08172efa; border-color:#70eaff; }
 #flight-message.result strong { font-size:clamp(23px,4vw,34px); }
@@ -337,9 +337,6 @@ html,body { margin:0; background:#030818; color:#edfaff; }
 .mission-grid { border-left:3px solid var(--lane,#51cfe7); padding-left:10px; }
 .mission-grid.han { --lane:#bca1ff; }
 .mission-grid.arch { --lane:#ffc280; }
-#view-game .mission-node:disabled { opacity:1; background:#101f35; border-color:#344963; color:#d7e4f4; }
-.mission-node:disabled span { color:#b6c8df; }
-.mission-node:disabled small { color:#bfcee0; }
 #view-game .mission-node.frontier { background:#153e56; border:2px solid #77f1ff; box-shadow:0 0 12px #42d9f366; }
 #heat-kb { max-width:680px; padding:4px; }
 #heat-kb .key { height:28px; min-height:28px; padding:0; }
@@ -531,10 +528,6 @@ html,body { margin:0; background:#030818; color:#edfaff; }
   #view-game .bridge-card { animation:holo-boot .8s ease-out; }
 }
 
-#view-game .mission-node:disabled {
-  background:var(--corners),var(--scan),linear-gradient(120deg,#142e39d9,#081924e8);
-  --ice:#478584;
-}
 #view-game .flight-panel[data-view="records"] #heat-kb {
   background:var(--corners),var(--scan),var(--glass);
   border-radius:2px;
@@ -643,7 +636,6 @@ html,body { margin:0; background:#030818; color:#edfaff; }
 .star-map h3 { position:absolute; left:3%; margin:18px 0 0; padding:4px 12px; background:#0c1c36; border-left:3px solid #62d5e5;
   color:#c4f7ff; font-size:clamp(14px,2vw,18px); box-shadow:0 0 18px #041126; }
 .map-route,.map-route-signal { fill:none; vector-effect:non-scaling-stroke; stroke:#567189; stroke-width:2; }
-.map-route.locked { stroke:#4d5875; stroke-dasharray:4 4; }
 .map-route.done { stroke:#51d4ce; }
 .map-route.next { stroke:#ffc67c; stroke-width:3; filter:drop-shadow(0 0 4px #ffbd65); }
 .map-route-signal { stroke:#e6ffff; stroke-width:3; stroke-linecap:round; stroke-dasharray:.45 17; animation:map-signal 4s linear infinite; }
@@ -651,14 +643,11 @@ html,body { margin:0; background:#030818; color:#edfaff; }
 #view-game .star-map .mission-node { position:absolute; transform:translate(-50%,-39px); width:min(30%,220px);
   padding:4px 4px 6px; text-align:center; justify-items:center; gap:2px; border:1px solid #36506a;
   border-radius:11px; background:#08172bdc; color:#eef7ff; line-height:1.25; font-size:13px; }
-#view-game .star-map .mission-node:hover:not(:disabled),#view-game .star-map .mission-node:focus-visible { z-index:2; border-color:#e5ffff; }
-#view-game .star-map .mission-node:disabled { background:#0a1428e8; border-color:#3c4962; color:#c9d3e3; }
-.star-map .mission-node:disabled .node-art { filter:grayscale(.85) brightness(.76); }
+#view-game .star-map .mission-node:hover,#view-game .star-map .mission-node:focus-visible { z-index:2; border-color:#e5ffff; }
 .star-map .mission-node.cleared { border-color:#4ba8ae; }
 #view-game .star-map .mission-node.frontier { border:2px solid #82fff1; }
 .star-map .node-art { width:72px; height:61px; filter:drop-shadow(0 0 7px color-mix(in srgb,var(--accent),transparent 45%)); }
 #view-game .star-map .node-name { color:var(--accent); font-weight:800; font-size:15px; }
-#view-game .star-map .mission-node:disabled .node-name { color:#bfcbe0; }
 .star-map .mission-node strong { font-size:13px; overflow-wrap:anywhere; }
 .star-map .mission-node :is(small,.frontier-badge) { font-size:12px; }
 #map-ship { position:absolute; z-index:3; width:37px; height:37px; pointer-events:none; }
@@ -1464,24 +1453,14 @@ html,body { margin:0; background:#030818; color:#edfaff; }
   let flight;
   let flightFrame = 0;
 
-  function flightUnlockOverride() {
-    return new URLSearchParams(location.search).get("unlock") === "all";
-  }
-
-  function lastUnlocked(useOverride = true) {
-    if (useOverride && flightUnlockOverride()) return MISSIONS.length - 1;
-    let frontier = 0;
-    MISSIONS.forEach((mission, index) => {
-      if (index < ZY_LESSONS.length && store.lessons.zy?.[mission.id]?.passed) frontier = index + 1;
-      if (store.campaign.stars[mission.id]) frontier = Math.max(frontier, index + 1);
-    });
-    return Math.min(frontier, MISSIONS.length - 1);
+  function lastUnlocked() {
+    return MISSIONS.length - 1;
   }
 
   function recommendedMission() {
     const first = MISSIONS.findIndex(({id}) =>
       !store.campaign.stars[id] && !store.lessons.zy?.[id]?.passed);
-    return first === -1 ? MISSIONS.length-1 : first;
+    return first === -1 ? lastUnlocked() : first;
   }
 
   function missionPool(mission) {
@@ -1773,7 +1752,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     };
     $("flight-next").onclick = () => {
       const next = MISSIONS.indexOf(flight.mission) + 1;
-      if (MISSIONS[next] && next <= lastUnlocked()) navigateFlight("brief/" + next);
+      if (MISSIONS[next]) navigateFlight("brief/" + next);
     };
     $("flight-back").onclick = backFlight;
     $("flight-return").onclick = () => {
@@ -1828,7 +1807,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     g.settingsOverlay = false;
     if (["active","paused"].includes(g.phase)) finishFlight(false,true);
     const brief = /^brief\/(\d+)$/.exec(panel);
-    if (brief && MISSIONS[Number(brief[1])] && Number(brief[1]) <= lastUnlocked()) {
+    if (brief && MISSIONS[Number(brief[1])]) {
       flightHash(panel);
       showFlightBriefing(Number(brief[1]));
       return;
@@ -1894,7 +1873,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     Object.assign(flight,{phase:"briefing",mission,lessonIndex:index,returnPanel:"map"});
     $("flight-panel").hidden = true;
     $("view-game").dataset.panel = "briefing";
-    flightMessage(mission.title,"完成度與正確率各達 95%，即可解鎖下一關。","開始任務");
+    flightMessage(mission.title,"完成度與正確率各達 95% 即可過關。","開始任務");
     $("flight-result").innerHTML = `<p>練習內容　${esc(mission.hint)}</p>
       <p>輸入方式　${mission.kind === "raw" ? "注音鍵位。請切到英文鍵盤。" : "中文輸入法"}</p>
       ${mission.kind === "boss" ? "<p class='brief-alert'>⚠ 母艦警示 · 逐字輸入句子以破除裝甲。</p>" : ""}
@@ -1942,14 +1921,14 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     </svg>`;
   }
 
-  function starMapHTML(node, recommended, frontier) {
+  function starMapHTML(node, recommended) {
     const routes = MAP_NODES.slice(1).map((end,i) => {
       const start = MAP_NODES[i];
       const bend = (start.x + end.x)*5;
       const d = `M${start.x*10} ${start.y*18} C${bend} ${start.y*18},${bend} ${end.y*18},${end.x*10} ${end.y*18}`;
       const mission = MISSIONS[i+1];
       const complete = store.campaign.stars[mission.id] || store.lessons.zy?.[mission.id]?.passed;
-      const status = i+1 === recommended ? "next" : complete ? "done" : i+1 > frontier ? "locked" : "open";
+      const status = i+1 === recommended ? "next" : complete ? "done" : "open";
       return `<path class="map-route ${status}" data-leg="${i}" d="${d}" pathLength="100"/>${status === "done" ?
         `<path class="map-route-signal" d="${d}" pathLength="100"/>` : ""}`;
     }).join("");
@@ -1983,7 +1962,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
   }
 
   function travelToMission(index) {
-    if (mapTravelFrame || index > lastUnlocked()) return;
+    if (mapTravelFrame) return;
     const ship = $("map-ship");
     const from = recommendedMission();
     if (!ship || motionReduced.matches) {
@@ -2027,19 +2006,16 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     mapTravelFrame = requestAnimationFrame(advance);
   }
 
-  function renderMissionMap(pane, recommended, frontier, scrollToMission) {
+  function renderMissionMap(pane, recommended, scrollToMission) {
     const list = (store.settings.mapView ?? (matchMedia("(max-width:600px)").matches ? "list" : "map")) === "list";
     const node = (mission, index) => {
       const stars = store.campaign.stars[mission.id] || 0;
       const imported = !stars && store.lessons.zy?.[mission.id]?.passed;
-      const locked = index > frontier;
-      const reason = locked ? "先完成：" + MISSIONS[index-1].title : "";
       const status = stars ? "★".repeat(stars) + "☆".repeat(3-stars) :
-        imported ? "★ 舊課程已完成" : locked ? "🔒 " + (list ? reason : "未解鎖") : "可出擊";
+        imported ? "★ 舊課程已完成" : "可出擊";
       const data = MAP_NODES[index];
       const badge = index === recommended ? '<span class="frontier-badge">▶ 建議下一關</span>' : "";
       return `<button class="mission-node btn-secondary${index === recommended ? " frontier" : ""}${stars || imported ? " cleared" : ""}" data-mission="${index}"
-        ${locked ? `disabled title="${esc(reason)}" aria-description="${esc(reason)}"` : ""}
         ${list ? "" : `style="left:${data.x}%;top:${data.y}%;--accent:${data.accent}"`}>
         ${list ? badge : mapNodeArt(data,index) + `<span class="node-name">${esc(data.name)}</span>`}
         <strong>${esc(mission.title)}</strong>${list ? `<span>${esc(mission.hint)}</span>` : ""}
@@ -2049,18 +2025,18 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     };
     pane.innerHTML = `<div class="map-heading"><div class="map-heading-row"><h2>戰役星圖</h2>
       <button id="map-view-toggle" class="btn-secondary" type="button" aria-pressed="${list}">${list ? "切換至星圖" : "切換至列表"}</button></div>
-      <p>選擇任務查看簡報，完成度與正確率各達 95% 即可解鎖下一關。</p>
+      <p>選擇任務查看簡報。</p>
       <div class="map-recommendation"><button class="btn-primary" data-map-primary="${recommended}">前往：${esc(MISSIONS[recommended].title)} <kbd>Enter</kbd></button></div>
-      <p class="map-legend">★ 完成　▶ 建議　🔒 未解鎖 <span>｜　亮線：已探索　虛線：未解鎖</span></p></div>
+      <p class="map-legend">★ 完成　▶ 建議</p></div>
       ${list ? `<h3>大千航道</h3><div class="mission-grid">${MISSIONS.slice(0,12).map(node).join("")}</div>
         <h3>中文航道</h3><div class="mission-grid han">${MISSIONS.slice(12,16).map((m,i) => node(m,i+12)).join("")}</div>
         <h3>建築星域</h3><div class="mission-grid arch">${MISSIONS.slice(16).map((m,i) => node(m,i+16)).join("")}</div>` :
-        starMapHTML(node,recommended,frontier)}`;
+        starMapHTML(node,recommended)}`;
     $("map-view-toggle").onclick = () => {
       store.settings.mapView = list ? "map" : "list";
       saveStore();
       cancelMapMotion();
-      renderMissionMap(pane,recommended,frontier,true);
+      renderMissionMap(pane,recommended,true);
       $("map-view-toggle").focus({preventScroll:true});
     };
     const map = pane.querySelector(".star-map");
@@ -2098,12 +2074,11 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     pane.onscroll = null;
     pane.scrollTop = 0;
     pane.dataset.view = panel;
-    const frontier = lastUnlocked();
     const recommended = recommendedMission();
     if (panel === "settings") {
       pane.replaceChildren();
     } else if (panel === "map") {
-      if (scrollToMission) renderMissionMap(pane,recommended,frontier,true);
+      if (scrollToMission) renderMissionMap(pane,recommended,true);
       else pane.replaceChildren();
     } else if (panel === "endless") {
       pane.innerHTML = `<h2>無盡模式</h2><p>依敵艦提示輸入注音鍵位或中文字。</p>
@@ -2128,7 +2103,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     } else {
       pane.innerHTML = `<div class="bridge-card"><h2>戰役艦橋</h2>
         <p>繼續戰役訓練，或選擇其他飛行功能。</p>
-        <button class="btn-primary" data-mission="${recommended}">${recommended || flightUnlockOverride() ? "繼續戰役" : "開始戰役"} <kbd>Enter</kbd></button>
+        <button class="btn-primary" data-mission="${recommended}">${recommended ? "繼續戰役" : "開始戰役"} <kbd>Enter</kbd></button>
         <p class="campaign-progress">第 ${recommended+1}／${MISSIONS.length} 關・${esc(MISSIONS[recommended].title)}</p>
         <div class="bridge-links">${["map","endless","records","settings"].map(route =>
           `<button class="btn-secondary" data-route="${route}">${FLIGHT_PANELS[route]}</button>`).join("")}</div></div>`;
@@ -3671,13 +3646,11 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     if (won) {
       g.warpAt = performance.now();
       sound("warp");
-      if (!flightUnlockOverride()) {
-        store.campaign.stars[mission.id] = Math.max(stars,store.campaign.stars[mission.id] || 0);
-      }
     }
     // Walking away from a campaign sortie is not a result: it must not set records or feed the radar.
     const discard = abandoned && !mission.endless;
     if (!g.demo && !discard && (g.correct || g.errors || g.wrongPicks || g.playedTime >= 3)) {
+      if (won) store.campaign.stars[mission.id] = Math.max(stars,store.campaign.stars[mission.id] || 0);
       const at = new Date().toISOString();
       const lang = g.raw ? "zy" : "zh";
       const sortie = {
@@ -3727,20 +3700,22 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       const deficit = value => value >= 95 ? "達標" : "差 " + (Math.ceil((95-value)*10)/10).toFixed(1) + " 個百分點";
       const result = $("flight-result");
       result.innerHTML = `<div class="flight-stars" aria-label="${stars} 顆星">${"★".repeat(stars) + "☆".repeat(3-stars)}</div>
-        <div class="unlock-progress" role="progressbar" aria-label="解鎖進度，兩項都須達 95%" aria-valuenow="${progress.toFixed(2)}">
+        <div class="pass-progress" role="progressbar" aria-label="過關進度，完成度與正確率皆須達 95%" aria-valuenow="${progress.toFixed(2)}">
           <span style="width:${progress}%"></span><i aria-hidden="true"></i></div>
-        <p>解鎖門檻 95% · 完成度與正確率皆須達標${summary.wrongPicks ? "<br>三星需要零選字錯誤" : ""}</p>
+        <p>過關門檻 95% · 完成度與正確率皆須達標${summary.wrongPicks ? "<br>三星需要零選字錯誤" : ""}</p>
         <p>完成度 ${completion.toFixed(1)}%（${deficit(completion)}）<br>正確率 ${acc.toFixed(1)}%（${deficit(acc)}）</p>`;
       result.hidden = false;
       const next = g.lessonIndex + 1;
       const nextButton = $("flight-next");
-      const available = won && !!MISSIONS[next] && next <= lastUnlocked();
+      const available = !!MISSIONS[next];
       nextButton.hidden = false;
       nextButton.disabled = !available;
-      nextButton.title = available ? "" : MISSIONS[next] ? "完成度與正確率達成 95% 才解鎖" : "已是戰役最終關";
-      nextButton.className = available ? "btn-primary" : "btn-secondary";
-      nextButton.innerHTML = available ? "下一關 <kbd>Enter</kbd>" : "下一關";
-      if (available) {
+      nextButton.title = available ? "" : "已是戰役最終關";
+      // Every level is open, but Enter should only jump ahead after a win; after a loss it retries.
+      const forward = available && won;
+      nextButton.className = forward ? "btn-primary" : "btn-secondary";
+      nextButton.innerHTML = forward ? "下一關 <kbd>Enter</kbd>" : "下一關";
+      if (forward) {
         $("flight-start").className = "btn-secondary";
         $("flight-start").textContent = "再玩一次";
         $("flight-return").className = "btn-ghost";
@@ -6817,9 +6792,8 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     if (saved?.url !== location.href || performance.getEntriesByType("navigation")[0]?.type !== "reload") return false;
     const {checkpoint} = saved;
     if (!checkpoint || typeof checkpoint !== "object") return false;
-    const locked = !checkpoint.endless && checkpoint.index > lastUnlocked();
     const mission = checkpoint.endless || MISSIONS[checkpoint.index];
-    if (!mission || locked) return false;
+    if (!mission) return false;
     showFlightPanel(mission.endless ? "endless" : "map",false);
     startFlight(mission,false,checkpoint);
     if (checkpoint.settingsOverlay) navigateFlight("settings");
