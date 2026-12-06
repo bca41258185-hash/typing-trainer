@@ -145,9 +145,6 @@ button { cursor:pointer; }
 }
 #flight-debug button { margin:2px; padding:4px; font:inherit; }
 .flight-tag.wrong-pick { border-color:#ff6f8b; }
-.wrong-pick-char, .target-line mark.wrong-pick-char {
-  color:#ff6f8b; background:#350b20; font-weight:900; text-decoration:line-through;
-}
 .target-error { color:#ffdce4; background:#220d19; font-size:16px; font-weight:800; }
 @media (prefers-reduced-motion:no-preference) {
   .flight-tag.wrong-pick { animation:wrong-pick-pulse .55s ease-in-out 4 alternate; }
@@ -167,8 +164,8 @@ button { cursor:pointer; }
 @keyframes danger-pulse {
   to { background:#421328; border-color:#ff8998; box-shadow:0 0 18px #ff456bb0; }
 }
-.flight-tag.passage { --tag-scale:1; width:min(92%,860px); max-width:none; background:#020611; }
-.flight-tag .cleared, .target-compose b { color:#83fff0; }
+.flight-tag.passage { --tag-scale:1; width:min(92%,440px); max-width:none; background:#020611; }
+.flight-tag .cleared { color:#83fff0; }
 .flight-tag .target-steps { display:flex; flex-wrap:wrap; justify-content:center; gap:2px; max-width:100%; }
 .flight-tag .target-step {
   display:grid; place-items:center; align-content:center; min-width:19px; min-height:26px;
@@ -426,71 +423,47 @@ html,body { margin:0; background:#030818; color:#edfaff; }
 #view-game[data-warp] #flight-hud { opacity:.42; }
 #flight-keyboard-note[data-empty] { visibility:hidden; }
 #flight-hud:has(#flight-next-key:not([hidden])) #flight-keyboard-note { display:none; }
-#flight-typed-link {
-  position:absolute; inset:0; width:100%; height:100%; z-index:5;
-  pointer-events:none; overflow:visible;
+.target-typing {
+  display:grid; grid-template-columns:repeat(var(--typed-columns,1), max-content);
+  justify-content:center; max-width:100%; gap:1px;
+  padding-top:3px; border-top:1px solid #7393a34d;
+  font-size:28px; font-weight:800; letter-spacing:0;
 }
-#flight-typed-link line {
-  stroke:#7cf6ff; stroke-width:1.6; stroke-linecap:round;
-  filter:drop-shadow(0 0 3px #14d7ffaa);
+.target-typing .typed-row {
+  display:grid; grid-template-columns:subgrid; grid-column:1 / -1; align-items:end;
+  min-height:1.15em;
 }
-#flight-typed-link.locked line { stroke:#fff196; filter:drop-shadow(0 0 3px #ffd950aa); }
-#flight-typed-link[hidden] { display:none !important; }
-#flight-typed {
-  position:absolute; z-index:6; left:50%; top:8px;
-  transform:translate(-50%,0);
-  box-sizing:border-box; min-width:min(72%,280px); max-width:calc(100% - 16px);
-  padding:5px 10px 8px; border:2px solid #7cf6ff; border-radius:10px;
-  background:#04101cb0; color:#f4ffff; pointer-events:none;
-  box-shadow:0 0 16px #14d7ff66,0 4px 18px #000a;
-  font-weight:800; line-height:1.15;
+.target-typing:has(> :only-child) { min-width:3em; }
+.target-typing .typed-k {
+  align-self:center; margin-right:3px; color:#9ed8e5; font-size:12px; white-space:nowrap;
 }
-#flight-typed.empty { border-color:#2b6d7a; box-shadow:0 0 8px #0a2a3380; background:#04101cb8; }
-#flight-typed-kicker {
-  display:block; margin:0 0 3px; color:#9fefff; font-size:12px; font-weight:800;
-  letter-spacing:.08em;
+.target-typing .typed-ch {
+  display:grid; justify-items:center; align-content:end; min-width:1em;
+  color:#f7ffff; white-space:nowrap;
 }
-#flight-typed-body {
-  position:relative; z-index:0; display:grid; gap:10px 0; justify-items:start;
-  font-size:clamp(26px,5.2vw,40px);
+.target-typing .typed-ch small {
+  color:#ffd36a; font-size:.48em; font-weight:800; line-height:1;
 }
-#flight-typed .typed-row {
-  display:flex; flex-wrap:nowrap; align-items:center; gap:1px 2px; min-height:1.15em;
-  max-width:100%; overflow:hidden;
+.target-typing .typed-ch.ok { color:#7dffc9; }
+.target-typing .typed-ch.current { background:#fff1a0; color:#102030; border-radius:4px; }
+.target-typing .typed-ch.space { font-size:.52em; color:#9ad4e0; }
+.target-typing .typed-ch:is(.homophone,.wrong) { color:#ff6a4d; }
+.target-typing .typed-ch.composing {
+  color:#fff8c6; padding:0 .12em; border-bottom:2px solid #ffe38a; background:#3a2c0680;
+  max-width:3.5em; white-space:normal; overflow-wrap:anywhere;
 }
-#flight-typed .typed-k {
-  display:inline-flex; align-items:center; flex:none; margin-right:8px; color:#8defff;
-  font-size:clamp(13px,2.4vw,16px); font-weight:800; letter-spacing:.06em; white-space:nowrap;
-}
-#flight-typed .typed-ch {
-  position:relative; display:inline-flex; flex:none; flex-direction:row; align-items:center;
-  justify-content:center; min-width:.95em; padding:0 .04em; color:#f7ffff;
-  white-space:nowrap; text-shadow:0 1px 3px #000,0 0 8px #0a3040;
-}
-#flight-typed .typed-ch small {
-  position:absolute; top:-.85em; left:50%; transform:translateX(-50%);
-  color:#ffd36a; font-size:.42em; font-weight:800; white-space:nowrap; line-height:1;
-}
-#flight-typed .typed-ch.ok { color:#7dffc9; text-shadow:0 0 8px #0b6b48; }
-#flight-typed .typed-ch.current { background:#fff1a0; color:#102030; border-radius:4px; text-shadow:none; }
-#flight-typed .typed-ch.space { font-size:.52em; letter-spacing:0; min-width:auto; padding:0 .12em; color:#9ad4e0; }
-#flight-typed .typed-ch.homophone { color:#ff8d6a; text-decoration:line-through; }
-#flight-typed .typed-ch.wrong { color:#ff5d73; text-decoration:line-through; }
-#flight-typed .typed-ch.composing {
-  color:#fff8c6; padding:0 .12em; margin:0 2px; border:2px dashed #ffe38a; border-radius:6px;
-  text-decoration:underline; text-underline-offset:3px; background:#3a2c0680; line-height:1.05;
-}
-#flight-typed .typed-blank { color:#5d7c88; }
+.target-typing .typed-blank { color:#6c8b98; }
+.target-typing .typed-ellipsis { color:#9ed8e5; font-size:.55em; }
 @media (max-width:600px) {
-  #flight-typed { min-width:min(92%,240px); padding:4px 8px 6px; }
-  #flight-typed-body { font-size:clamp(24px,7vw,34px); }
+  .target-typing { font-size:24px; }
+  .flight-tag.passage .target-line { max-height:1.55em; }
 }
 #flight-input {
   position:absolute; z-index:7; left:0; top:0;
-  box-sizing:border-box; width:160px; height:44px; padding:0; border:0;
+  box-sizing:border-box; width:160px; height:44px; padding:0; border:0; outline:none;
   background:transparent; color:transparent; caret-color:transparent;
   -webkit-text-fill-color:transparent;
-  font-size:28px; line-height:44px; pointer-events:auto;
+  font-size:28px; line-height:normal; pointer-events:none;
 }
 #flight-input:disabled { pointer-events:none; }
 #flight-hud .flight-battle-actions { display:flex; align-items:center; gap:4px; padding:3px 5px; }
@@ -498,7 +471,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
 :is(#flight-keyboard-note,#flight-next-key) { grid-column:1 / -1; margin:0; padding:2px 8px; color:#ccfff8; font-size:clamp(14px,2vw,16px); text-align:center; }
 .target-line {
   position:relative; width:100%; margin:0;
-  max-height:min(17dvh,112px); overflow:auto; overflow-wrap:anywhere; color:#fff; font-size:24px; line-height:1.55;
+  max-height:3.1em; overflow:auto; overflow-wrap:anywhere; color:#fff; font-size:24px; line-height:1.55;
 }
 .target-line mark { border-radius:3px; font-size:34px; font-weight:900; line-height:0; }
 .target-line mark::after {
@@ -1654,12 +1627,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
         <div class="flight-toast" id="flight-toast" aria-hidden="true"></div>
         <div id="flight-damage-vignette" aria-hidden="true"></div>
         <div class="flight-labels" id="flight-labels"></div>
-        <svg id="flight-typed-link" hidden aria-hidden="true"><line x1="0" y1="0" x2="0" y2="0"></line></svg>
-        <div id="flight-typed" class="empty" aria-live="polite">
-          <small id="flight-typed-kicker">你打的字</small>
-          <div id="flight-typed-body"></div>
-          <input id="flight-input" aria-label="射擊輸入" tabindex="-1" disabled autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
-        </div>
+        <input id="flight-input" aria-label="射擊輸入" tabindex="-1" disabled autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
         <p class="flight-sr-only" id="flight-status" role="status"></p>
         <div class="flight-warning" id="flight-warning" hidden>
           <div role="status"><small>警報 · 母艦進入航道</small><strong id="flight-boss-name"></strong></div>
@@ -2346,12 +2314,13 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     }
     const shown = displayTypedChar(ch);
     cell.textContent = shown === "␣" ? "一聲" : shown;
-    if (isSkippableSpace(ch) || shown === "〔空格〕") cell.classList.add("space");
+    if (status !== "composing" && isSkippableSpace(ch)) cell.classList.add("space");
     if ((status === "homophone" || status === "wrong") && expected) {
       const tip = document.createElement("small");
-      const reading = readingOf(expected);
-      tip.textContent = describeTypedChar(expected) + (reading ? reading : "");
-      cell.append(tip);
+      tip.textContent = describeTypedChar(expected);
+      const typed = document.createElement("span");
+      typed.textContent = cell.textContent;
+      cell.replaceChildren(tip,typed);
     }
     return cell;
   }
@@ -2382,217 +2351,101 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     g.lastHit = {at:g.time, raw:g.raw, enemy, targetChars, typed, cursor};
   }
 
-  function paintFlightTyped() {
+  function paintFlightTyped(width = $("flight-stage").clientWidth) {
     const g = flight;
-    const box = $("flight-typed");
-    const body = $("flight-typed-body");
-    const kicker = $("flight-typed-kicker");
-    if (!box || !body) return;
-    if (g.phase !== "active") {
-      box.hidden = true;
-      box.classList.add("empty");
-      kicker.textContent = "你打的字";
-      body.replaceChildren();
-      return;
+    const recentMiss = g.lastMiss && g.time-g.lastMiss.at < 2.5 ? g.lastMiss : null;
+    const composingTarget = g.composing && (g.enemies.includes(g.typedTarget) ? g.typedTarget : nearestEnemy());
+    const enemy = g.lock || g.wrongPick?.enemy || composingTarget || recentMiss?.enemy;
+    const target = g.enemies.includes(enemy) ? enemy : null;
+    if (g.typedTarget !== target) {
+      if (g.typedTarget) g.typedTarget.typing.hidden = true;
+      g.typedTarget = target;
     }
-    box.hidden = false;
-    const composing = g.composing ? (g.compositionText || "") : "";
-    const composingView = composing ? (g.raw ? compositionDisplay(composing) : compositionDisplay(composing) || composing) : "";
-    const recentMiss = g.lastMiss && g.time-(g.lastMiss.at||0) < 2.5 ? g.lastMiss : null;
-    const recentHit = g.lastHit && g.time-(g.lastHit.at||0) < 2.2 ? g.lastHit : null;
-    const live = enemy => enemy && g.enemies.includes(enemy);
-    const enemy = g.lock || g.wrongPick?.enemy || (recentMiss && live(recentMiss.enemy) ? recentMiss.enemy : null) ||
-      (recentHit && !g.composing ? recentHit.enemy : null) || nearestEnemy();
-    g.typedTarget = live(enemy) ? enemy : nearestEnemy() || enemy;
-    let targetChars = [];
-    let typed = [];
-    let cursor = 0;
-    if (recentHit && !g.lock && !g.wrongPick && !g.composing && recentHit.targetChars) {
-      targetChars = recentHit.targetChars.slice();
-      typed = recentHit.typed.map(entry => ({...entry}));
-      cursor = recentHit.cursor;
-    } else if (enemy) {
-      if (g.raw) {
-        targetChars = (enemy.codes || []).map(rawStepSymbol).map(ch => ch === "␣" ? "一聲" : ch);
-        typed = targetChars.slice(0,enemy.rawOffset).map(ch => ({ch, status:"ok"}));
-        cursor = enemy.rawOffset;
-        if (recentMiss?.enemy === enemy && recentMiss.ch) {
-          typed.push({ch:recentMiss.ch, status:"wrong", expected:targetChars[cursor] || recentMiss.expected});
-        }
-      } else {
-        targetChars = enemy.line ? [...enemy.line] : enemy.units ? enemy.units.map(unit => unit.text) : Array.from(enemy.text||"");
-        typed = targetChars.slice(0,enemy.progress).map(ch => ({ch, status:"ok"}));
-        cursor = enemy.progress;
-        const pick = g.wrongPick?.enemy === enemy ? g.wrongPick : null;
-        if (pick) typed.push({ch:pick.ch, status:pick.kind === "wrong" ? "wrong" : "homophone", expected:pick.expected});
-        else if (recentMiss?.enemy === enemy && recentMiss.ch) {
-          typed.push({ch:recentMiss.ch, status:"wrong", expected:recentMiss.expected});
-        }
-      }
-    }
-    if (composingView) typed.push({ch:composingView, status:"composing"});
-    const active = typed.length || composing;
-    box.classList.toggle("empty",!active && !enemy);
-    kicker.textContent = composing ? "選字中" : g.raw ? "你打的注音" : "你打的字";
-    const compare = Boolean(enemy && (targetChars.length > 1 || enemy.line || enemy.units));
-    const around = Math.max(0, Math.min(targetChars.length-1, cursor));
-    const windowed = typedWindow(targetChars, around);
-    const shift = windowed.begin;
-    body.replaceChildren();
-    if (compare) {
-      const goal = document.createElement("div");
-      goal.className = "typed-row";
-      const gk = document.createElement("span");
-      gk.className = "typed-k";
-      gk.textContent = "目標";
-      goal.append(gk);
-      if (windowed.dotsLeft) goal.append("…");
-      for (let i = 0; i < windowed.chars.length; i++) {
-        const ch = windowed.chars[i];
-        const shown = g.raw ? ch : displayTypedChar(ch);
-        const current = shift+i === cursor ? "current" : "";
-        goal.append(typedCharCell(shown,current));
-      }
-      if (windowed.dotsRight) goal.append("…");
-      const mine = document.createElement("div");
-      mine.className = "typed-row";
-      const mk = document.createElement("span");
-      mk.className = "typed-k";
-      mk.textContent = "你打的";
-      mine.append(mk);
-      if (typed.some(entry => entry.status === "homophone" || entry.status === "wrong")) mine.style.paddingTop = ".9em";
-      if (windowed.dotsLeft) mine.append("…");
-      for (let i = 0; i < windowed.chars.length; i++) {
-        const entry = typed[shift+i];
-        mine.append(entry ? typedCharCell(entry.ch,entry.status,entry.expected) : typedCharCell("",""));
-      }
-      const extra = typed.slice(shift+windowed.chars.length);
-      for (const entry of extra) mine.append(typedCharCell(entry.ch,entry.status,entry.expected));
-      if (windowed.dotsRight && !extra.length) mine.append("…");
-      body.append(goal,mine);
-    } else {
-      const mine = document.createElement("div");
-      mine.className = "typed-row";
-      const mk = document.createElement("span");
-      mk.className = "typed-k";
-      mk.textContent = enemy ? "你打的" : (composing ? "選字中" : "等待輸入");
-      mine.append(mk);
-      if (typed.length) for (const entry of typed) mine.append(typedCharCell(entry.ch,entry.status,entry.expected));
-      else if (enemy && targetChars[0]) mine.append(typedCharCell("",""));
-      body.append(mine);
-    }
-  }
+    if (!target) return;
 
-  function typedSlotName() {
-    // Fixed at the top center so the panel never chases plates or covers the player /
-    // mothership. Plates reserve this band and sit below it.
-    return "top";
-  }
+    const body = target.typing;
+    const composing = g.composing ? g.compositionText : "";
+    const composingView = composing && (compositionDisplay(composing) || composing);
+    const miss = recentMiss?.enemy === target ? recentMiss : null;
+    const pick = g.wrongPick?.enemy === target ? g.wrongPick : null;
+    const cursor = g.raw ? target.rawOffset : target.progress;
+    // Leave room for the labels and the wider live-composition cell.
+    const radius = Math.max(0,Math.min(target.line ? 4 : 7,Math.floor((width-148)/68)));
+    const snapshot = g.lastHit?.enemy === target && g.lastHit.cursor === cursor && g.lastHit.raw === g.raw ?
+      g.lastHit : null;
+    const state = JSON.stringify([cursor,composingView,miss?.ch,miss?.expected,pick?.ch,pick?.expected,pick?.kind,radius]);
+    body.hidden = false;
+    if (target.typingState === state) return;
+    target.typingState = state;
 
-  function measureTypedBox(width, height) {
-    const g = flight;
-    const box = $("flight-typed");
-    if (!box || g.phase !== "active") return null;
-    paintFlightTyped();
-    const stage = $("flight-stage").getBoundingClientRect();
-    const panel = $("flight-debug");
-    let maxRight = width-8;
-    if (panel && !panel.hidden) {
-      const pr = panel.getBoundingClientRect();
-      const left = pr.left-stage.left;
-      if (left > width*.5) maxRight = Math.min(maxRight, left-8);
+    const goalChars = snapshot?.targetChars ?? (g.raw ?
+      (target.codes || []).map(rawStepSymbol).map(ch => ch === "␣" ? "一聲" : ch) :
+      target.line || (target.units ? target.units.map(unit => unit.text) : Array.from(target.text)));
+    const typed = snapshot?.typed.slice() ?? goalChars.slice(0,cursor).map(ch => ({ch,status:"ok"}));
+    const error = pick || miss;
+    if (error?.ch && !composingView) {
+      typed.push({ch:error.ch,status:pick && pick.kind !== "wrong" ? "homophone" : "wrong",
+        expected:g.raw ? goalChars[cursor] : error.expected});
     }
-    const maxW = Math.max(200, maxRight-8);
-    box.style.transform = "none";
-    box.style.maxWidth = maxW+"px";
-    box.style.width = "max-content";
-    const boxWidth = Math.min(maxW, Math.max(box.offsetWidth || 200, 200));
-    const boxHeight = Math.max(box.offsetHeight || 56, 48);
-    const left = Math.max(8, Math.min(maxRight-boxWidth, (width-boxWidth)/2));
-    const slot = typedSlotName();
-    const playerTop = height*.78;
-    const top = slot === "top" ? 8 : Math.max(8, playerTop-boxHeight-12);
-    g.typedSlot = slot;
-    return {slot,left,top,width:boxWidth,height:boxHeight,right:left+boxWidth,bottom:top+boxHeight};
-  }
+    if (composingView) typed.push({ch:composingView,status:"composing"});
 
-  function layoutFlightTyped(width, height) {
-    const g = flight;
-    const box = $("flight-typed");
-    const input = $("flight-input");
-    const link = $("flight-typed-link");
-    if (!box || !input) return;
-    if (g.phase !== "active") {
-      box.hidden = true;
-      if (link) link.hidden = true;
-      box.style.top = "8px";
-      box.style.left = "50%";
-      return;
-    }
-    box.hidden = false;
-    paintFlightTyped();
-    const freeze = g.composing && g.inputAnchor?.slot && g.inputAnchor.width === width &&
-      Number.isFinite(g.inputAnchor.boxLeft);
-    const plate = g.lock?.plate || g.typedTarget?.plate;
-    const reserve = (!freeze && measureTypedBox(width,height)) || g.typedReserve || g.inputAnchor && {
-      slot:g.inputAnchor.slot, left:g.inputAnchor.boxLeft, top:g.inputAnchor.top,
-      width:Math.max(200, (g.inputAnchor.right||0)-(g.inputAnchor.boxLeft||0)),
-      height:Math.max(48,(g.inputAnchor.bottom||0)-(g.inputAnchor.top||0))
+    const compare = goalChars.length > 1 || target.line || target.units;
+    const around = Math.max(0,Math.min(goalChars.length-1,cursor));
+    const windowed = typedWindow(goalChars,around,radius);
+    const row = className => {
+      const element = document.createElement("div");
+      element.className = "typed-row " + className;
+      return element;
     };
-    if (!reserve) return;
-    g.typedReserve = reserve;
-    const left = reserve.left, top = reserve.top;
-    const boxWidth = reserve.width, boxHeight = reserve.height;
-    if (!freeze) {
-      box.style.left = left+"px";
-      box.style.top = top+"px";
-      box.style.transform = "none";
-      box.style.width = boxWidth+"px";
-      box.style.maxWidth = boxWidth+"px";
+    const mine = row("typed-input-row");
+    if (!compare) {
+      body.style.setProperty("--typed-columns",1);
+      const entry = typed[0];
+      mine.append(typedCharCell(entry?.ch,entry?.status,entry?.expected));
+      body.replaceChildren(mine);
+      return;
     }
-    const body = $("flight-typed-body");
-    const boxRect = box.getBoundingClientRect();
-    const row = (body || box).getBoundingClientRect();
-    const inputLeft = Math.max(0, row.left-boxRect.left);
-    const inputTop = Math.max(0, row.top-boxRect.top);
-    const inputWidth = Math.max(160, row.width || boxWidth-20);
-    const inputHeight = Math.max(44, row.height || 44);
-    if (!freeze) {
-      input.style.left = inputLeft+"px";
-      input.style.top = inputTop+"px";
-      input.style.width = inputWidth+"px";
-      input.style.height = inputHeight+"px";
-      input.style.fontSize = Math.max(24, Math.min(40, inputHeight-8))+"px";
-      g.inputAnchor = {slot:reserve.slot,enemy:g.lock,width,height,boxLeft:left,top,left:left+inputLeft,
-        bottom:top+inputTop+inputHeight};
-    }
-    layoutTypedLink(plate, {
-      left:freeze && g.inputAnchor ? g.inputAnchor.boxLeft : left,
-      top:freeze && g.inputAnchor ? g.inputAnchor.top : top,
-      width:boxWidth, height:boxHeight
+
+    const goal = row("typed-goal-row");
+    const label = (text,className = "typed-k") => {
+      const span = document.createElement("span");
+      span.className = className;
+      span.textContent = text;
+      return span;
+    };
+    goal.append(label("目標"));
+    mine.append(label("你打的"));
+    const addDots = () => {
+      goal.append(label("…","typed-ellipsis"));
+      mine.append(label("…","typed-ellipsis"));
+    };
+    if (windowed.dotsLeft) addDots();
+    windowed.chars.forEach((ch,i) => {
+      const index = windowed.begin+i;
+      goal.append(typedCharCell(ch,index === cursor ? "current" : ""));
+      const entry = typed[index];
+      const shown = entry?.ch ?? (isSkippableSpace(ch) ? ch : "");
+      mine.append(typedCharCell(shown,entry?.status,entry?.expected));
     });
-    return {left:freeze && g.inputAnchor ? g.inputAnchor.boxLeft : left,
-      top:freeze && g.inputAnchor ? g.inputAnchor.top : top,
-      right:(freeze && g.inputAnchor ? g.inputAnchor.boxLeft : left)+boxWidth,
-      bottom:(freeze && g.inputAnchor ? g.inputAnchor.top : top)+boxHeight};
+    if (windowed.dotsRight) addDots();
+    body.style.setProperty("--typed-columns",goal.children.length);
+    body.replaceChildren(goal,mine);
   }
 
-  function layoutTypedLink(plate, box) {
-    const link = $("flight-typed-link");
-    if (!link) return;
-    const line = link.querySelector("line");
-    const locked = Boolean(flight.lock && plate && box);
-    link.hidden = !locked;
-    link.classList.toggle("locked",Boolean(flight.lock));
-    if (!locked || !line) return;
-    const fromX = box.left+box.width/2;
-    const fromY = plate.top >= box.top+box.height ? box.top+box.height : box.top;
-    const toX = plate.x;
-    const toY = plate.top >= box.top+box.height ? plate.top : plate.bottom;
-    line.setAttribute("x1",fromX.toFixed(1));
-    line.setAttribute("y1",fromY.toFixed(1));
-    line.setAttribute("x2",toX.toFixed(1));
-    line.setAttribute("y2",toY.toFixed(1));
+  function layoutFlightInput() {
+    const row = flight.typedTarget?.typing.querySelector(".typed-input-row");
+    if (!row) return;
+    const input = $("flight-input");
+    const stage = $("flight-stage").getBoundingClientRect();
+    const box = row.getBoundingClientRect();
+    const fontSize = parseFloat(getComputedStyle(row).fontSize) * (box.height/row.offsetHeight);
+    // Only write geometry after the plates have been laid out in the render frame.
+    const geometry = {left:box.left-stage.left,top:box.top-stage.top,
+      width:box.width,height:box.height,fontSize};
+    for (const [property,value] of Object.entries(geometry)) {
+      const pixels = Math.round(value*10)/10 + "px";
+      if (input.style[property] !== pixels) input.style[property] = pixels;
+    }
   }
 
   function positionFlightToast() {
@@ -2616,14 +2469,6 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       if (!box || enemy === target) continue;
       if (left < box.right && left+width > box.left && top < box.bottom && top+height > box.top-4) {
         top = Math.min(top, box.top - height - 10);
-      }
-    }
-    const typed = $("flight-typed");
-    if (typed && !typed.hidden) {
-      const tr = typed.getBoundingClientRect();
-      const tbox = {left:tr.left-stageRect.left,right:tr.right-stageRect.left,top:tr.top-stageRect.top,bottom:tr.bottom-stageRect.top};
-      if (left < tbox.right && left+width > tbox.left && top < tbox.bottom && top+height > tbox.top-4) {
-        top = Math.min(top, tbox.top - height - 8);
       }
     }
     top = Math.max(4,Math.min(top,stage.clientHeight*.62-height));
@@ -2798,7 +2643,6 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     const previous = g.lock;
     if (previous === enemy) return;
     g.lock = enemy;
-    g.inputAnchor = undefined;
     g.lockAt = g.time;
     g.lockChimed = false;
     if (previous?.missMessage) previous.missMessage = "";
@@ -2821,7 +2665,6 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     if (g.lock) g.lock.missMessage = "";
     g.partialMatch = false;
     if (reason !== "switch") g.committed = null;
-    g.inputAnchor = undefined;
     input.value = "";
     if (cancelComposition) {
       input.blur();
@@ -2974,7 +2817,6 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       input.value = "";
       g.compositionText = "";
       g.partialMatch = false;
-      g.inputAnchor = undefined;
       const value = event.data || "";
       g.committed = {value, at:performance.now()};
       if (g.lock) updateFlightTag(g.lock);
@@ -3049,7 +2891,10 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     passage.className = "target-line";
     const compose = document.createElement("div");
     compose.className = "target-compose";
-    tag.append(word,passage,hint,compose);
+    const typing = document.createElement("div");
+    typing.className = "target-typing";
+    typing.hidden = true;
+    tag.append(word,passage,typing,hint,compose);
     const g = flight;
     const escortSides = g.mission?.endless ?
       (g.spawned % 3 === 1 ? [] : [ESCORTS[g.spawned % ESCORTS.length]]) : ESCORTS;
@@ -3059,7 +2904,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     dangerMarker.className = "flight-danger";
     dangerMarker.hidden = true;
     $("flight-labels").append(dangerMarker);
-    const enemy = { dangerMarker, text, x, y, z:startZ, startZ, holdZ:z, entry:0, entryDuration, type, tag, word, hint, passage, compose, slot,
+    const enemy = { dangerMarker, text, x, y, z:startZ, startZ, holdZ:z, entry:0, entryDuration, type, tag, word, hint, passage, compose, typing, slot,
       spawnedAt:g.time, seed:Math.random()*6.28, scale:type === "cruiser" ? 1.5 : type === "boss" ? .94 : .91, progress:0, rawOffset:0, clean:true, flashUntil:0,
       arrived:-Infinity, escorts:slot !== null && type !== "rock" ? escortSides.map(side => ({
         side, type:side > 0 ? "drone" : "stealth", delay:side > 0 ? .16 : .07
@@ -3083,17 +2928,11 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     word.hidden = Boolean(enemy.line);
     passage.hidden = !enemy.line;
     word.textContent = g.raw ? (enemy.codes || []).map(rawStepSymbol).join("") : enemy.text;
-    if (!g.raw && !enemy.line && (enemy.progress || pick)) {
+    if (!g.raw && !enemy.line && enemy.progress) {
       const done = document.createElement("span");
       done.className = "cleared";
       done.textContent = enemy.text.slice(0,enemy.progress);
       word.replaceChildren(done,left);
-      if (pick) {
-        const wrong = document.createElement("span");
-        wrong.className = "wrong-pick-char";
-        wrong.textContent = pick.ch;
-        word.replaceChildren(done,wrong,left.slice(pick.expected.length));
-      }
     }
     let steps, offset;
     if (enemy.units) {
@@ -3122,21 +2961,10 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       return step;
     }));
     hint.hidden = !steps.length || (!g.raw && !g.hints);
-    const value = locked && g.composing ? g.compositionText : "";
-    compose.hidden = !compositionDisplay(value);
-    compose.replaceChildren();
     const message = pick ? wrongPickMessage(pick) : enemy.missMessage;
+    compose.hidden = !message;
     compose.classList.toggle("target-error",Boolean(message));
-    if (message) {
-      compose.hidden = false;
-      compose.textContent = message;
-    } else if (!compose.hidden) {
-      const prefix = compositionPrefix(value,enemy);
-      const correct = document.createElement("b");
-      correct.textContent = compositionDisplay(value.slice(0,prefix));
-      compose.append("組字　",correct,compositionDisplay(value.slice(prefix)));
-    }
-    if (enemy === g.lock || g.composing) paintFlightTyped();
+    compose.textContent = message || "";
   }
 
   function renderArmor(enemy) {
@@ -3148,9 +2976,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       cell.classList.toggle("done",index < enemy.progress);
       cell.classList.toggle("broken",index === enemy.progress-1 && enemy.armorBreakUntil > g.time);
       const label = document.createElement("span");
-      const pick = g.wrongPick?.enemy === enemy && index === enemy.progress ? g.wrongPick : null;
-      label.textContent = pick?.ch ?? (g.raw ? unit.codes.map(rawStepSymbol).join("") : unit.text);
-      label.classList.toggle("wrong-pick-char",Boolean(pick));
+      label.textContent = g.raw ? unit.codes.map(rawStepSymbol).join("") : unit.text;
       const reading = document.createElement("small");
       if (g.raw) {
         const start = unit.end-unit.codes.length;
@@ -3173,9 +2999,8 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     const {passage} = enemy;
     // Keep formula and numeral targets legible while the original text drives input matching.
     const display = text => esc(text.replace(/[A-Za-z0-9]/g,ch => String.fromCharCode(ch.charCodeAt(0)+0xFEE0)));
-    const pick = flight.wrongPick?.enemy === enemy ? flight.wrongPick : null;
     passage.innerHTML = '<span class="cleared">' + display(line.slice(0,progress).join("")) +
-      '</span><mark' + (pick ? ' class="wrong-pick-char"' : '') + '>' + display(pick?.ch ?? line[progress] ?? "") + '</mark>' + display(line.slice(progress+1).join(""));
+      '</span><mark>' + display(line[progress] ?? "") + '</mark>' + display(line.slice(progress+1).join(""));
     updateFlightTag(enemy);
     centerPassageCursor(enemy);
   }
@@ -3183,7 +3008,11 @@ html,body { margin:0; background:#030818; color:#edfaff; }
   function centerPassageCursor(enemy) {
     const {passage} = enemy;
     const marker = passage.querySelector("mark");
-    if (marker) passage.scrollTop = Math.max(0,marker.offsetTop + (marker.offsetHeight-passage.clientHeight)/2);
+    if (!marker) return;
+    const lineHeight = parseFloat(getComputedStyle(passage).lineHeight);
+    const line = Math.round((marker.offsetTop+marker.offsetHeight/2)/lineHeight-.5);
+    const visibleLines = Math.round(passage.clientHeight/lineHeight);
+    passage.scrollTop = Math.max(0,(line-Math.floor((visibleLines-1)/2))*lineHeight);
   }
 
   function matchFlightInput(matches) {
@@ -3835,7 +3664,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     const w = g.width || g.canvasWidth || 1280;
     const h = g.height || g.canvasHeight || 720;
     if (g.playerScreen && Number.isFinite(g.playerScreen.x)) return g.playerScreen;
-    if (g.playerBounds) {
+    if (g.use3d && g.playerBounds) {
       const b = g.playerBounds;
       return {x:(b.left+b.right)/2, y:(b.top+b.bottom)/2};
     }
@@ -4630,11 +4459,13 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     const g = flight;
     if (g.demo || !["active","paused"].includes(g.phase)) return;
 
+    paintFlightTyped(width);
+
     // Work in CSS pixels so the bounds match the DOM even at a higher canvas DPR.
     const plates = ordered.map(enemy => {
       const anchor = enemy.screen;
       const lockScale = enemy === g.lock && !enemy.line && !enemy.units ? 1.25 : 1;
-      const entryScale = enemy.line ? 1 : .74+.26*Math.min(1,enemy.entry*enemy.entryDuration/.6);
+      const entryScale = enemy.line || enemy === g.typedTarget ? 1 : .74+.26*Math.min(1,enemy.entry*enemy.entryDuration/.6);
       const scale = lockScale*entryScale;
       enemy.tag.style.setProperty("--tag-scale",scale);
       const halfWidth = enemy.tag.offsetWidth*scale/2;
@@ -4642,20 +4473,10 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       const offset = Math.min(82,anchor.radius)+(enemy.line ? 15 : 9)+halfHeight;
       const y = enemy.line ? anchor.hull.bottom+8+halfHeight : Math.min(anchor.y-offset,anchor.hull.top-9-halfHeight);
       return {enemy, halfWidth, halfHeight, x:anchor.x, y};
-    }).sort((a,b) => a.y-b.y);
+    }).sort((a,b) => Number(b.enemy === g.typedTarget)-Number(a.enemy === g.typedTarget) || a.y-b.y);
 
     const placed = bracket ? [bracket] : [];
-    if (g.phase === "active") {
-      const reserve = measureTypedBox(width,height);
-      if (reserve) {
-        g.typedReserve = reserve;
-        placed.push({left:reserve.left-6,right:reserve.right+6,top:reserve.top-4,bottom:reserve.bottom+8});
-      }
-    }
-    if (g.lock?.plate && !g.lock.line) {
-      const last = g.lock.plate;
-      placed.push({left:last.left-8,right:last.right+8,top:last.bottom,bottom:Math.min(height-8,last.bottom+64)});
-    }
+    if (g.playerBounds) placed.push(g.playerBounds);
     if (flightDebug) {
       const panel = $("flight-debug").getBoundingClientRect();
       const canvas = $("flight-stage").getBoundingClientRect();
@@ -4663,12 +4484,13 @@ html,body { margin:0; background:#030818; color:#edfaff; }
         top:panel.top-canvas.top,bottom:panel.bottom-canvas.top});
     }
     const gap = 5;
+    const toast = $("flight-toast");
+    const toastClearance = g.toastAnimation?.playState === "running" ?
+      toast.offsetHeight + (toast.classList.contains("impact") ? 24 : 14) : 0;
     for (const plate of plates) {
       const {enemy,halfWidth:hw,halfHeight:hh} = plate;
-      const hasToast = flight.toastTarget === enemy && flight.toastAnimation?.playState === "running";
-      const typedBottom = g.typedReserve && g.typedReserve.slot === "top" ? g.typedReserve.bottom+6 : 0;
-      const top = Math.max(typedBottom, enemy === g.lock || hasToast ? 46 : 7);
-      const bottom = enemy.line ? height*.72 : height-7-(enemy === g.lock ? 44 : 0);
+      const top = Math.max(enemy === g.typedTarget ? 46 : 7, g.toastTarget === enemy ? toastClearance : 0);
+      const bottom = height-7-(enemy === g.lock && !enemy.line ? 44 : 0);
       const marker = enemy.dangerMarker;
       const danger = enemy.screen.danger;
       marker.hidden = !danger;
@@ -4686,6 +4508,9 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       const hull = enemy.screen.hull || {left:x-radius*.65,right:x+radius*.65,top:y-radius*.45,bottom:y+radius*.45};
       const ownCore = enemy.line ? {...hull,top:hull.top-8,bottom:hull.bottom+8} : hull;
       const obstacles = [...placed,ownCore];
+      if (enemy === g.typedTarget) {
+        for (const other of ordered) if (other !== enemy && other.screen.hull) obstacles.push(other.screen.hull);
+      }
 
       // Each obstacle contributes the nearest legal offset on each side.
       const xs = [clampX(plate.x),clampX(0),clampX(width)];
@@ -4697,7 +4522,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       }
       const markerHeight = marker.offsetHeight;
       let best = Infinity;
-      for (const cx of enemy.line ? [clampX(x)] : xs) {
+      for (const cx of xs) {
         for (const cy of ys) {
           const markerY = Math.round(cy-markerHeight/2);
           const markerXs = danger ? [cx+hw+6,cx-hw-markerWidth] : [cx];
@@ -4714,8 +4539,9 @@ html,body { margin:0; background:#030818; color:#edfaff; }
                   Math.max(0,Math.min(markerY+markerHeight,box.bottom)-Math.max(markerY,box.top));
               }
             }
-            const aboveShip = (enemy.line ? cy-hh < y : cy+hh > hull.top-4) ? 1e7 : 0;
-            const cost = distance + aboveShip + (overlap ? 1e8+overlap*100 : 0);
+            const awayFromHull = enemy.line ? cy-hh < hull.bottom : cy+hh > hull.top-4;
+            const preferredSide = awayFromHull ? 1e7 : 0;
+            const cost = distance + preferredSide + (overlap ? 1e8+overlap*100 : 0);
             if (cost >= best) continue;
             best = cost;
             enemy.plate = {x:cx,y:cy,left:cx-hw,right:cx+hw,top:cy-hh,bottom:cy+hh};
@@ -4741,7 +4567,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
         enemy.tag.style.setProperty("--y",y+"px");
       }
     }
-    if (g.phase === "active") layoutFlightTyped(width,height);
+    if (g.phase === "active") layoutFlightInput();
   }
 
   function drawSprintStreaks(c, ordered) {
@@ -5813,11 +5639,9 @@ html,body { margin:0; background:#030818; color:#edfaff; }
         aperture.left = x-r; aperture.right = x+r;
         aperture.top = y-r*.54; aperture.bottom = y+r*.54;
       }
-      if (flightDebug) {
-        player.root.updateMatrixWorld(true);
-        sampleHull(player.hull);
-        g.playerBounds = projectHull(hullCenter.copy(player.root.position).applyMatrix4(camera.matrixWorldInverse),1);
-      }
+      player.root.updateMatrixWorld(true);
+      sampleHull(player.hull);
+      g.playerBounds = projectHull(hullCenter.copy(player.root.position).applyMatrix4(camera.matrixWorldInverse),1);
       layoutFlightTags(ordered,locked ? aperture : null,width,height);
       positionFlightToast();
       ink.setTransform(pixelRatio,0,0,pixelRatio,0,0);
@@ -6163,7 +5987,6 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       enemy.screen.hullRadius = Math.max(right-left,bottom-top)/2;
     }
     const bracket = lockBounds && screenLockBounds(lockBounds,camera,ratio);
-    layoutFlightTags(ordered,bracket,w,h);
     const player = playerOrigin();
     for (const enemy of ordered) {
       const progress = enemyShotProgress(enemy);
@@ -6181,7 +6004,6 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       c.stroke();
       c.shadowBlur = 0;
     }
-    positionFlightToast();
     const size = playerSize();
     if (!g.low) {
       const [x,y] = project(...player);
@@ -6189,6 +6011,10 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       c.drawImage(g.playerGlow,x-r,y-r,r*2,r*2);
     }
     drawMesh(c,FIGHTER,FLIGHT_PALETTES.ally,...player,size,.05+Math.sin(time*.73)*.11,.47,Math.sin(time*.73)*.054);
+    g.playerBounds = projectedHullBounds(FIGHTER.projected.map(([x,y]) =>
+      [(camera.a*x+camera.c*y+camera.e)/ratio,(camera.b*x+camera.d*y+camera.f)/ratio]));
+    layoutFlightTags(ordered,bracket,w,h);
+    positionFlightToast();
     const [playerX,playerY,playerScale] = project(...player);
     drawBlastLight(c,playerX,playerY,playerScale*size);
     drawOverdrive(c,player,size,time);
