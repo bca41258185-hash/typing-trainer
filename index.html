@@ -184,6 +184,27 @@ button { cursor:pointer; }
   min-width:32px; padding:3px 4px; border:1px solid #509cb9; border-radius:4px;
   position:relative; background:#132b44; color:#8aa4bb; font-weight:800; -webkit-text-stroke:0; text-shadow:none;
 }
+.flight-tag .variant-badge {
+  display:block; color:#ffe1a4; font-size:11px; font-weight:800; line-height:1.2;
+}
+.flight-tag .variant-badge[hidden] { display:none; }
+.flight-tag[data-variant="shielded"] strong { flex-direction:column; }
+.flight-tag[data-variant="shielded"] .armor-unit { padding:1px 6px; }
+.flight-tag[data-variant="shielded"] .armor-unit small { font-size:15px; }
+.flight-tag.extra { padding:2px 5px; min-width:36px; }
+.flight-tag.extra strong,
+.flight-tag.extra .target-step:not(.current) { font-size:19px; }
+.flight-tag.attack-warning { border-color:#ffc466; box-shadow:0 0 12px #ffad49a0; }
+@media (prefers-reduced-motion:no-preference) {
+  .flight-tag.attack-warning:not(.miss,.wrong-pick) { animation:attack-pulse .4s ease-in-out infinite alternate; }
+  @keyframes attack-pulse { to { box-shadow:0 0 19px #ffb84e; } }
+}
+.variant-ring {
+  position:absolute; left:0; top:0; width:1px; height:1px; border-radius:50%;
+  border:0 solid transparent; box-sizing:border-box; pointer-events:none;
+}
+.variant-ring.shield { border:2px solid #75eaff; box-shadow:0 0 8px #39afff90,inset 0 0 6px #39afff80; }
+.variant-ring.missile { background:#ffb44e55; box-shadow:0 0 10px #ffad54; }
 .armor-unit.current { background:#fff1a0; border-color:#fff1a0; color:#101d30; }
 .armor-unit:not(.current,.done) { opacity:.45; color:#e1f6ff; }
 .armor-unit.done {
@@ -1684,6 +1705,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       window.__flightDebug = flight;
       flight.movementAudit = {missions:MISSIONS, profiles:PROFILES, needTime, rawEnemyCodes,
         missionPool, scheduleImpact, addEnemy, removeEnemy, setFlightLock};
+      window.__spawnVariant = forceVariant;
       bindFlightDebug();
     }
     showFlightRenderer(false);
@@ -2047,11 +2069,12 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     g.warpAt = null;
     g.panel = panel;
     if (g.use3d) {
-      flightEffect("dispose");
+      // Keep the WebGL renderer; tearing it down every menu visit leaked GPU objects.
+      flightEffect("reset");
+      clearFlightTargets();
       showFlightRenderer(false);
       g.width = g.height = 0;
-    }
-    clearFlightTargets();
+    } else clearFlightTargets();
     clearFlightFeedback();
     g.damage.length = g.bursts.length = g.lasers.length = 0;
     $("view-game").classList.remove("in-flight");
@@ -2528,6 +2551,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
 
   function clearFlightTargets() {
     clearWrongPick();
+    for (const enemy of flight.enemies) releaseEnemyPlate(enemy);
     flight.enemies.length = 0;
     flight.lock = null;
     $("flight-labels").replaceChildren();
@@ -2564,6 +2588,8 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     resetFlightInput("start");
     g.pool = missionPool(mission);
     g.queue = [];
+    g.extraPool = mission.kind === "raw" ? [...new Set(g.pool.flatMap(rawEnemyCodes))] :
+      [...new Set(g.pool.join(""))];
     $("view-game").classList.add("in-flight");
     $("view-game").dataset.panel = "battle";
     syncFlightDifficulty();
@@ -2904,7 +2930,13 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     return code === "Space" ? "␣" : CODE_TO_ZHUYIN[code];
   }
 
-  function addEnemy(text, x, y, z, type = "foe", slot = null) {
+  const extraPlates = {missile:[], sub:[]};
+  const VARIANT_BADGES = {
+    weaver:"蛇行", kamikaze:"衝撞", shielded:"護盾", launcher:"飛彈艦", splitter:"分裂",
+    missile:"飛彈", sub:"分裂體"
+  };
+
+  function createEnemyPlate() {
     const tag = document.createElement("div");
     tag.className = "flight-tag";
     const word = document.createElement("strong");
@@ -2917,19 +2949,41 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     const typing = document.createElement("div");
     typing.className = "target-typing";
     typing.hidden = true;
+    const dangerMarker = document.createElement("span");
+    dangerMarker.className = "flight-danger";
+    return {tag,word,hint,passage,compose,typing,dangerMarker};
+  }
+
+  function addEnemy(text, x, y, z, type = "foe", slot = null, variant) {
+    const extra = variant === "missile" || variant === "sub";
+    const nodes = (extra && extraPlates[variant].pop()) || createEnemyPlate();
+    const {tag,word,passage,typing,hint,compose,dangerMarker} = nodes;
+    tag.className = "flight-tag";
+    tag.removeAttribute("style");
+    typing.hidden = true;
+    typing.replaceChildren();
+    dangerMarker.hidden = true;
+    if (variant && !nodes.badge) {
+      nodes.badge = document.createElement("small");
+      nodes.badge.className = "variant-badge";
+      tag.append(nodes.badge);
+    }
+    if (variant === "shielded" || variant === "missile") {
+      nodes.ring ??= document.createElement("span");
+      nodes.ring.className = "variant-ring " + (extra ? "missile" : "shield");
+      nodes.ring.hidden = true;
+      $("flight-labels").append(nodes.ring);
+    }
     tag.append(word,passage,typing,hint,compose);
     const g = flight;
     const escortSides = g.mission?.endless ?
       (g.spawned % 3 === 1 ? [] : [ESCORTS[g.spawned % ESCORTS.length]]) : ESCORTS;
     const startZ = (type === "boss" ? 168 : 180) + Math.random()*8;
     const entryDuration = ENEMY_ENTRY_DURATION;
-    const dangerMarker = document.createElement("span");
-    dangerMarker.className = "flight-danger";
-    dangerMarker.hidden = true;
     $("flight-labels").append(dangerMarker);
-    const enemy = { dangerMarker, text, x, y, z:startZ, startZ, holdZ:z, entry:0, entryDuration, type, tag, word, hint, passage, compose, typing, slot,
+    const enemy = {...nodes, variant, extra, text, x, y, z:startZ, startZ, holdZ:z, entry:0, entryDuration, type, slot,
       spawnedAt:g.time, seed:Math.random()*6.28, scale:type === "cruiser" ? 1.5 : type === "boss" ? .94 : .91, progress:0, rawOffset:0, clean:true, flashUntil:0,
-      arrived:-Infinity, escorts:slot !== null && type !== "rock" ? escortSides.map(side => ({
+      arrived:-Infinity, escorts:!extra && slot !== null && type !== "rock" ? escortSides.map(side => ({
         side, type:side > 0 ? "drone" : "stealth", delay:side > 0 ? .16 : .07
       })) : [] };
     updateFlightTag(enemy);
@@ -2942,7 +2996,13 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     const g = flight;
     const left = enemy.line ? enemy.line[enemy.progress] || "" : enemy.text.slice(enemy.progress);
     const locked = enemy === g.lock;
-    const {word,hint,compose,passage,tag} = enemy;
+    const {word,hint,compose,passage,tag,badge} = enemy;
+    if (badge) {
+      tag.dataset.variant = enemy.variant;
+      badge.textContent = VARIANT_BADGES[enemy.variant];
+      tag.classList.toggle("extra",enemy.extra);
+    }
+    if (enemy.ring) enemy.ring.hidden = enemy.variant === "shielded" && enemy.progress > 0;
     const pick = g.wrongPick?.enemy === enemy ? g.wrongPick : null;
     tag.classList.toggle("wrong-pick",Boolean(pick));
     tag.classList.toggle("locked",locked);
@@ -3319,11 +3379,17 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     surface.classList.add(kind);
   }
 
+  function releaseEnemyPlate({tag,dangerMarker,ring,extra,variant,word,hint,passage,compose,typing,badge}) {
+    tag.remove();
+    dangerMarker.remove();
+    ring?.remove();
+    if (extra && extraPlates[variant].length < 8) extraPlates[variant].push({tag,dangerMarker,ring,word,hint,passage,compose,typing,badge});
+  }
+
   function removeEnemy(enemy,collision = false) {
     const g = flight;
     flightEffect("remove",enemy,collision);
-    enemy.tag.remove();
-    enemy.dangerMarker.remove();
+    releaseEnemyPlate(enemy);
     g.enemies.splice(g.enemies.indexOf(enemy),1);
     if (g.lock === enemy) {
       $("flight-keyboard-note").dataset.empty = "";
@@ -3347,7 +3413,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
         g.killTimeSum += Math.max(0,g.time-enemy.spawnedAt);
         g.killTimeCount++;
       }
-      if (!g.passage) g.completed++;
+      if (!g.passage && !enemy.extra) g.completed++;
     }
     enemy.flashUntil = g.time + .16;
     enemy.shieldAt = g.time;
@@ -3358,7 +3424,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       updateFlightTag(enemy);
     }
     flashTarget("hit");
-    showToast(enemy.units && !destroy ? "裝甲 −1" : "命中！");
+    showToast(enemy.units && !destroy ? (enemy.variant === "shielded" ? "護盾已破" : "裝甲 −1") : "命中！");
     if (!motionReduced.matches) {
       if (destroy) g.hitStop = g.boss ? .080 : .044;
       if (destroy || [5,10,15].includes(g.combo)) g.pulseUntil = g.time + FLIGHT_PULSE_DURATION;
@@ -3392,6 +3458,10 @@ html,body { margin:0; background:#030818; color:#edfaff; }
         createBurst({ ...escort, scale:.43 },true,1,escort.delay);
       }
       removeEnemy(enemy);
+      if (enemy.variant === "splitter") {
+        spawnExtra("sub",enemy.splitTokens[0],enemy,-1);
+        spawnExtra("sub",enemy.splitTokens[1],enemy,1);
+      }
       if (g.passage) {
         store.campaign.lines[g.mission.id] = (store.campaign.lines[g.mission.id] || 0) + 1;
         if (g.mission.subject === LAW_SUBJECT && enemy.clean) store.lawClears[enemy.line.join("")] = true;
@@ -3404,7 +3474,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
         }
         return;
       }
-      queueReplacement();
+      if (!enemy.extra) queueReplacement();
     }
     paintFlightHud();
     flightStatus(destroy ? "命中！敵艦已擊墜。" : "命中！繼續輸入。");
@@ -3627,7 +3697,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
   function scheduleImpact(enemy, sample, enemies = flight.enemies) {
     const g = flight;
     const spacing = impactSpacing();
-    const arrivals = enemies.filter(other => other !== enemy && other.impactAt != null)
+    const arrivals = enemies.filter(other => other !== enemy && !other.extra && other.impactAt != null)
       .map(other => other.impactAt-g.time).sort((a,b) => a-b);
     let arrival = Math.max(sampledArrival(enemy,g,sample),
       (g.lastImpactAt ?? -Infinity)+spacing-g.time);
@@ -3650,8 +3720,9 @@ html,body { margin:0; background:#030818; color:#edfaff; }
 
   function approachDepth(enemy, progress) {
     if (progress >= 1) return 5;
+    if (enemy.extra) return 5+(enemy.startZ-5)*(1-progress);
     const opening = approachOpening(enemy);
-    const profile = enemy.line ? null : PROFILES[enemy.type];
+    const profile = approachProfile(enemy);
     const sprint = profile?.sprint ?? ENEMY_SPRINT_START;
     const startSize = 1/enemy.startZ;
     const openingDepth = 60;
@@ -3678,12 +3749,22 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     return cruiseDepth-slope*t-(cruiseDepth-5-slope)*t**(profile?.power ?? 4);
   }
 
+  const KAMIKAZE_PROFILE = {...PROFILES.foe, sprint:.78, power:2.7, burstGain:0, weavePx:14, jet:1.55};
+  const WEAVER_PROFILE = {...PROFILES.foe, weavePx:112, weaveHz:.72};
+
+  function approachProfile(enemy) {
+    if (enemy.line || enemy.extra) return null;
+    if (enemy.variant === "kamikaze") return KAMIKAZE_PROFILE;
+    if (enemy.variant === "weaver") return WEAVER_PROFILE;
+    return PROFILES[enemy.type];
+  }
+
   function burstPhase(profile, cruise, width) {
     return Math.max(0,Math.min(1,(cruise-profile.burstAt)/width+.5));
   }
 
   function sprintProgress(enemy) {
-    const start = (!enemy.line && PROFILES[enemy.type]?.sprint) || ENEMY_SPRINT_START;
+    const start = approachProfile(enemy)?.sprint ?? ENEMY_SPRINT_START;
     return Math.max(0,(approachProgress(enemy)-start)/(1-start));
   }
 
@@ -3709,7 +3790,8 @@ html,body { margin:0; background:#030818; color:#edfaff; }
 
   function engineThrust(enemy) {
     const progress = approachProgress(enemy);
-    const profile = enemy.line ? null : PROFILES[enemy.type];
+    if (enemy.extra) return .18;
+    const profile = approachProfile(enemy);
     const start = profile?.sprint ?? ENEMY_SPRINT_START;
     const opening = approachOpening(enemy);
     const burst = profile && enemy.approachDuration ? burstPhase(profile,(progress-opening)/(start-opening),
@@ -3749,14 +3831,24 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     const aim = enemy.aim ??= {};
     aim.baseX = spawnX+(player.x-spawnX)*u + residual*width*.035*(1-u);
     aim.baseY = spawnY+(player.y-spawnY)*u;
-    const profile = enemy.line ? null : PROFILES[enemy.type];
-    const lockAmplitude = enemy === flight.lock || enemy === flight.typedTarget ? .36 : 1;
+    const profile = approachProfile(enemy);
+    if (enemy.extra) {
+      const t = enemy.approachProgress;
+      const split = enemy.splitSide * Math.min(width*.18,108) * Math.sin(Math.PI*t);
+      aim.x = aim.baseX = enemy.originX*width+(player.x-enemy.originX*width)*t+split;
+      aim.y = aim.baseY = enemy.originY*height+(player.y-enemy.originY*height)*t;
+      return aim;
+    }
+    const weaver = enemy.variant === "weaver";
+    const lockAmplitude = enemy === flight.lock || enemy === flight.typedTarget ? (weaver ? .16 : .36) : 1;
     aim.weaveMix ??= 1;
     aim.weaveMix += (lockAmplitude-aim.weaveMix)*Math.min(1,dt*6);
     const phase = approachProgress(enemy)*(enemy.approachDuration || 0)*(profile?.weaveHz ?? 0)*2*Math.PI+enemy.seed;
     const amplitude = reduced || !profile ? 0 :
       profile.weavePx*Math.min(1,width/720,height/720)*(1-u)**1.35*aim.weaveMix;
-    const x = aim.baseX+Math.sin(phase)*amplitude;
+    const sine = Math.sin(phase);
+    const jink = weaver ? Math.tanh(sine*2.6) : sine;
+    const x = aim.baseX+jink*amplitude;
     const y = aim.baseY+Math.sin(phase*.78+1.2)*amplitude*.24;
     const roll = dt && Number.isFinite(aim.x) && !reduced ?
       Math.max(-.54,Math.min(.54,(x-aim.x)/dt*.007*720/Math.min(width,height))) : 0;
@@ -3810,37 +3902,178 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     });
   }
 
-  function enemyLoad() {
-    return flight.enemies.reduce((load,enemy) => load + (enemy.units ? 1.5 : 1),0);
+  /*
+   * Base bodies fill the wave quota. A ram costs the normal damage and queues a replacement.
+   * Missiles/subs weigh .5, expire independently for 5/4 damage, and hold the wave open
+   * until resolved. Their input, combo, score, kills and pick errors use ordinary scoring.
+   * They neither advance the quota nor queue replacements. A splitter consumes one quota
+   * slot and reserves two unique tokens before its body can spawn.
+   */
+  const variantMode = new URLSearchParams(location.search).get("variants");
+  const VARIANT_MIX = [
+    ["weaver",5,0], ["kamikaze",7,60], ["shielded",9,120],
+    ["launcher",10,180], ["splitter",12,240]
+  ];
+  const VARIANT_RATES = [
+    [.25], [.30], [.24,.24], [.28,.30], [.25,.25,.25],
+    [.20,.20,.19,.25], [.22,.22,.20,.30], [.16,.16,.16,.20,.26],
+    [.18,.18,.18,.20,.26]
+  ];
+  const MAX_LIVE_ENEMIES = 8;
+
+  function variantsEnabled(g) {
+    return variantMode !== "none" && !g.demo && !g.passage && g.lessonIndex < 14;
   }
 
-  function spawnEnemy() {
+  function enemyLoad() {
+    let load = 0;
+    for (const enemy of flight.enemies) load += enemy.extra ? .5 : enemy.units ? 1.5 : 1;
+    return load;
+  }
+
+  function spawnRoom() {
     const g = flight;
+    let load = g.capacity-enemyLoad();
+    let slots = MAX_LIVE_ENEMIES-g.enemies.length;
+    for (const enemy of g.enemies) {
+      if (enemy.variant === "splitter") slots--;
+      if (enemy.variant === "launcher" && !g.enemies.some(other => other.variant === "missile" && other.owner === enemy.spawned)) {
+        load -= .5;
+        slots--;
+      }
+    }
+    return {load,slots};
+  }
+
+  function chooseVariant(g, room) {
+    if (!variantsEnabled(g)) return;
+    const rates = VARIANT_RATES[g.lessonIndex-5];
+    if (!g.mission.endless && !rates && variantMode !== "all") return;
+    let roll = Math.random();
+    const eligible = VARIANT_MIX.filter(([,level,seconds]) => variantMode === "all" ||
+      (g.mission.endless ? g.playedTime >= seconds : g.lessonIndex >= level));
+    if (variantMode === "all") {
+      const available = eligible.filter(([kind]) => !g.enemies.some(enemy => enemy.variant === kind) &&
+        (kind !== "splitter" || room.slots >= 2) &&
+        (kind !== "launcher" || (room.load >= 1.5 && room.slots >= 2)) &&
+        (kind !== "shielded" || room.load >= 1.5));
+      return available[Math.floor(roll*available.length)]?.[0];
+    }
+    for (let i=0;i<eligible.length;i++) {
+      roll -= g.mission.endless ? Math.min(.30,1/eligible.length) : rates[i];
+      if (roll < 0) return eligible[i][0];
+    }
+  }
+
+  function reservedTokens() {
+    const tokens = new Set();
+    for (const enemy of flight.enemies) {
+      if (enemy.extra) tokens.add(flight.raw ? enemy.codes[0] : enemy.text);
+      for (const token of enemy.splitTokens ?? []) tokens.add(token);
+      if (enemy.launcherToken != null) tokens.add(enemy.launcherToken);
+    }
+    return tokens;
+  }
+
+  function availableExtraTokens(exclude = []) {
+    const g = flight;
+    const used = reservedTokens();
+    for (const enemy of g.enemies) {
+      for (const token of g.raw ? enemy.codes : enemy.text) used.add(token);
+    }
+    for (const token of exclude) used.add(token);
+    return g.extraPool.filter(token => !used.has(token));
+  }
+
+  function spawnEnemy(forced) {
+    const g = flight;
+    const room = spawnRoom();
+    if (room.load < 1 || room.slots < 1 || !g.unspawned) return;
+    let variant = forced || chooseVariant(g,room);
+    const strictVariant = forced || (variantMode === "all" && variantsEnabled(g));
+    if (strictVariant && !variant) return;
+    if (variant) {
+      const live = g.enemies.filter(enemy => enemy.variant && !enemy.extra);
+      if (live.length >= 2 || live.some(enemy => enemy.variant === variant) ||
+          ((variant === "splitter" || variant === "launcher") && room.slots < 2) ||
+          ((variant === "shielded" || variant === "launcher") && room.load < 1.5)) {
+        if (strictVariant) return;
+        variant = undefined;
+      }
+    }
+
     const rate = cruiserRate();
     const budget = Math.min(2,g.cruiserBudget + rate);
     const openingCruiser = !g.spawned && (g.mission.endless || g.lessonIndex === 13);
-    const cruiserDue = rate && (openingCruiser || budget >= 1) &&
+    const cruiserDue = !variant && rate && (openingCruiser || budget >= 1) &&
       g.enemies.filter(enemy => enemy.units).length < 2;
     // Let the next cruiser use the freed space before another skiff takes it.
-    if (cruiserDue && enemyLoad() + 1.5 > g.capacity) return;
-    const units = cruiserDue ? cruiserUnits() : null;
-    g.cruiserBudget = budget - Number(Boolean(units));
-    const slot = LANES.findIndex((_,i) => !g.enemies.some(enemy => enemy.slot === i));
-    let text, type;
+    if (cruiserDue && room.load < 1.5) return;
+    const reserved = reservedTokens();
+    const fits = (text,codes) => !reserved.size ||
+      (g.raw ? codes ?? rawEnemyCodes(text) : Array.from(text)).every(token => !reserved.has(token));
+    let units = cruiserDue ? cruiserUnits() : null;
+    if (units && !units.every(unit => fits(unit.text,unit.codes))) units = null;
+
+    const slot = LANES.findIndex((_,i) => !g.enemies.some(enemy => !enemy.extra && enemy.slot === i));
+    let text, type, splitTokens, launcherToken, codes;
     if (units) {
       text = units.map(unit => unit.text).join("");
       type = "cruiser";
     } else {
       if (!g.queue.length) g.queue = shuffle(g.pool);
-      const distinct = g.queue.findIndex(text => !g.enemies.some(enemy => enemy.text === text));
-      text = g.queue.splice(Math.max(0,distinct),1)[0];
-      type = g.lessonIndex < 3 && !g.mission.endless ? "foe" : ENEMY_TYPES[g.spawned % ENEMY_TYPES.length];
+      const distinct = g.queue.findIndex(text => fits(text) && !g.enemies.some(enemy => enemy.text === text));
+      const next = distinct >= 0 ? distinct : g.queue.findIndex(text => fits(text));
+      if (next < 0) {
+        text = g.pool.find(text => fits(text));
+        if (text == null) return;
+      } else text = g.queue[next];
+      codes = g.raw ? rawEnemyCodes(text) : undefined;
+      if (variant === "splitter") {
+        splitTokens = availableExtraTokens(codes ?? text).slice(0,2);
+        if (splitTokens.length < 2) {
+          if (strictVariant) return;
+          variant = splitTokens = undefined;
+        }
+      }
+      if (variant === "launcher") {
+        launcherToken = availableExtraTokens(codes ?? text)[0];
+        if (launcherToken == null) {
+          if (strictVariant) return;
+          variant = undefined;
+        }
+      }
+      if (variant === "shielded") {
+        const shield = g.pool.find(candidate => candidate !== text && fits(candidate));
+        if (shield != null) {
+          const shieldText = g.raw ? shield : shield[0];
+          const shieldCodes = g.raw ? rawEnemyCodes(shieldText) : [];
+          units = [{text:shieldText,codes:shieldCodes,end:shieldCodes.length},
+            {text,codes:codes ?? [],end:shieldCodes.length+(codes?.length ?? 0)}];
+          text = shieldText+text;
+        } else {
+          if (strictVariant) return;
+          variant = undefined;
+        }
+      }
+      if (next >= 0) g.queue.splice(next,1);
+      type = units ? "cruiser" : variant === "launcher" ? "gunship" :
+        !g.mission.endless && (g.lessonIndex < 3 || (g.lessonIndex <= 4 && variantMode !== "none")) ?
+          "foe" : ENEMY_TYPES[g.spawned % ENEMY_TYPES.length];
     }
+    g.cruiserBudget = budget - Number(Boolean(units && !variant));
     g.spawned++;
-    const enemy = addEnemy(text,0,0,ENEMY_APPROACH_DEPTH+Math.random()*8,type,slot);
+    const enemy = addEnemy(text,0,0,ENEMY_APPROACH_DEPTH+Math.random()*8,type,slot,variant);
+    enemy.spawned = g.spawned;
     if (units) enemy.units = units;
-    if (g.raw) enemy.codes = units ? units.flatMap(unit => unit.codes) : rawEnemyCodes(text);
+    if (g.raw) enemy.codes = units ? units.flatMap(unit => unit.codes) : codes;
+    if (splitTokens) enemy.splitTokens = splitTokens;
+    if (variant === "launcher") {
+      enemy.launcherToken = launcherToken;
+      enemy.launchAt = g.time+9+Math.random()*3;
+    }
     enemy.impactAt = scheduleImpact(enemy);
+    if (variant === "kamikaze") enemy.impactAt = Math.max(enemy.impactAt,g.time+12);
     enemy.approachDuration = enemy.impactAt-g.time;
     enemy.approachProgress = 0;
     enemy.tutorialFirst = g.tutorial && g.wave === 1 && g.spawned === 1;
@@ -3848,6 +4081,61 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     g.unspawned--;
     if (g.openingLeft) g.openingLeft--;
     g.spawnAt = g.time + (g.openingLeft ? .8 : .25);
+    return enemy;
+  }
+
+  function spawnExtra(kind, token, source, splitSide = 0) {
+    const g = flight;
+    const missile = kind === "missile";
+    const lifetime = (g.raw ? 6 : 7)+Number(!missile);
+    const text = g.raw ? rawStepSymbol(token) : token;
+    const z = Math.max(5.5,source?.z ?? 52);
+    const enemy = addEnemy(text,0,0,z,"drone",source?.slot ?? 0,kind);
+    Object.assign(enemy,{scale:missile ? .33 : .45, z,startZ:z,entry:1,arrived:g.time,
+      originX:(source?.screen?.x ?? g.width*.5)/g.width || .5,
+      originY:(source?.screen?.y ?? g.height*.34)/g.height || .34,
+      owner:source?.spawned,splitSide,impactAt:g.time+lifetime,approachDuration:lifetime,approachProgress:0});
+    if (g.raw) enemy.codes = [token];
+    updateFlightTag(enemy);
+    return enemy;
+  }
+
+  function forceVariant(kind) {
+    const g = flight;
+    if (g.phase !== "active" || !variantsEnabled(g)) return;
+    if (kind !== "missile") {
+      if (VARIANT_MIX.some(([name]) => name === kind)) return spawnEnemy(kind);
+      return;
+    }
+    const room = spawnRoom();
+    if (room.load < .5 || room.slots < 1 || g.enemies.filter(enemy => enemy.variant === "missile").length >= 2) return;
+    const token = availableExtraTokens()[0];
+    if (token != null) return spawnExtra(kind,token);
+  }
+
+  function updateLauncher(enemy) {
+    const g = flight;
+    if (g.time < enemy.launchAt-1 && enemy.missileToken == null) return;
+    if (enemy.missileToken == null) {
+      let missiles = 0;
+      for (const other of g.enemies) {
+        if (other.variant !== "missile") continue;
+        if (other.owner === enemy.spawned) return;
+        missiles++;
+      }
+      if (missiles >= 2 || enemyLoad()+.5 > g.capacity || g.enemies.length >= MAX_LIVE_ENEMIES) return;
+      enemy.missileToken = enemy.launcherToken;
+      enemy.warnAt = g.time;
+      enemy.launchAt = g.time+1;
+      enemy.tag.classList.add("attack-warning");
+      showToast("⚠ 發射飛彈","impact",enemy);
+      sound("alarm");
+    } else if (g.time >= enemy.launchAt) {
+      spawnExtra("missile",enemy.missileToken,enemy);
+      enemy.missileToken = undefined;
+      enemy.tag.classList.remove("attack-warning");
+      enemy.launchAt = g.time+9+Math.random()*3;
+    }
   }
 
   function approachClockRate(enemy) {
@@ -3861,9 +4149,9 @@ html,body { margin:0; background:#030818; color:#edfaff; }
   function updateDangerTag(enemy, closest) {
     const g = flight;
     const seconds = timeToImpact(enemy);
-    const windowSeconds = 8;
+    const windowSeconds = enemy.extra ? 3 : 8;
     const danger = !g.demo && g.phase === "active" && enemy.entry === 1 &&
-      !enemy.line && seconds < windowSeconds;
+      !enemy.line && (seconds < windowSeconds || (enemy.variant === "kamikaze" && enemy.warnAt != null));
     const remaining = Math.max(0,Math.min(1,seconds/windowSeconds));
     enemy.tag.classList.toggle("danger",danger);
     enemy.tag.classList.toggle("closest",danger && enemy === closest);
@@ -3884,6 +4172,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
 
   function timeToImpact(enemy) {
     if (enemy.impactAt == null) return Infinity;
+    if (enemy.extra) return Math.max(0,enemy.impactAt-flight.time);
     const g = flight;
     return Math.max(Math.max(0,enemy.impactAt-g.time)/approachClockRate(enemy),
       (g.lastImpactAt ?? -Infinity)+impactSpacing()-g.time);
@@ -3919,10 +4208,23 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       }
     } else {
       g.capacity = flightCapacity();
-      if (g.unspawned && g.time >= g.spawnAt && enemyLoad() + 1 <= g.capacity) spawnEnemy();
+      if (g.unspawned && g.time >= g.spawnAt && enemyLoad() + 1 <= g.capacity) {
+        if (!spawnEnemy()) g.spawnAt = g.time+.25;
+      }
       for (let i = g.enemies.length-1; i >= 0; i--) {
         const enemy = g.enemies[i];
         if (enemy.spawnedAt === g.time) continue;
+        if (enemy.extra) {
+          enemy.approachProgress = Math.min(1,1-(enemy.impactAt-g.time)/enemy.approachDuration);
+          enemy.z = approachDepth(enemy,enemy.approachProgress);
+          if (g.time >= enemy.impactAt) {
+            createBurst(enemy,false);
+            removeEnemy(enemy,true);
+            damageShield(enemy.variant === "missile" ? 5 : 4);
+            if (g.phase !== "active") return;
+          }
+          continue;
+        }
         const remainingGap = (g.lastImpactAt ?? -Infinity)+impactSpacing()-g.time;
         // Stretch only the untraveled part of the approach when gameplay slows or collisions bunch up.
         const remainingAtStart = Math.max(0,enemy.impactAt-g.time+clockStep);
@@ -3934,6 +4236,12 @@ html,body { margin:0; background:#030818; color:#edfaff; }
         if (enemy.impactAt-g.time < 1e-7) enemy.approachProgress = 1;
         enemy.z = approachDepth(enemy,enemy.approachProgress);
         const remaining = timeToImpact(enemy);
+        if (enemy.variant === "kamikaze" && enemy.warnAt == null && sprintProgress(enemy) > 0) {
+          enemy.warnAt = g.time;
+          enemy.tag.classList.add("attack-warning");
+          sound("urgent");
+        }
+        if (enemy.variant === "launcher" && enemy.z > 5) updateLauncher(enemy);
         if (remaining <= ENEMY_SHOT_DURATION && enemy.shotAt == null) enemy.shotAt = g.time;
         if (remaining > ENEMY_SHOT_DURATION) enemy.shotAt = null;
         if (!(enemy.z <= 5) || remainingGap > 0) continue;
@@ -3947,9 +4255,9 @@ html,body { margin:0; background:#030818; color:#edfaff; }
         if (g.phase !== "active") return;
       }
       if (g.time >= g.dangerAt) {
-        const urgent = nearestEnemy(enemy => enemy.entry === 1 && enemy.warned &&
+        const urgent = nearestEnemy(enemy => !enemy.extra && enemy.entry === 1 && enemy.warned &&
           !enemy.urgentWarned && timeToImpact(enemy) <= 1.5);
-        const approaching = urgent || nearestEnemy(enemy => enemy.entry === 1 && !enemy.warned && timeToImpact(enemy) <= 4);
+        const approaching = urgent || nearestEnemy(enemy => !enemy.extra && enemy.entry === 1 && !enemy.warned && timeToImpact(enemy) <= 4);
         if (approaching) {
           if (urgent) urgent.urgentWarned = true;
           else approaching.warned = true;
@@ -4575,11 +4883,23 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       const top = Math.max(enemy === g.typedTarget ? 46 : 7, g.toastTarget === enemy ? toastClearance : 0);
       const bottom = height-7-(enemy === g.lock && !enemy.line ? 44 : 0);
       const marker = enemy.dangerMarker;
-      const danger = enemy.screen.danger;
+      const danger = enemy.screen.danger || enemy.missileToken != null;
+      const ring = enemy.ring;
+      if (ring && !ring.hidden) {
+        const hull = enemy.screen.hull;
+        const spread = enemy.extra ? 4 : 9;
+        const ringWidth = Math.max(14,hull.right-hull.left+spread*2);
+        const ringHeight = Math.max(10,hull.bottom-hull.top+spread*2);
+        ring.style.width = ringWidth+"px";
+        ring.style.height = ringHeight+"px";
+        ring.style.transform = `translate(${(hull.left+hull.right-ringWidth)*.5}px,${(hull.top+hull.bottom-ringHeight)*.5}px)`;
+      }
       marker.hidden = !danger;
       let markerWidth = 0;
       if (danger) {
-        const label = enemy.tag.classList.contains("urgent") ? "▼ 即將撞擊" :
+        const label = enemy.missileToken != null ? "⚠ 發射飛彈" :
+          enemy.variant === "kamikaze" && enemy.warnAt != null ? "▼ 衝撞" :
+          enemy.tag.classList.contains("urgent") ? "▼ 即將撞擊" :
           enemy.tag.classList.contains("threat") ? "▼ 逼近" : "▼▼";
         if (marker.textContent !== label) marker.textContent = label;
         if (marker.offsetWidth+hw*2+22 > width) marker.textContent = "▼";
@@ -4683,7 +5003,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       const distance = Math.max(1,Math.hypot(dx,dy));
       const ux = dx/distance, uy = dy/distance;
       const px = -uy, py = ux;
-      const jet = PROFILES[enemy.type]?.jet ?? 1;
+      const jet = approachProfile(enemy)?.jet ?? 1;
       const length = 30+sprint*120*jet+(enemy.screen.radius || 16)*.45;
       const streaks = g.low ? 3 : 5;
       for (let i = 0; i < streaks; i++) {
@@ -5491,7 +5811,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       } else {
         ship.rotor.rotation.z = g.motionTime*.21;
       }
-      let scale = (boss ? 5.4 : enemy.units ? 1.2 : 1.25)*entrySize(enemy);
+      let scale = (boss ? 5.4 : enemy.extra ? enemy.scale : enemy.units ? 1.2 : 1.25)*entrySize(enemy);
       if (!boss) scale *= 1+.26*Math.min(1,approachProgress(enemy)/ENEMY_SPRINT_START);
       ship.root.scale.setScalar(scale);
       ship.hull.scale.z = reduced ? 1 : 1+arriving*.28;
@@ -6673,7 +6993,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       checkpoint.state = Object.fromEntries(CHECKPOINT_FIELDS.map(key => [key,g[key]]));
       checkpoint.difficulty = Object.keys(DIFFICULTIES).find(key => DIFFICULTIES[key] === g.difficulty);
       checkpoint.lock = g.enemies.indexOf(g.lock);
-      checkpoint.enemies = g.enemies.map(({tag,word,hint,passage,compose,dangerMarker,markerPosition,screen,plate,aim,roll,tagX,tagY,missMessage,...enemy}) => enemy);
+      checkpoint.enemies = g.enemies.map(({tag,word,hint,passage,compose,typing,badge,ring,dangerMarker,markerPosition,screen,plate,aim,roll,tagX,tagY,missMessage,...enemy}) => enemy);
     }
     try {
       sessionStorage.setItem(FLIGHT_CHECKPOINT_KEY,JSON.stringify({url:location.href,checkpoint}));
@@ -6691,8 +7011,11 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     g.capacity = flightCapacity();
     for (const saved of checkpoint.enemies) {
       const {tagX,tagY,laneY,...state} = saved;
-      const enemy = addEnemy(saved.text,saved.x,saved.y,saved.holdZ,saved.type,saved.slot);
+      const enemy = addEnemy(saved.text,saved.x,saved.y,saved.holdZ,saved.type,saved.slot,saved.variant);
       Object.assign(enemy,state);
+      if (enemy.missileToken != null || (enemy.variant === "kamikaze" && enemy.warnAt != null)) {
+        enemy.tag.classList.add("attack-warning");
+      }
       if (enemy.entry < 1 && enemy.entryDuration !== ENEMY_ENTRY_DURATION) {
         enemy.entryDuration = ENEMY_ENTRY_DURATION;
         enemy.startZ = 178;
