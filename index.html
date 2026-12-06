@@ -3402,7 +3402,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       cell.textContent = "·";
       return cell;
     }
-    const shown = displayTypedChar(ch);
+    const shown = status === "composing" ? ch : displayTypedChar(ch);
     cell.textContent = shown === "␣" ? "一聲" : shown;
     if (status !== "composing" && isSkippableSpace(ch)) cell.classList.add("space");
     if ((status === "homophone" || status === "wrong") && expected) {
@@ -3441,10 +3441,10 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     g.lastHit = {at:g.time, raw:g.raw, enemy, targetChars, typed, cursor};
   }
 
-  function paintFlightTyped(width = $("flight-stage").clientWidth, starting = false) {
+  function paintFlightTyped(width = $("flight-stage").clientWidth) {
     const g = flight;
     const recentMiss = g.lastMiss && g.time-g.lastMiss.at < 2.5 ? g.lastMiss : null;
-    const composingTarget = (g.composing || starting) && (g.enemies.includes(g.typedTarget) ? g.typedTarget : nearestEnemy());
+    const composingTarget = g.composing && (g.enemies.includes(g.typedTarget) ? g.typedTarget : nearestEnemy());
     const enemy = g.lock || g.wrongPick?.enemy || composingTarget || recentMiss?.enemy;
     const target = g.enemies.includes(enemy) ? enemy : null;
     if (g.typedTarget !== target) {
@@ -3455,7 +3455,6 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
 
     const body = target.typing;
     const composing = g.composing ? g.compositionText : "";
-    const composingView = composing && (compositionDisplay(composing) || composing);
     const miss = recentMiss?.enemy === target ? recentMiss : null;
     const pick = g.wrongPick?.enemy === target ? g.wrongPick : null;
     const cursor = g.raw ? target.rawOffset : target.progress;
@@ -3463,7 +3462,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     const radius = Math.max(0,Math.min(target.line ? 3 : 7,Math.floor((width-198)/72)));
     const snapshot = g.lastHit?.enemy === target && g.lastHit.cursor === cursor && g.lastHit.raw === g.raw ?
       g.lastHit : null;
-    const state = JSON.stringify([cursor,composingView,miss?.ch,miss?.expected,pick?.ch,pick?.expected,pick?.kind,radius]);
+    const state = JSON.stringify([cursor,g.composing,composing,miss?.ch,miss?.expected,pick?.ch,pick?.expected,pick?.kind,radius]);
     body.hidden = false;
     if (target.typingState === state) return;
     target.typingState = state;
@@ -3473,11 +3472,11 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       target.line || (target.units ? target.units.map(unit => unit.text) : Array.from(target.text)));
     const typed = snapshot?.typed.slice() ?? goalChars.slice(0,cursor).map(ch => ({ch,status:"ok"}));
     const error = pick || miss;
-    if (error?.ch && !composingView) {
+    if (error?.ch && !g.composing) {
       typed.push({ch:error.ch,status:pick && pick.kind !== "wrong" ? "homophone" : "wrong",
         expected:g.raw ? goalChars[cursor] : error.expected});
     }
-    if (composingView) typed.push({ch:composingView,status:"composing"});
+    if (composing) typed[cursor] = {ch:composing,status:"composing"};
 
     const compare = goalChars.length > 1 || target.line || target.units;
     const around = Math.max(0,Math.min(goalChars.length-1,cursor));
@@ -3526,7 +3525,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
 
   function layoutFlightInput(starting = false) {
     const g = flight;
-    if (g.composing || g.imeCommitFrame) return;
+    if ((!starting && g.composing) || g.imeCommitFrame) return;
     const target = g.typedTarget;
     if (!target) return;
     const force = g.inputTarget !== target || g.inputLayoutDirty;
@@ -3544,7 +3543,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     const moved = Math.hypot(left-(parseFloat(style.left) || 0),top-(parseFloat(style.top) || 0));
     const resized = Math.max(Math.abs(width-(parseFloat(style.width) || 160)),
       Math.abs(height-(parseFloat(style.height) || 44)));
-    if (!force && moved <= 24 && (starting || resized <= 8)) return;
+    if (!starting && !force && moved <= 24 && resized <= 8) return;
     g.inputTarget = target;
     g.inputLayoutDirty = false;
     if (left+"px" === style.left && top+"px" === style.top && width+"px" === style.width &&
@@ -3856,6 +3855,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     g.composing = false;
     if (cancelComposition) g.imeCommitFrame = 1;
     g.compositionText = "";
+    g.pendingPreedit = undefined;
     g.lastCompositionReading = "";
     g.lastCompositionSyllables = [];
     if (g.wrongPick) clearWrongPick();
@@ -3900,12 +3900,6 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     return count;
   }
 
-  function compositionDisplay(value) {
-    const chars = Array.from(value);
-    return contextReadings(value).map((reading,i) => reading || chars[i]).join("")
-      .replace(/[^ㄅ-ㄩˊˇˋ˙\s]/g,"");
-  }
-
   function composeLock(value) {
     const g = flight;
     g.compositionText = value;
@@ -3921,8 +3915,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       updateFlightTag(target);
       if (g.partialMatch) target.flashUntil = Math.max(target.flashUntil,g.time+.08);
     }
-    flightStatus((g.partialMatch ? "鎖定　" : "組字中　") + compositionDisplay(value));
-    paintFlightTyped();
+    flightStatus((g.partialMatch ? "鎖定　" : "組字中　") + value);
   }
 
   function focusFlightInput() {
@@ -3988,36 +3981,40 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
         if (!event.repeat) fireRaw(event.code);
       }
     };
-    input.addEventListener("compositionstart", () => {
-      if (flight.phase !== "active" || flight.raw) return;
-      clearWrongPick();
-      flight.lastCompositionReading = "";
-      flight.committed = null;
-      flight.ignoreInputUntil = 0;
-      if (!flight.composing) {
-        paintFlightTyped(undefined, true);
-        if (flight.lock) pinFlightPlate(flight.lock);
-        layoutFlightInput(true);
-        flight.composing = true;
-      }
-      composeLock("");
-    });
-    input.addEventListener("compositionupdate", event => {
-      if (flight.phase !== "active" || !flight.composing) return;
-      const value = event.data || "";
+    // Keep readings available for a commit that arrives before the next animation frame.
+    const queuePreedit = event => {
+      const value = event.data || input.value;
+      flight.pendingPreedit = value;
       const syllables = (value.match(/[ㄅ-ㄩˊˇˋ˙\s]+|[^\s]/gu) || []).flatMap(part =>
         /^[ㄅ-ㄩˊˇˋ˙\s]+$/.test(part) ? splitReading(part) : [readingOf(part)]);
       if (syllables.some(Boolean)) {
         flight.lastCompositionSyllables = syllables;
         flight.lastCompositionReading = syllables.join("");
       }
-      composeLock(value);
+    };
+    input.addEventListener("compositionstart", () => {
+      if (flight.phase !== "active" || flight.raw) return;
+      clearWrongPick();
+      flight.lastCompositionReading = "";
+      flight.committed = null;
+      flight.ignoreInputUntil = 0;
+      if (flight.composing) return;
+      flight.composing = true;
+      composeLock("");
+      paintFlightTyped();
+      pinFlightPlate(flight.lock);
+      layoutFlightInput(true);
+    });
+    input.addEventListener("compositionupdate", event => {
+      if (flight.phase === "active" && flight.composing) queuePreedit(event);
     });
     input.addEventListener("compositionend", event => {
       const g = flight;
       if (!g.composing) { input.value = g.wrongPick?.ch || ""; return; }
       g.composing = false;
       g.imeCommitFrame = 1;
+      if (!g.lock && g.pendingPreedit) composeLock(g.pendingPreedit);
+      g.pendingPreedit = undefined;
       input.value = "";
       g.compositionText = "";
       g.partialMatch = false;
@@ -4032,7 +4029,10 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     });
     input.oninput = event => {
       const g = flight;
-      if (g.composing) return;
+      if (g.composing) {
+        if (g.phase === "active") queuePreedit(event);
+        return;
+      }
       const pick = g.wrongPick;
       let value = input.value;
       const fromComposition = event.isComposing || /composition/i.test(event.inputType);
@@ -4355,7 +4355,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
   function displayTypedChar(ch) {
     if (ch == null || ch === "") return ch;
     if (isSkippableSpace(ch)) return "〔空格〕";
-    if (/[A-Za-z]/.test(ch)) return CODE_TO_ZHUYIN[ch] || compositionDisplay(ch) || ch;
+    if (/[A-Za-z]/.test(ch)) return CODE_TO_ZHUYIN[ch] || ch;
     if (/[A-Za-z0-9]/.test(ch)) return String.fromCharCode(ch.charCodeAt(0)+0xFEE0);
     return ch;
   }
@@ -8179,6 +8179,11 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       g.inputPhase = g.phase;
       g.inputPanel = g.panel;
       g.inputLayoutDirty = true;
+    }
+    if (g.composing && g.pendingPreedit !== undefined) {
+      const value = g.pendingPreedit;
+      g.pendingPreedit = undefined;
+      if (value !== g.compositionText) composeLock(value);
     }
     drawFlightFrame(dt,elapsed);
     if (g.imeCommitFrame) g.imeCommitFrame--;
