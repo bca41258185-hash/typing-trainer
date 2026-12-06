@@ -659,6 +659,14 @@ html,body { margin:0; background:#030818; color:#edfaff; }
 }
 #flight-message .brief-alert { color:#ffe29e; }
 #flight-message .flight-actions .btn-primary { order:-1; }
+#flight-share { border-top:1px solid #31546a; margin-top:4px; padding-top:4px; }
+#flight-share .flight-actions { gap:6px; }
+#flight-share button { padding:6px 10px; min-height:40px; font-size:14px; }
+#share-status { display:block; color:#bafff8; font-size:13px; text-align:center; }
+#share-status:empty { height:0; }
+@media (max-width:599px) {
+  #flight-message.result #sortie-radar { height:clamp(145px,23dvh,200px); }
+}
 #view-game #battle-heading {
   display:flex; flex:none; align-items:center; flex-wrap:wrap; gap:0 12px; padding:2px 10px;
 }
@@ -2798,6 +2806,14 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
             <h2 id="flight-title"></h2><p id="flight-description"></p>
             <div id="flight-result" class="flight-result" hidden></div>
             <div class="flight-actions"><button id="flight-start"></button><button id="flight-next" hidden>下一關</button><button id="flight-return">返回</button></div>
+            <div id="flight-share" hidden>
+              <div class="flight-actions">
+                <button type="button" class="btn-secondary" id="share-image">分享戰績</button>
+                <button type="button" class="btn-ghost" id="share-download">下載圖片</button>
+                <button type="button" class="btn-ghost" id="share-challenge">複製挑戰</button>
+              </div>
+              <output id="share-status" role="status"></output>
+            </div>
           </div>
         </div>
       </div>`;
@@ -4076,7 +4092,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
         backFlight();
       }
       if (event.key === "Enter" && !event.isComposing && flight.phase !== "active" &&
-          !event.target.closest("input,select,textarea,[contenteditable],#map-view-toggle,#flight-panel[data-view=map] .mission-node,#flight-panel[data-view=records] [data-route=map]")) {
+          !event.target.closest("input,select,textarea,[contenteditable],#map-view-toggle,#flight-share button,#flight-panel[data-view=map] .mission-node,#flight-panel[data-view=records] [data-route=map]")) {
         const primary = [...$("view-game").querySelectorAll(".btn-primary")].find(button => button.offsetWidth && !button.disabled);
         if (primary) {
           event.preventDefault();
@@ -4832,7 +4848,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     back.className = paused || result ? "btn-secondary" : "btn-ghost";
     back.innerHTML = paused ? "放棄並返回" : (g.phase === "briefing" ? "返回星圖" :
       g.returnPanel === "map" ? "回星圖" : "回無盡模式") + " <kbd>Esc</kbd>";
-    $("flight-result").hidden = $("flight-next").hidden = true;
+    $("flight-result").hidden = $("flight-next").hidden = $("flight-share").hidden = true;
     $("flight-message").hidden = false;
     syncFlightNavigation();
   }
@@ -4876,8 +4892,10 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     const mean = ranked.reduce((sum,[,score]) => sum+score,0)/ranked.length;
     const [[leader,top],[,second]] = ranked;
     const spread = top-ranked.at(-1)[1];
-    const rank = mean >= 75 && spread <= 20 ? "balanced" :
-      mean >= 40 && top >= 70 && top > second ? leader : "rookie";
+    const uniqueLeader = top > second;
+    const balanced = (mean >= 75 && spread <= 25) || (!uniqueLeader && mean >= 70);
+    const rank = mean < 40 ? "rookie" :
+      balanced || top < 70 || !uniqueLeader ? "balanced" : leader;
     const [title,flavour] = SORTIE_TITLES[rank];
     return {title,flavour};
   }
@@ -5038,6 +5056,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     },false);
     result.innerHTML = renderSortieRadar(radar,g.raw);
     result.hidden = false;
+    bindShareCard(g,summary,radar);
     if (!mission.endless) {
       const progress = Math.max(0,Math.min(completion,acc));
       const deficit = value => value >= 95 ? "達標" : "差 " + (Math.ceil((95-value)*10)/10).toFixed(1) + " 個百分點";
@@ -5062,6 +5081,209 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
         $("flight-return").className = "btn-ghost";
       }
     }
+  }
+
+  const SHARE_GAME = "宇宙戰艦打字訓練";
+  const SHARE_URL = "https://bca41258185-hash.github.io/typing-trainer/";
+
+  function drawShareCard(card) {
+    const canvas = document.createElement("canvas");
+    canvas.width = 1080;
+    canvas.height = 1350;
+    const ctx = canvas.getContext("2d");
+    const cyan = "#81fff1", gold = "#ffda92", white = "#eefaff", muted = "#a8ccde";
+    const font = '"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif';
+    const label = (text,x,y,size,color = white,weight = 600,maxWidth = 920) => {
+      ctx.font = weight + " " + size + "px " + font;
+      ctx.fillStyle = color;
+      ctx.fillText(text,x,y,maxWidth);
+    };
+    const path = (points,closed = false) => {
+      ctx.beginPath();
+      ctx.moveTo(...points[0]);
+      for (const point of points.slice(1)) ctx.lineTo(...point);
+      if (closed) ctx.closePath();
+    };
+    const line = (points,color,width = 2) => {
+      path(points);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.stroke();
+    };
+
+    const background = ctx.createRadialGradient(540,640,25,540,640,770);
+    background.addColorStop(0,"#143955");
+    background.addColorStop(.65,"#091b32");
+    background.addColorStop(1,"#050d1e");
+    ctx.fillStyle = background;
+    ctx.fillRect(0,0,1080,1350);
+    for (let i = 0; i < 95; i++) {
+      ctx.fillStyle = i%9 === 0 ? "#81fff170" : "#a4d5ee30";
+      const size = i%9 === 0 ? 3 : 2;
+      ctx.fillRect(44+i*307%992,42+i*137%1266,size,size);
+    }
+    path([[32,98],[98,32],[982,32],[1048,98],[1048,1252],[982,1318],[98,1318],[32,1252]],true);
+    ctx.strokeStyle = "#3f7b96";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    line([[32,154],[32,98],[98,32],[178,32]],cyan,4);
+    line([[902,1318],[982,1318],[1048,1252],[1048,1196]],cyan,4);
+
+    label(SHARE_GAME,76,108,36,cyan,800);
+    const date = new Intl.DateTimeFormat("zh-TW",{timeZone:"Asia/Taipei",dateStyle:"medium"}).format(card.date);
+    ctx.textAlign = "right";
+    label(date,1004,108,28,muted);
+    ctx.textAlign = "left";
+    line([[76,139],[1004,139]],"#356582");
+    line([[76,139],[248,139]],gold,4);
+    label(card.title,76,248,88,gold,900);
+    label(card.flavour,80,304,33);
+    label(card.mode,80,361,29,muted);
+
+    const axes = Object.entries(SORTIE_AXES);
+    const point = (i,r) => [540+r*Math.sin(i*Math.PI/3),665-r*Math.cos(i*Math.PI/3)];
+    const radius = 187;
+    const ring = r => axes.map((_,i) => point(i,r));
+    for (const scale of [.25,.5,.75,1]) {
+      path(ring(radius*scale),true);
+      ctx.strokeStyle = scale === 1 ? "#5188a0" : "#315c75";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+    ring(radius).forEach(end => line([[540,665],end],"#416c85"));
+    const current = axes.map(([key],i) => point(i,radius*card.scores[key]/100));
+    path(current,true);
+    ctx.fillStyle = "#48f3e844";
+    ctx.fill();
+    const previous = axes.map(([key],i) => Number.isFinite(card.best[key]) ? point(i,radius*card.best[key]/100) : null);
+    ctx.setLineDash([10,8]);
+    previous.forEach((start,i) => {
+      const end = previous[(i+1)%axes.length];
+      if (start && end) line([start,end],gold,3);
+    });
+    ctx.setLineDash([]);
+    ctx.shadowColor = cyan;
+    ctx.shadowBlur = 15;
+    line([...current,current[0]],cyan,4);
+    ctx.shadowBlur = 0;
+    current.forEach(([x,y],i) => {
+      ctx.beginPath();
+      ctx.arc(x,y,6,0,2*Math.PI);
+      ctx.fillStyle = card.improved.includes(axes[i][0]) ? gold : cyan;
+      ctx.fill();
+    });
+    ctx.textAlign = "center";
+    const positions = [[540,418],[815,528],[815,765],[540,895],[265,765],[265,528]];
+    axes.forEach(([key,name],i) => {
+      const [x,y] = positions[i];
+      label(name,x,y,30,muted);
+      const value = card.raw && key === "pick" ? "不適用" : Math.round(card.scores[key]);
+      label(value,x,y+43,40,white,800);
+    });
+    const hasBest = previous.some((start,i) => start && previous[(i+1)%axes.length]);
+    const legend = (x,color,name) => {
+      line([[x-96,973],[x-52,973]],color,4);
+      ctx.setLineDash([]);
+      label(name,x-35,981,26,color,700);
+    };
+    ctx.textAlign = "left";
+    legend(hasBest ? 432 : 565,cyan,"本場");
+    if (hasBest) {
+      ctx.setLineDash([9,7]);
+      legend(670,gold,"先前最佳");
+    }
+
+    ctx.fillStyle = "#09172a";
+    ctx.fillRect(76,1012,928,171);
+    ctx.strokeStyle = "#386980";
+    ctx.strokeRect(76,1012,928,171);
+    ctx.textAlign = "center";
+    const stats = [[card.speed,card.unit],[card.acc.toFixed(1)+"%","正確率"],
+      [card.bestCombo,"最高連擊"],card.endless ? [card.endlessDifficulty,"難度"] : [card.stars+" / 3","戰役星數"]];
+    stats.forEach(([value,name],i) => {
+      const x = 76 + 232*i;
+      if (i) line([[x,1042],[x,1153]],"#294961");
+      label(value,x+116,1094,51,i === 3 ? gold : white,850,202);
+      label(name,x+116,1146,29,muted);
+    });
+    label(SHARE_URL,540,1263,31,cyan,650);
+    return canvas;
+  }
+
+  function bindShareCard(g,summary,radar) {
+    const {mission} = g;
+    const {raw} = g;
+    const {title,flavour} = sortieTitle(radar.scores,raw);
+    const topic = TOPIC_FIELDS[mission.type] && !raw ? " · 主題 " + topicData(g.topic).name : "";
+    const drill = raw ? "注音鍵位" : mission.type === "sentence" ? "句子" : "詞語";
+    const mode = mission.endless ? mission.title + " · " + drill + topic + " · 難度 " + g.endlessDifficulty :
+      "戰役 · " + (raw ? "注音鍵位 · " : "") + mission.title + topic;
+    summary.shareDate ??= new Date().toISOString();
+    summary.shareMode ??= mode;
+    const card = {...summary,...radar,title,flavour,mode:summary.shareMode,date:new Date(summary.shareDate)};
+    const challengeText = () => "我在" + SHARE_GAME + "拿到『" + title + "』，每分鐘 " +
+      summary.speed + (raw ? " 鍵" : " 字") + (mission.endless ? "（無盡難度 " + card.endlessDifficulty + "）" : "") +
+      "，來挑戰我：" + SHARE_URL;
+    const canvas = Promise.resolve(document.fonts?.ready).then(() => drawShareCard(card));
+    const png = canvas.then(image => new Promise(resolve => image.toBlob(resolve,"image/png")));
+    const filename = "宇宙戰艦-" + title + ".png";
+    let file;
+    const prepared = png.then(blob => {
+      if (blob) file = new File([blob],filename,{type:"image/png"});
+      return blob;
+    }).catch(() => null);
+    const toBlob = async () => {
+      const blob = await prepared;
+      if (!blob) throw new Error("無法產生戰績圖片");
+      return blob;
+    };
+    if (flightDebug) window.__shareCard = {toBlob,toDataURL:async () => (await canvas).toDataURL("image/png"),challengeText};
+    const status = $("share-status");
+    const share = $("share-image");
+    const report = message => {
+      if (share.onclick === shareImage && !$("flight-share").hidden) status.textContent = message;
+    };
+    async function shareImage() {
+      try {
+        if (file && navigator.share && navigator.canShare?.({files:[file]})) {
+          await navigator.share({files:[file],text:challengeText()});
+          report("已分享");
+          return;
+        }
+        await navigator.clipboard.write([new ClipboardItem({"image/png":toBlob()})]);
+        report("已複製圖片");
+      } catch (error) {
+        if (error.name !== "AbortError") report("無法分享圖片，請選擇下載圖片。");
+      }
+    }
+    share.onclick = shareImage;
+    share.disabled = true;
+    prepared.then(() => {
+      if (share.onclick === shareImage) share.disabled = false;
+    });
+    $("share-download").onclick = async () => {
+      try {
+        const url = URL.createObjectURL(await toBlob());
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = filename;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url),1000);
+        report("已下載");
+      } catch {
+        report("無法下載圖片，請再試一次。");
+      }
+    };
+    $("share-challenge").onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(challengeText());
+        report("已複製挑戰文字");
+      } catch {
+        report("無法複製挑戰文字，請確認瀏覽器的剪貼簿權限。");
+      }
+    };
+    status.textContent = "";
+    $("flight-share").hidden = false;
   }
 
   function tempo() {

@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict');
 const path = require('node:path');
+const fs = require('node:fs/promises');
 const {chromium} = require(process.env.PLAYWRIGHT_MODULE ||
   '/home/box/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
 const base = process.env.BASE || 'http://127.0.0.1:8766/index.html';
@@ -22,7 +23,7 @@ async function open(browser, query, hash, viewport = {width: 1280, height: 720},
 
 const key = 'typing-trainer:v1';
 const shot = (page, name) => page.screenshot({
-  path: path.join(__dirname, '..', 'review', 'r27-radar-' + name + '.png'),
+  path: path.join(__dirname, '..', 'review', 'r27-share-result-' + name + '.png'),
   animations: 'disabled'
 });
 const saved = page => page.evaluate(key => JSON.parse(localStorage.getItem(key)).pilot.radarBest, key);
@@ -47,7 +48,10 @@ async function rules(page) {
       name(Object.keys(axes).map((_, j) => i === j ? 90 : 50)));
     const titles = [
       name([30, 30, 30, 30, 30, 30]), name([90, 82, 85, 80, 83, 82]),
-      ...dominant, name([80, 80, 50, 50, 50, 50]), name([80, 50, 50, 50, 100, 50], true)
+      ...dominant, name([80, 80, 50, 50, 50, 50]),
+      name([97, 100, 86, 88, 100, 71]), name([90, 65, 79, 76, 75, 75]),
+      name([100, 100, 55, 55, 55, 55]), name([100, 99, 88, 81, 80, 74]),
+      name([65, 60, 55, 50, 45, 40]), name([80, 50, 50, 50, 100, 50], true)
     ];
     return {scores, titles};
   });
@@ -65,7 +69,8 @@ async function rules(page) {
   assert.ok(Math.abs(scores[6].pressure - 100*(.3 + .7/22)) < 1e-9);
   assert.equal(scores[7].pressure, 100);
   assert.deepEqual(titles, ['新兵', '鈞金戰艦', '閃電突擊手', '精準狙擊手', '連擊狂人',
-    '迅雷反射', '選字名家', '鐵壁艦長', '新兵', '閃電突擊手']);
+    '迅雷反射', '選字名家', '鐵壁艦長', '鈞金戰艦', '鈞金戰艦', '鈞金戰艦',
+    '鈞金戰艦', '閃電突擊手', '鈞金戰艦', '閃電突擊手']);
 }
 
 async function finish(page, overrides = {}, flags = {}) {
@@ -96,6 +101,63 @@ async function result(page, renderer, endless = false) {
     assert.ok(await page.locator('#flight-next').isVisible());
   }
   assert.ok(await page.locator('#flight-start').isVisible());
+  for (const name of ['分享戰績', '下載圖片', '複製挑戰']) {
+    assert.ok(await page.getByRole('button', {name, exact: true}).isVisible());
+  }
+  assert.deepEqual(page.logs, []);
+}
+
+async function shareCard(page, filename, endless = false) {
+  const {type, width, height, data, challenge, title, speed} = await page.evaluate(async () => {
+    const blob = await __shareCard.toBlob();
+    const bitmap = await createImageBitmap(blob);
+    const {width, height} = bitmap;
+    bitmap.close();
+    return {type: blob.type, width, height, data: await __shareCard.toDataURL(),
+      challenge: __shareCard.challengeText(), speed: __flightDebug.result.speed,
+      title: document.querySelector('.sortie-radar strong').textContent};
+  });
+  assert.equal(type, 'image/png');
+  assert.deepEqual([width, height], [1080, 1350]);
+  assert.match(data, /^data:image\/png;base64,/);
+  const png = Buffer.from(data.split(',')[1], 'base64');
+  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1080, 1350]);
+  assert.ok(challenge.includes(title));
+  assert.ok(challenge.includes('宇宙戰艦打字訓練'));
+  assert.ok(challenge.includes('https://bca41258185-hash.github.io/typing-trainer/'));
+  assert.ok(challenge.includes('每分鐘 ' + speed + (endless ? ' 鍵' : ' 字')));
+  if (endless) assert.match(challenge, /無盡難度 80/);
+  if (filename) await fs.writeFile(path.join(__dirname, '..', 'review', filename), png);
+  assert.deepEqual(page.logs, []);
+}
+
+async function shareActions(page) {
+  await page.evaluate(() => {
+    Object.defineProperties(navigator, {
+      canShare: {configurable: true, value: ({files}) => files[0]?.type === 'image/png'},
+      share: {configurable: true, value: ({files, text}) => {
+        window.sharedResult = {name: files[0].name, text};
+      }},
+      clipboard: {configurable: true, value: {
+        write: async ([item]) => { window.copiedType = (await item.getType('image/png')).type; },
+        writeText: async text => { window.copiedResult = text; }
+      }}
+    });
+  });
+  const image = page.getByRole('button', {name: '分享戰績', exact: true});
+  await image.click();
+  assert.match(await page.evaluate(() => sharedResult.name), /^宇宙戰艦-.+\.png$/);
+  assert.equal(await page.evaluate(() => sharedResult.text), await page.evaluate(() => __shareCard.challengeText()));
+  await page.evaluate(() => { delete navigator.canShare; delete navigator.share; });
+  await image.click();
+  await page.waitForFunction(() => document.querySelector('#share-status').textContent === '已複製圖片');
+  assert.equal(await page.evaluate(() => copiedType), 'image/png');
+  await page.getByRole('button', {name: '複製挑戰', exact: true}).press('Enter');
+  assert.equal(await page.evaluate(() => copiedResult), await page.evaluate(() => __shareCard.challengeText()));
+  const [download] = await Promise.all([page.waitForEvent('download'),
+    page.getByRole('button', {name: '下載圖片', exact: true}).click()]);
+  assert.match(download.suggestedFilename(), /^宇宙戰艦-.+\.png$/);
+  assert.equal(await download.failure(), null);
   assert.deepEqual(page.logs, []);
 }
 
@@ -112,6 +174,11 @@ async function layout(page, selectors) {
     };
   }, selectors);
   const {card, children, hud, height, screenWidth} = boxes;
+  for (const share of ['#share-image', '#share-download', '#share-challenge']) {
+    assert.ok(await page.locator(share).evaluate(el =>
+      document.elementFromPoint(el.getBoundingClientRect().x + el.offsetWidth/2,
+        el.getBoundingClientRect().y + el.offsetHeight/2) === el));
+  }
   assert.ok(boxes.width <= 2 && card.top >= hud.bottom && card.bottom <= height, JSON.stringify(boxes));
   for (const box of children) {
     assert.ok(box.top >= card.top && box.bottom <= card.bottom && box.left >= 0 && box.right <= screenWidth,
@@ -121,7 +188,7 @@ async function layout(page, selectors) {
 
 async function campaign(browser, phone = false) {
   const renderer = phone ? 'canvas2d' : 'webgl';
-  const page = await open(browser, '?debug=1' + (phone ? '&renderer=2d' : ''), '#brief/12',
+  const page = await open(browser, '?debug=1' + (phone ? '&renderer=2d' : ''), '#brief/13',
     phone ? {width: 390, height: 844} : undefined,
     {ctx: phone ? {isMobile: true, hasTouch: true, deviceScaleFactor: 1, reducedMotion: 'reduce'} : {}});
   await page.locator('#flight-debug').evaluate(el => { el.open = false; });
@@ -141,8 +208,10 @@ async function campaign(browser, phone = false) {
   assert.match(await page.locator('#sortie-radar').getAttribute('aria-label'), /速度 97（新紀錄）/);
   if (phone) assert.equal(await page.locator('.sortie-reveal').count(), 0);
   else assert.equal(await page.locator('.sortie-sweep').evaluate(el => getComputedStyle(el).animationName), 'sortie-scan');
-  await layout(page, ['#sortie-radar', '.sortie-radar figcaption', '.sortie-legend', '.flight-stars', '#flight-start', '#flight-next', '#flight-return']);
+  await layout(page, ['#sortie-radar', '.sortie-radar figcaption', '.sortie-legend', '.flight-stars', '#flight-start', '#flight-next', '#flight-return', '#share-image', '#share-download', '#share-challenge']);
+  await shareCard(page, phone ? null : 'r27-share-card.png');
   await shot(page, phone ? 'phone' : 'desktop');
+  if (!phone) await shareActions(page);
   const storedSecond = await saved(page);
   assert.equal(storedSecond.byKey[missionKey].axes.speed, 29/30*100);
   await page.reload();
@@ -176,7 +245,8 @@ async function endless(browser, phone = false) {
   await finish(page, {scoredUnits: 60, bestCombo: 25});
   await result(page, renderer, true);
   assert.ok(await page.locator('.sortie-best polyline').count() > 0);
-  await layout(page, ['#sortie-radar', '.sortie-legend', '#flight-description', '#flight-start', '#flight-return']);
+  await layout(page, ['#sortie-radar', '.sortie-legend', '#flight-description', '#flight-start', '#flight-return', '#share-image', '#share-download', '#share-challenge']);
+  await shareCard(page, phone ? null : 'r27-share-card-endless.png', true);
   if (!phone) await shot(page, 'endless');
   await page.context().close();
 }
@@ -191,7 +261,7 @@ async function endless(browser, phone = false) {
     await campaign(browser, true);
     await endless(browser);
     await endless(browser, true);
-    console.log('PASS R27 radar scoring, titles, bests, reload/abandon, desktop WebGL, 2D endless, and 390×844 campaign/endless including reduced motion');
+    console.log('PASS R27 radar scoring, titles, bests, reload/abandon, desktop WebGL, 2D endless, and 390×844 campaign/endless including reduced motion, PNG exports and share actions');
   } finally {
     await browser.close();
   }
