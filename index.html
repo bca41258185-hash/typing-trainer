@@ -109,7 +109,8 @@ button { cursor:pointer; }
   padding:3px 7px; border:3px solid #38c8e0; border-radius:8px;
   background:#030916; z-index:1; color:#fff; text-align:center; line-height:1.15;
   box-shadow:0 0 11px #10b7ff80;
-  transform:translate3d(var(--x,0px),var(--y,0px),0) translate(-50%,-50%) scale(var(--tag-scale,1));
+  transform-origin:top left;
+  transform:translate3d(var(--x,0px),var(--y,0px),0) scale(var(--tag-scale,1));
 }
 .flight-tag strong {
   font-size:24px; overflow-wrap:anywhere; paint-order:stroke fill;
@@ -174,11 +175,13 @@ button { cursor:pointer; }
 .flight-tag .target-step.tone { font-size:27px; font-weight:900; }
 .flight-tag .target-step.done { color:#83fff0; text-decoration:underline; text-underline-offset:2px; }
 .flight-tag .target-step.current, .target-line mark { background:#fff1a0; color:#101d30; font-weight:900; }
-.flight-tag .target-step.current { font-size:30px; z-index:1; }
+.flight-tag .target-step { font-weight:900; }
+.flight-tag .target-step.current { z-index:1; }
 .flight-tag.cruiser.locked { --tag-scale:1; max-width:calc(100cqw - 16px); }
 .flight-tag.cruiser strong { display:flex; flex-wrap:wrap; justify-content:center; gap:4px; }
 .flight-tag.cruiser.locked strong { font-size:34px; }
-.flight-tag.danger, .flight-tag.cruiser.locked.danger { max-width:calc((100cqw - 46px) / var(--tag-scale,1)); }
+.flight-tag.danger:not(.locked), .flight-tag.locked:not(.passage) { max-width:calc((100cqw - 46px) / var(--tag-scale,1)); }
+.flight-tag.pinned:is(.locked,.passage) { width:var(--pinned-width); height:var(--pinned-height); max-width:none; }
 .armor-unit {
   display:grid; justify-items:center; align-content:start; gap:3px;
   min-width:32px; padding:3px 4px; border:1px solid #509cb9; border-radius:4px;
@@ -193,7 +196,7 @@ button { cursor:pointer; }
 .flight-tag[data-variant="shielded"] .armor-unit small { font-size:15px; }
 .flight-tag.extra { padding:2px 5px; min-width:36px; }
 .flight-tag.extra strong,
-.flight-tag.extra .target-step:not(.current) { font-size:19px; }
+.flight-tag.extra .target-step { font-size:19px; }
 .flight-tag.attack-warning { border-color:#ffc466; box-shadow:0 0 12px #ffad49a0; }
 @media (prefers-reduced-motion:no-preference) {
   .flight-tag.attack-warning:not(.miss,.wrong-pick) { animation:attack-pulse .4s ease-in-out infinite alternate; }
@@ -228,6 +231,7 @@ button { cursor:pointer; }
 }
 
 .target-compose { width:100%; color:#fff; font-size:22px; overflow-wrap:anywhere; }
+.flight-tag.locked .target-compose { position:absolute; left:0; top:100%; z-index:1; }
 .target-compose.target-error { color:#ffdce4; font-size:16px; }
 
 .flight-warning { position:absolute; z-index:12; inset:0; pointer-events:none;
@@ -454,7 +458,9 @@ html,body { margin:0; background:#030818; color:#edfaff; }
   display:grid; grid-template-columns:subgrid; grid-column:1 / -1; align-items:end;
   min-height:1.15em;
 }
-.target-typing:has(> :only-child) { min-width:3em; }
+.target-typing .typed-input-row { min-height:1.63em; }
+.target-typing:has(> :only-child) .typed-ch,
+.target-typing .typed-cursor { width:4.25em; }
 .target-typing .typed-k {
   align-self:center; margin-right:3px; color:#9ed8e5; font-size:12px; white-space:nowrap;
 }
@@ -462,6 +468,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
   display:grid; justify-items:center; align-content:end; min-width:1em;
   color:#f7ffff; white-space:nowrap;
 }
+.target-typing .typed-input-row .typed-ch { contain:inline-size; }
 .target-typing .typed-ch small {
   color:#ffd36a; font-size:.48em; font-weight:800; line-height:1;
 }
@@ -470,8 +477,8 @@ html,body { margin:0; background:#030818; color:#edfaff; }
 .target-typing .typed-ch.space { font-size:.52em; color:#9ad4e0; }
 .target-typing .typed-ch:is(.homophone,.wrong) { color:#ff6a4d; }
 .target-typing .typed-ch.composing {
-  color:#fff8c6; padding:0 .12em; border-bottom:2px solid #ffe38a; background:#3a2c0680;
-  max-width:3.5em; white-space:normal; overflow-wrap:anywhere;
+  color:#fff8c6; box-shadow:inset 0 -2px #ffe38a; background:#3a2c0680;
+  display:block; overflow:hidden;
 }
 .target-typing .typed-blank { color:#6c8b98; }
 .target-typing .typed-ellipsis { color:#9ed8e5; font-size:.55em; }
@@ -1710,6 +1717,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     }
     showFlightRenderer(false);
     const size = () => {
+      flight.inputLayoutDirty = true;
       flight.canvasWidth = canvas.clientWidth;
       flight.canvasHeight = canvas.clientHeight;
     };
@@ -1717,6 +1725,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     new ResizeObserver(size).observe(canvas);
     const viewport = window.visualViewport;
     viewport?.addEventListener("resize", () => {
+      flight.inputLayoutDirty = true;
       $("view-game").style.setProperty("--viewport-height", viewport.scale === 1 ? viewport.height + "px" : "100dvh");
     });
     syncFlightQuality();
@@ -2397,10 +2406,10 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     g.lastHit = {at:g.time, raw:g.raw, enemy, targetChars, typed, cursor};
   }
 
-  function paintFlightTyped(width = $("flight-stage").clientWidth) {
+  function paintFlightTyped(width = $("flight-stage").clientWidth, starting = false) {
     const g = flight;
     const recentMiss = g.lastMiss && g.time-g.lastMiss.at < 2.5 ? g.lastMiss : null;
-    const composingTarget = g.composing && (g.enemies.includes(g.typedTarget) ? g.typedTarget : nearestEnemy());
+    const composingTarget = (g.composing || starting) && (g.enemies.includes(g.typedTarget) ? g.typedTarget : nearestEnemy());
     const enemy = g.lock || g.wrongPick?.enemy || composingTarget || recentMiss?.enemy;
     const target = g.enemies.includes(enemy) ? enemy : null;
     if (g.typedTarget !== target) {
@@ -2416,7 +2425,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     const pick = g.wrongPick?.enemy === target ? g.wrongPick : null;
     const cursor = g.raw ? target.rawOffset : target.progress;
     // Leave room for the labels and the wider live-composition cell.
-    const radius = Math.max(0,Math.min(target.line ? 4 : 7,Math.floor((width-148)/68)));
+    const radius = Math.max(0,Math.min(target.line ? 3 : 7,Math.floor((width-198)/72)));
     const snapshot = g.lastHit?.enemy === target && g.lastHit.cursor === cursor && g.lastHit.raw === g.raw ?
       g.lastHit : null;
     const state = JSON.stringify([cursor,composingView,miss?.ch,miss?.expected,pick?.ch,pick?.expected,pick?.kind,radius]);
@@ -2468,7 +2477,9 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     if (windowed.dotsLeft) addDots();
     windowed.chars.forEach((ch,i) => {
       const index = windowed.begin+i;
-      goal.append(typedCharCell(ch,index === cursor ? "current" : ""));
+      const goalCell = typedCharCell(ch,index === cursor ? "current" : "");
+      if (index === cursor) goalCell.classList.add("typed-cursor");
+      goal.append(goalCell);
       const entry = typed[index];
       const shown = entry?.ch ?? (isSkippableSpace(ch) ? ch : "");
       mine.append(typedCharCell(shown,entry?.status,entry?.expected));
@@ -2478,20 +2489,76 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     body.replaceChildren(goal,mine);
   }
 
-  function layoutFlightInput() {
-    const row = flight.typedTarget?.typing.querySelector(".typed-input-row");
-    if (!row) return;
+  function layoutFlightInput(starting = false) {
+    const g = flight;
+    if (g.composing || g.imeCommitFrame) return;
+    const target = g.typedTarget;
+    if (!target) return;
+    const force = g.inputTarget !== target || g.inputLayoutDirty;
+    if (!starting && !force && (target.plateEase || g.time < g.inputProbeAt + .125)) return;
+    g.inputProbeAt = g.time;
+    const row = target.typing.querySelector(".typed-input-row");
+    if (!row || !row.offsetHeight) return;
     const input = $("flight-input");
     const stage = $("flight-stage").getBoundingClientRect();
     const box = row.getBoundingClientRect();
-    const fontSize = parseFloat(getComputedStyle(row).fontSize) * (box.height/row.offsetHeight);
-    // Only write geometry after the plates have been laid out in the render frame.
-    const geometry = {left:box.left-stage.left,top:box.top-stage.top,
-      width:box.width,height:box.height,fontSize};
-    for (const [property,value] of Object.entries(geometry)) {
-      const pixels = Math.round(value*10)/10 + "px";
-      if (input.style[property] !== pixels) input.style[property] = pixels;
+    const font = Math.round(parseFloat(getComputedStyle(row).fontSize) * (target.tagScale ?? 1));
+    const left = Math.round(box.left-stage.left), top = Math.round(box.top-stage.top);
+    const width = Math.round(box.width), height = Math.round(box.height);
+    const style = input.style;
+    const moved = Math.hypot(left-(parseFloat(style.left) || 0),top-(parseFloat(style.top) || 0));
+    const resized = Math.max(Math.abs(width-(parseFloat(style.width) || 160)),
+      Math.abs(height-(parseFloat(style.height) || 44)));
+    if (!force && moved <= 24 && (starting || resized <= 8)) return;
+    g.inputTarget = target;
+    g.inputLayoutDirty = false;
+    if (left+"px" === style.left && top+"px" === style.top && width+"px" === style.width &&
+        height+"px" === style.height && font+"px" === style.fontSize) return;
+    // Set the full rect together so observers and the IME see one geometry update.
+    style.cssText = `left:${left}px;top:${top}px;width:${width}px;height:${height}px;font-size:${font}px`;
+  }
+
+  function pinFlightPlate(enemy) {
+    if (!enemy?.plate || enemy.tag.classList.contains("pinned")) return;
+    const {tag} = enemy;
+    const scale = enemy.line || enemy.units ? 1 : 1.25;
+    if (enemy.tagScale !== scale) {
+      enemy.tagScale = scale;
+      tag.style.setProperty("--tag-scale",scale);
     }
+    const box = tag.getBoundingClientRect();
+    const width = box.width/scale, height = box.height/scale;
+    tag.style.setProperty("--pinned-width",width+"px");
+    tag.style.setProperty("--pinned-height",height+"px");
+    tag.classList.add("pinned");
+    const plate = enemy.plate;
+    // A newly locked label may have grown since its last regular placement.
+    const left = Math.round(Math.max(0,Math.min(flight.canvasWidth-box.width,plate.left)));
+    const top = Math.round(Math.max(0,Math.min(flight.canvasHeight-box.height,plate.top)));
+    positionFlightPlate(enemy,left,top);
+    plate.left = left;
+    plate.top = top;
+    plate.right = left + box.width;
+    plate.bottom = top + box.height;
+    plate.x = (plate.left+plate.right)/2;
+    plate.y = (plate.top+plate.bottom)/2;
+  }
+
+  function positionFlightPlate(enemy,x,y) {
+    if (enemy.tagX !== x) {
+      enemy.tagX = x;
+      enemy.tag.style.setProperty("--x",x+"px");
+    }
+    if (enemy.tagY !== y) {
+      enemy.tagY = y;
+      enemy.tag.style.setProperty("--y",y+"px");
+    }
+  }
+
+  function releaseFlightPlate(enemy) {
+    if (!enemy?.tag.classList.contains("pinned")) return;
+    enemy.tag.classList.remove("pinned");
+    enemy.plateEase = .25;
   }
 
   function positionFlightToast() {
@@ -2691,6 +2758,9 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     const g = flight;
     const previous = g.lock;
     if (previous === enemy) return;
+    releaseFlightPlate(previous);
+    if (previous && enemy?.plate) enemy.plateEase = .25;
+    g.inputLayoutDirty = true;
     g.lock = enemy;
     g.lockAt = g.time;
     g.lockChimed = false;
@@ -2699,6 +2769,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     if (enemy) updateFlightTag(enemy);
     paintNextKey();
     paintFlightTyped();
+    if (g.composing) pinFlightPlate(enemy);
   }
 
   function resetFlightInput(reason) {
@@ -2707,6 +2778,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     const cancelComposition = g.composing;
     if (cancelComposition || (g.committed && reason !== "switch")) g.ignoreInputUntil = performance.now() + 150;
     g.composing = false;
+    if (cancelComposition) g.imeCommitFrame = 1;
     g.compositionText = "";
     g.lastCompositionReading = "";
     g.lastCompositionSyllables = [];
@@ -2845,7 +2917,12 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       flight.lastCompositionReading = "";
       flight.committed = null;
       flight.ignoreInputUntil = 0;
-      flight.composing = true;
+      if (!flight.composing) {
+        paintFlightTyped(undefined, true);
+        if (flight.lock) pinFlightPlate(flight.lock);
+        layoutFlightInput(true);
+        flight.composing = true;
+      }
       composeLock("");
     });
     input.addEventListener("compositionupdate", event => {
@@ -2863,6 +2940,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       const g = flight;
       if (!g.composing) { input.value = g.wrongPick?.ch || ""; return; }
       g.composing = false;
+      g.imeCommitFrame = 1;
       input.value = "";
       g.compositionText = "";
       g.partialMatch = false;
@@ -3045,7 +3123,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     }));
     hint.hidden = !steps.length || (!g.raw && !g.hints);
     const message = pick ? wrongPickMessage(pick) : enemy.missMessage;
-    compose.hidden = !message;
+    compose.hidden = !message || (locked && g.composing);
     compose.classList.toggle("target-error",Boolean(message));
     compose.textContent = message || "";
   }
@@ -3840,9 +3918,11 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       return aim;
     }
     const weaver = enemy.variant === "weaver";
-    const lockAmplitude = enemy === flight.lock || enemy === flight.typedTarget ? (weaver ? .16 : .36) : 1;
+    const composing = enemy === flight.lock && flight.composing;
+    const lockAmplitude = composing ? 0 : enemy === flight.lock || enemy === flight.typedTarget ? (weaver ? .16 : .36) : 1;
     aim.weaveMix ??= 1;
-    aim.weaveMix += (lockAmplitude-aim.weaveMix)*Math.min(1,dt*6);
+    const composeDamping = composing ? 1-Math.exp(-dt*24) : 0;
+    aim.weaveMix += (lockAmplitude-aim.weaveMix)*(composing ? composeDamping : Math.min(1,dt*6));
     const phase = approachProgress(enemy)*(enemy.approachDuration || 0)*(profile?.weaveHz ?? 0)*2*Math.PI+enemy.seed;
     const amplitude = reduced || !profile ? 0 :
       profile.weavePx*Math.min(1,width/720,height/720)*(1-u)**1.35*aim.weaveMix;
@@ -3850,15 +3930,16 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     const jink = weaver ? Math.tanh(sine*2.6) : sine;
     const x = aim.baseX+jink*amplitude;
     const y = aim.baseY+Math.sin(phase*.78+1.2)*amplitude*.24;
-    const roll = dt && Number.isFinite(aim.x) && !reduced ?
+    const roll = dt && Number.isFinite(aim.x) && !reduced && !composing ?
       Math.max(-.54,Math.min(.54,(x-aim.x)/dt*.007*720/Math.min(width,height))) : 0;
-    aim.roll = (aim.roll || 0)+(roll-(aim.roll || 0))*Math.min(1,dt*8);
+    aim.roll = (aim.roll || 0)+(roll-(aim.roll || 0))*(composing ? composeDamping : Math.min(1,dt*8));
     aim.x = x;
     aim.y = y;
     return aim;
   }
 
   function setDepthFont(enemy) {
+    if (enemy === flight.lock) return;
     enemy.tag.style.setProperty("--depth-font",24+14*approachProgress(enemy)+"px");
   }
 
@@ -4848,13 +4929,24 @@ html,body { margin:0; background:#030818; color:#edfaff; }
 
     paintFlightTyped(width);
 
-    // Work in CSS pixels so the bounds match the DOM even at a higher canvas DPR.
-    const plates = ordered.map(enemy => {
-      const anchor = enemy.screen;
+    if (!g.composing && !g.imeCommitFrame) releaseFlightPlate(g.lock);
+    const pinned = g.lock?.tag.classList.contains("pinned") ? g.lock : null;
+    // Apply scale changes together before measuring label sizes.
+    for (const enemy of ordered) {
+      if (enemy === pinned) continue;
       const lockScale = enemy === g.lock && !enemy.line && !enemy.units ? 1.25 : 1;
       const entryScale = enemy.line || enemy === g.typedTarget ? 1 : .74+.26*Math.min(1,enemy.entry*enemy.entryDuration/.6);
       const scale = lockScale*entryScale;
-      enemy.tag.style.setProperty("--tag-scale",scale);
+      if (enemy.tagScale !== scale) {
+        enemy.tagScale = scale;
+        enemy.tag.style.setProperty("--tag-scale",scale);
+      }
+    }
+    // Work in CSS pixels so the bounds match the DOM even at a higher canvas DPR.
+    const plates = ordered.map(enemy => {
+      if (enemy === pinned) return {enemy,y:enemy.plate.y};
+      const anchor = enemy.screen;
+      const scale = enemy.tagScale;
       const halfWidth = enemy.tag.offsetWidth*scale/2;
       const halfHeight = enemy.tag.offsetHeight*scale/2;
       const offset = Math.min(82,anchor.radius)+(enemy.line ? 15 : 9)+halfHeight;
@@ -4874,6 +4966,8 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       placed.push({left:panel.left-canvas.left,right:panel.right-canvas.left,
         top:panel.top-canvas.top,bottom:panel.bottom-canvas.top});
     }
+    const pinnedBox = pinned?.plate;
+    if (pinnedBox) placed.push(pinnedBox);
     const gap = 5;
     const toast = $("flight-toast");
     const toastClearance = g.toastAnimation?.playState === "running" ?
@@ -4902,8 +4996,17 @@ html,body { margin:0; background:#030818; color:#edfaff; }
           enemy.tag.classList.contains("urgent") ? "▼ 即將撞擊" :
           enemy.tag.classList.contains("threat") ? "▼ 逼近" : "▼▼";
         if (marker.textContent !== label) marker.textContent = label;
-        if (marker.offsetWidth+hw*2+22 > width) marker.textContent = "▼";
+        if (marker.offsetWidth+(enemy === pinned ? enemy.plate.right-enemy.plate.left : hw*2)+22 > width) marker.textContent = "▼";
         markerWidth = marker.offsetWidth+6;
+      }
+      if (enemy === pinned) {
+        if (danger) {
+          const box = enemy.plate;
+          const x = Math.round(box.right+markerWidth+6 <= width ? box.right+6 : Math.max(4,box.left-markerWidth));
+          const y = Math.round(box.y-marker.offsetHeight/2);
+          marker.style.transform = `translate(${x}px,${y}px)`;
+        }
+        continue;
       }
       const clampX = x => Math.round(Math.max(hw+7,Math.min(width-hw-7,x)));
       const clampY = y => Math.round(Math.max(hh+top,Math.min(bottom-hh,y)));
@@ -4944,7 +5047,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
             for (const box of obstacles) {
               const intersection = Math.max(0,Math.min(cx+hw,box.right)-Math.max(cx-hw,box.left)) *
                 Math.max(0,Math.min(cy+hh,box.bottom)-Math.max(cy-hh,box.top));
-              overlap += intersection;
+              overlap += box === pinnedBox ? intersection*100 : intersection;
               if (enemy.aim && box === g.playerBounds && cx+hw+2 > box.left && cx-hw-2 < box.right &&
                   cy+hh+2 > box.top && cy-hh-2 < box.bottom) hitsPlayer = true;
               if (danger && box !== ownCore) {
@@ -4965,7 +5068,22 @@ html,body { margin:0; background:#030818; color:#edfaff; }
         }
       }
       if (bestX != null) {
-        enemy.plate = {x:bestX,y:bestY,left:bestX-hw,right:bestX+hw,top:bestY-hh,bottom:bestY+hh};
+        let left = Math.round(bestX-hw), top = Math.round(bestY-hh);
+        if (enemy.plateEase && enemy.plate) {
+          const dx = left-enemy.plate.left, dy = top-enemy.plate.top;
+          const distance = Math.hypot(dx,dy);
+          const mix = Math.min(1,dt/enemy.plateEase, distance ? 11/distance : 1);
+          const easedLeft = Math.round(enemy.plate.left+dx*mix);
+          const easedTop = Math.round(enemy.plate.top+dy*mix);
+          if (danger) {
+            bestMarkerX = Math.max(4,Math.min(width-markerWidth,bestMarkerX+easedLeft-left));
+            bestMarkerY += easedTop-top;
+          }
+          left = easedLeft;
+          top = easedTop;
+          enemy.plateEase = enemy.plateEase > dt || mix < 1 ? Math.max(.001,enemy.plateEase-dt) : 0;
+        }
+        enemy.plate = {x:left+hw,y:top+hh,left,right:left+2*hw,top,bottom:top+2*hh};
         enemy.markerPosition = {x:bestMarkerX,y:bestMarkerY};
       }
       placed.push(enemy.plate);
@@ -4976,16 +5094,10 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       }
     }
     for (const {enemy} of plates) {
-      const {x,y} = enemy.plate;
-      if (enemy.tagX !== x) {
-        enemy.tagX = x;
-        enemy.tag.style.setProperty("--x",x+"px");
-      }
-      if (enemy.tagY !== y) {
-        enemy.tagY = y;
-        enemy.tag.style.setProperty("--y",y+"px");
-      }
+      if (enemy === pinned) continue;
+      positionFlightPlate(enemy,enemy.plate.left,enemy.plate.top);
     }
+    if (g.composing) pinFlightPlate(g.lock);
     if (g.phase === "active") layoutFlightInput();
   }
 
@@ -5806,7 +5918,8 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       if (enemy.slot != null) ship.root.position.applyMatrix4(camera.matrixWorld);
       if (!boss) {
         ship.root.rotation.y += (Math.PI+.035*velocityX-ship.root.rotation.y)*(enemy.entry < 1 ? 1 : damping);
-        ship.root.rotation.z += ((aim?.roll ?? -.035*velocityX)-ship.root.rotation.z)*damping;
+        ship.root.rotation.z += ((g.composing && enemy === g.lock ? 0 : aim?.roll ?? -.035*velocityX)-ship.root.rotation.z)*
+          (g.composing && enemy === g.lock ? 1-Math.exp(-dt*24) : damping);
         ship.root.rotation.x += (-.14-.025*velocityY-ship.root.rotation.x)*damping;
       } else {
         ship.rotor.rotation.z = g.motionTime*.21;
@@ -5909,10 +6022,11 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       }
       const screen = ship.screen;
       const visible = projectToScreen(ship.root.position,screen);
-      enemy.tag.style.visibility = visible ? "" : "hidden";
+      enemy.tag.style.visibility = visible || enemy.tag.classList.contains("pinned") ? "" : "hidden";
       if (!visible) {
         enemy.dangerMarker.hidden = true;
-        enemy.screen = enemy.plate = null;
+        enemy.screen = null;
+        if (!enemy.tag.classList.contains("pinned")) enemy.plate = null;
         return;
       }
       const hullRadius = screen.radius;
@@ -6952,7 +7066,13 @@ html,body { margin:0; background:#030818; color:#edfaff; }
     }
     paintDamageVignette();
     advanceFlightSpeed(dt);
+    if (g.inputPhase !== g.phase || g.inputPanel !== g.panel) {
+      g.inputPhase = g.phase;
+      g.inputPanel = g.panel;
+      g.inputLayoutDirty = true;
+    }
     drawFlightFrame(dt,elapsed);
+    if (g.imeCommitFrame) g.imeCommitFrame--;
     if (flightDebug) paintFlightDebug(now,elapsed);
     flightFrame = requestAnimationFrame(animateFlight);
   }
