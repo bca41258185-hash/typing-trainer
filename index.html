@@ -4114,8 +4114,8 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     const nodes = (extra && extraPlates[variant].pop()) || createEnemyPlate();
     const {tag,word,passage,typing,hint,compose,dangerMarker} = nodes;
     tag.className = "flight-tag";
-    tag.classList.toggle("topic-word",flight.mission.type === "word");
-    tag.classList.toggle("long-text",text.length > 4 && flight.mission.type === "sentence" && flight.mission.endless);
+    tag.classList.toggle("topic-word",flight.mission?.type === "word");
+    tag.classList.toggle("long-text",text.length > 4 && flight.mission?.type === "sentence" && flight.mission?.endless);
     tag.removeAttribute("style");
     typing.hidden = true;
     typing.replaceChildren();
@@ -5387,12 +5387,13 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       if (enemy.entry < 1) return;
       const finalDepth = enemy.holdZ*.83;
       enemy.z = finalDepth+(enemy.z-finalDepth)*Math.exp(-dt/15);
-      if (g.boss && !g.warningUntil && !g.composing) {
-        // Preserve the first attack delay after removing the boss's slow drift.
-        enemy.attackAt ??= g.time + 23.5;
+      if (!g.warningUntil && !g.composing) {
+        // Motherships keep their original cadence. Sentence and essay ships
+        // also apply late pressure so an idle sortie still depletes the shield.
+        enemy.attackAt ??= g.time + (g.boss ? 23.5 : 24);
         if (g.time >= enemy.attackAt) {
-          enemy.attackAt = g.time + 16;
-          damageShield(9);
+          enemy.attackAt = g.time + (g.boss ? 16 : 12);
+          damageShield(g.boss ? 9 : 8);
         }
       }
     } else {
