@@ -383,6 +383,14 @@ html,body { margin:0; background:#030818; color:#edfaff; }
 #view-game .keyboard .key { background:var(--f); color:#132036; border:1px solid #03112750; }
 #view-game .keyboard .key.next { background:#fff7ca; outline:2px solid #f8bc51; }
 #endless-goal { width:5.2em; }
+.endless-difficulty {
+  display:grid; grid-template-columns:1fr auto; align-items:center; column-gap:12px;
+  flex:1 1 230px; min-width:0; max-width:100%; padding:6px 10px;
+  border:1px solid var(--rim); background:#061923;
+}
+.endless-difficulty output { color:var(--ice); font-variant-numeric:tabular-nums; }
+#endless-difficulty { grid-column:1/-1; width:100%; min-width:0; height:28px; margin:0; accent-color:var(--ice); }
+#endless-difficulty:focus-visible { outline:2px solid var(--ice); outline-offset:2px; }
 .flight-topic { display:inline-flex; align-items:center; gap:.55em; max-width:100%; }
 #view-game .flight-topic select { min-width:0; }
 #view-game .flight-topic[hidden] { display:none; }
@@ -2028,6 +2036,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
         topic: "mix",
         hideKeyboard: false,
         flightDifficulty: "standard",
+        endlessDifficulty: 50,
         hideFeedback: false,
         hideZhuyin: false,
         showKeyboardPosition: false,
@@ -2104,9 +2113,14 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       last:typeof data.streak?.last === "string" ? data.streak.last : null};
     data.settings = plainOf(data.settings);
     data.settings.topic = cleanTopic(data.settings.topic);
+    data.settings.endlessDifficulty = cleanEndlessDifficulty(data.settings.endlessDifficulty);
     for (const key of Object.keys(base.settings)) {
       if (typeof data.settings[key] !== typeof base.settings[key] && base.settings[key] !== null) data.settings[key] = base.settings[key];
     }
+  }
+
+  function cleanEndlessDifficulty(value) {
+    return Number.isFinite(value) && value >= 1 && value <= 100 ? Math.round(value) : 50;
   }
 
   function saveStore() {
@@ -2424,7 +2438,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     elite:   {arrival: .95, burstAt:.53, burstSeconds: .85, burstGain:2.8, sprint:.84, power:4.2, jet:1.48, weavePx:45, weaveHz:.37},
     cruiser: {arrival:1.12, burstAt:.61, burstSeconds:1.20, burstGain:1.5, sprint:.81, power:3.6, jet:1.28, weavePx:24, weaveHz:.23}
   };
-  const SCREEN_SPAWN_X = [.50,.32,.68,.26,.74];
+  const SCREEN_SPAWN_X = [.50,.32,.68,.26,.74,.15,.85];
   const ARCH_SECTORS = Object.keys(ARCH_CONTENT);
   const MISSIONS = [
     ...ZY_LESSONS.map(lesson => ({
@@ -2467,7 +2481,32 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     standard:{ capacity:4, arrivalRange:[12,20] },
     rapid:{ capacity:5, arrivalRange:[9,14] }
   };
-  const LANES = [[0,0],[-1,0],[1,0],[-.65,1],[.65,1]];
+  function endlessParams(d, t = 0) {
+    const x = (Math.min(100,Math.max(1,d))-1)/99;
+    const ramp = -Math.expm1(-Math.max(0,t)/65);
+    const pressure = x*ramp;
+    return {
+      arrivalMin:27-38*x+18*x*x-.45*ramp-2*pressure,
+      arrivalMax:37-46*x+20*x*x-.65*ramp-3*pressure,
+      needTimeMultiplier:1.52-.48*x-.04*pressure,
+      capacity:1+2.1*x+3.9*x*x+.78*pressure,
+      spawnInterval:2.6-3.4*x+1.16*x*x-.08*ramp-.12*pressure,
+      replacementInterval:1.6-1.45*x-.08*pressure,
+      impactSpacing:6-4.4*x-.55*pressure,
+      tempo:.90+.18*x+.035*pressure,
+      cruiserRate:.52*x+.10*pressure,
+      wordLengthBias:2.4*x*x+.65*pressure,
+      sentenceLengthBias:2.5*x*x+.55*pressure,
+      rawKeyBias:2.7*x*x+.55*pressure,
+      weaver:.23*x*x+.04*pressure,
+      kamikaze:.17*x*x+.04*pressure,
+      shielded:.14*x*x*x+.04*pressure,
+      launcher:.13*x*x*x+.04*pressure,
+      splitter:.12*x*x*x+.04*pressure,
+      ramMinTime:17-8*x-pressure,
+      launcherInterval:14-8*x-2*pressure
+    };
+  }
   let flight;
   let flightFrame = 0;
 
@@ -2714,6 +2753,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     };
     if (flightDebug) {
       window.__flightDebug = flight;
+      window.__endlessParams = endlessParams;
       window.__setTopic = setTopic;
       window.__contentAudit = {
         dictionary:ZHUYIN_DICT, topics:{mix:MIX_TOPIC,...TOPICS}, overrides:READ_OVERRIDES,
@@ -3137,6 +3177,11 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
             <option value="sentence">中文輸入法 · 句子</option>
           </select></label>
           ${topicPicker("endless-topic")}
+          <label class="endless-difficulty"><span>無盡難度</span>
+            <output id="endless-difficulty-value" for="endless-difficulty" aria-live="off"></output>
+            <input id="endless-difficulty" type="range" min="1" max="100" step="1"
+              aria-label="無盡難度" aria-valuemin="1" aria-valuemax="100">
+          </label>
           <label>飛行時間 <select id="endless-time">
             <option value="60">1 分鐘</option><option value="180">3 分鐘</option><option value="300">5 分鐘</option><option value="0">無盡</option>
           </select></label>
@@ -3153,6 +3198,26 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       picker.onchange = () => setTopic(picker.value);
       input.onchange = () => { picker.parentElement.hidden = input.value === "raw"; };
       $("endless-time").value = String(store.settings.endlessTime ?? 60);
+      const slider = $("endless-difficulty");
+      slider.value = store.settings.endlessDifficulty;
+      const paintDifficulty = () => {
+        const value = slider.valueAsNumber;
+        const label = ["入門","輕鬆","標準","進階","極限"][Math.floor((value-1)/20)];
+        slider.setAttribute("aria-valuenow",value);
+        $("endless-difficulty-value").textContent = value + " · " + label;
+      };
+      paintDifficulty();
+      slider.oninput = () => {
+        store.settings.endlessDifficulty = slider.valueAsNumber;
+        paintDifficulty();
+        saveStore();
+      };
+      slider.onkeydown = event => {
+        if (!["PageUp","PageDown"].includes(event.key)) return;
+        event.preventDefault();
+        slider.valueAsNumber = Math.min(100,Math.max(1,slider.valueAsNumber + (event.key === "PageUp" ? 10 : -10)));
+        slider.oninput();
+      };
     } else if (panel === "records") {
       renderRecords(pane);
       pane.querySelector("h2").insertAdjacentHTML("afterend", '<p>查看出擊表現、注音弱點與練習趨勢。</p><button class="btn-primary" data-route="bridge">回主選單 <kbd>Enter</kbd></button>');
@@ -3695,6 +3760,9 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       maxWave:mission.endless || ["passage","boss"].includes(mission.kind) ? 1 : 2,
       bursts:[], lasers:[], damage:[], shake:0, shotSide:1, spawned:0, lastRawAt:0, dangerAt:0, lastImpactAt:null
     });
+    g.endlessDifficulty = mission.endless ?
+      cleanEndlessDifficulty(checkpoint?.endlessDifficulty ?? store.settings.endlessDifficulty) : undefined;
+    g.endlessParams = mission.endless ? endlessParams(g.endlessDifficulty) : undefined;
     g.capacity = flightCapacity();
     clearFlightTargets();
     showFlightRenderer(renderer3d.init($("flight-stage")));
@@ -3770,7 +3838,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     g.lastImpactAt = null;
     g.unspawned = g.mission.endless ? Infinity : g.passage ? 0 : 6;
     g.spawnAt = g.time;
-    g.openingLeft = g.passage ? 0 : Math.min(3,g.capacity);
+    g.openingLeft = g.passage || g.mission.endless ? 0 : Math.min(3,g.capacity);
     if (g.passage) {
       const { subject, type } = g.mission;
       const id = g.mission.id;
@@ -4747,6 +4815,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
         wrongPicks:g.raw ? null : g.wrongPicks, pickCorrect:g.raw ? null : g.scoredUnits,
         reaction:g.killTimeCount ? g.killTimeSum/g.killTimeCount : null
       };
+      if (mission.endless) sortie.endlessDifficulty = g.endlessDifficulty;
       store.games.push({...sortie, mode:mission.title, wave:g.wave, score:g.score, combo:g.bestCombo,
         kills:g.kills, errors:g.errors, bossKills:g.bossKills || 0});
       const pilot = store.pilot;
@@ -4779,6 +4848,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       speed + " " + unit, "正確率 " + acc.toFixed(1) + "%", "錯字／鍵 " + errors,
       "擊墜 " + kills + " 艘"
     ];
+    if (mission.endless) details.push("難度 " + g.endlessDifficulty);
     if (!g.raw) details.push("選字錯誤 " + (summary.wrongPicks || 0) + " 次");
     if (mission.endless && mission.kind !== "raw") details.push("目標 " + mission.goal + " 字／分");
     const title = mission.endless ? "出擊結算" : !hp ? "任務失敗・護盾耗盡" :
@@ -4814,13 +4884,14 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
 
   function tempo() {
     const g = flight;
-    return g.consecutiveErrors >= 3 || g.hp <= 34 ? .82 : !g.tutorial && g.combo >= 8 ? 1.16 : 1;
+    const adaptive = g.consecutiveErrors >= 3 || g.hp <= 34 ? .82 : !g.tutorial && g.combo >= 8 ? 1.16 : 1;
+    return adaptive*(g.endlessParams?.tempo ?? 1);
   }
 
   function flightCapacity() {
     const g = flight;
     if (g.passage) return 1;
-    if (g.mission.endless) return Math.min(5,3+Math.floor(g.playedTime/20));
+    if (g.mission.endless) return g.endlessParams.capacity;
     if (g.lessonIndex < 3) return 3;
     if (g.lessonIndex < 7) return 3.5;
     return g.difficulty.capacity;
@@ -4828,7 +4899,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
 
   function queueReplacement() {
     const g = flight;
-    if (!g.openingLeft) g.spawnAt = Math.min(g.spawnAt,g.time+.25);
+    if (!g.openingLeft) g.spawnAt = Math.min(g.spawnAt,g.time+(g.endlessParams?.replacementInterval ?? .25));
   }
 
   function easeFlight(progress) {
@@ -4836,7 +4907,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
   }
 
   function impactSpacing() {
-    return flight.lessonIndex >= 0 && flight.lessonIndex < 7 ? 7 : 4;
+    return flight.endlessParams?.impactSpacing ?? (flight.lessonIndex >= 0 && flight.lessonIndex < 7 ? 7 : 4);
   }
 
   function needTime(enemy, g = flight) {
@@ -4852,12 +4923,14 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
 
   function sampledArrival(enemy, g = flight, sample = Math.random()) {
     const index = g.lessonIndex;
-    const [min,max] = index < 0 || index > 13 ? g.difficulty.arrivalRange :
+    const params = g.endlessParams;
+    const [min,max] = params ? [params.arrivalMin,params.arrivalMax] :
+      index < 0 || index > 13 ? g.difficulty.arrivalRange :
       index < 3 ? [32,44] : index < 7 ? [24,36] : index < 12 ? [18,28] : [16,24];
     const multiplier = PROFILES[enemy.type]?.arrival ?? 1;
     const early = index >= 0 && index <= 6;
     const legacy = early ? Math.min(max,min+sample*2+(enemy.units ? 2 : 0)) : 0;
-    return Math.max(needTime(enemy,g)*1.25, legacy,
+    return Math.max(needTime(enemy,g)*(params?.needTimeMultiplier ?? 1.25), legacy,
       (early ? Math.max(1,multiplier) : multiplier)*(min+sample*(max-min)));
   }
 
@@ -5044,7 +5117,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
   function cruiserRate() {
     const g = flight;
     const index = g.lessonIndex;
-    if (g.mission.endless) return .30 + Math.min(.12,g.playedTime/600);
+    if (g.mission.endless) return g.endlessParams.cruiserRate;
     return index < 3 ? 0 : index <= 6 ? .20 : index <= 11 ? .28 : index === 12 ? .15 : .60;
   }
 
@@ -5079,8 +5152,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
    */
   const variantMode = new URLSearchParams(location.search).get("variants");
   const VARIANT_MIX = [
-    ["weaver",5,0], ["kamikaze",7,60], ["shielded",9,120],
-    ["launcher",10,180], ["splitter",12,240]
+    ["weaver",5], ["kamikaze",7], ["shielded",9], ["launcher",10], ["splitter",12]
   ];
   const VARIANT_RATES = [
     [.25], [.30], [.24,.24], [.28,.30], [.25,.25,.25],
@@ -5118,8 +5190,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     const rates = VARIANT_RATES[g.lessonIndex-5];
     if (!g.mission.endless && !rates && variantMode !== "all") return;
     let roll = Math.random();
-    const eligible = VARIANT_MIX.filter(([,level,seconds]) => variantMode === "all" ||
-      (g.mission.endless ? g.playedTime >= seconds : g.lessonIndex >= level));
+    const eligible = VARIANT_MIX.filter(([,level]) => variantMode === "all" || g.mission.endless || g.lessonIndex >= level);
     if (variantMode === "all") {
       const available = eligible.filter(([kind]) => !g.enemies.some(enemy => enemy.variant === kind) &&
         (kind !== "splitter" || room.slots >= 2) &&
@@ -5128,7 +5199,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       return available[Math.floor(roll*available.length)]?.[0];
     }
     for (let i=0;i<eligible.length;i++) {
-      roll -= g.mission.endless ? Math.min(.30,1/eligible.length) : rates[i];
+      roll -= g.mission.endless ? g.endlessParams[eligible[i][0]] : rates[i];
       if (roll < 0) return eligible[i][0];
     }
   }
@@ -5153,6 +5224,28 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     return g.extraPool.filter(token => !used.has(token) && !g.usedExtras.includes(token));
   }
 
+  function endlessTargetIndex(queue, fits, variant, keyCount) {
+    const g = flight;
+    const params = g.endlessParams;
+    const sentence = g.mission.type === "sentence";
+    const bias = g.raw ? params.rawKeyBias : sentence ? params.sentenceLengthBias : params.wordLengthBias;
+    const firstByLength = new Map();
+    for (let i = 0; i < queue.length; i++) {
+      const text = queue[i];
+      if (!fits(text) || g.enemies.some(enemy => enemy.text === text) ||
+          (variant === "shielded" && g.mission.type === "word" && text.length !== 2)) continue;
+      const length = g.raw ? keyCount?.(text) ?? rawEnemyCodes(text).length : text.length;
+      if (!firstByLength.has(length)) firstByLength.set(length,i);
+    }
+    if (!firstByLength.size) return -1;
+    const lengths = [...firstByLength.keys()];
+    const min = Math.min(...lengths);
+    const scale = sentence ? 3/Math.max(3,Math.max(...lengths)-min) : 1;
+    const weights = lengths.map(length => bias**((length-min)*scale));
+    let roll = Math.random()*weights.reduce((sum,weight) => sum+weight,0);
+    return firstByLength.get(lengths.find((_,i) => (roll -= weights[i]) < 0) ?? min);
+  }
+
   function spawnEnemy(forced) {
     const g = flight;
     const room = spawnRoom();
@@ -5172,11 +5265,11 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
 
     const rate = cruiserRate();
     const budget = Math.min(2,g.cruiserBudget + rate);
-    const openingCruiser = !g.spawned && (g.mission.endless || g.lessonIndex === 13);
+    const openingCruiser = !g.spawned && g.lessonIndex === 13;
     const cruiserDue = !variant && rate && (openingCruiser || budget >= 1) &&
       g.enemies.filter(enemy => enemy.units).length < 2;
     // Let the next cruiser use the freed space before another skiff takes it.
-    if (cruiserDue && room.load < 1.5) return;
+    if (cruiserDue && room.load < 1.5 && !g.mission.endless) return;
     const reserved = reservedTokens();
     const fits = (text,codes) => !reserved.size ||
       (g.raw ? codes ?? rawEnemyCodes(text) : Array.from(text)).every(token => !reserved.has(token));
@@ -5187,23 +5280,35 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     if (!g.cruiserQueue.length) g.cruiserQueue = shuffle(g.cruiserPool);
     const cruiserQueue = wordMode ? g.queue : g.cruiserQueue;
     let cruiserIndex = -1;
-    if (cruiserDue && (!g.raw || g.hanKeys) && !sentenceMode) {
-      cruiserIndex = cruiserQueue.findIndex(word => g.cruiserPool.includes(word) &&
-        !g.enemies.some(enemy => enemy.text === word) && fits(word,g.raw ?
-          Array.from(word).flatMap((ch,i) => rawEnemyCodes(ch,contextReadings(word)[i])) : undefined));
+    if (cruiserDue && room.load >= 1.5 && (!g.raw || g.hanKeys) && !sentenceMode) {
+      const wordCodes = word => {
+        const readings = contextReadings(word);
+        return Array.from(word).flatMap((ch,i) => rawEnemyCodes(ch,readings[i]));
+      };
+      const fitsCruiser = word => g.cruiserPool.includes(word) &&
+        !g.enemies.some(enemy => enemy.text === word) && fits(word,g.raw ? wordCodes(word) : undefined);
+      cruiserIndex = g.mission.endless ?
+        endlessTargetIndex(cruiserQueue,fitsCruiser,undefined,word => wordCodes(word).length) :
+        cruiserQueue.findIndex(fitsCruiser);
     }
     let units = cruiserIndex >= 0 ? cruiserUnits(cruiserQueue[cruiserIndex]) :
-      cruiserDue && g.raw && !g.hanKeys ? cruiserUnits() : null;
+      cruiserDue && room.load >= 1.5 && g.raw && !g.hanKeys ? cruiserUnits() : null;
     if (units && !units.every(unit => fits(unit.text,unit.codes))) units = null;
 
-    const slot = LANES.findIndex((_,i) => !g.enemies.some(enemy => !enemy.extra && enemy.slot === i));
+    const laneCount = g.mission.endless ? SCREEN_SPAWN_X.length : 5;
+    const slot = SCREEN_SPAWN_X.slice(0,laneCount).findIndex((_,i) =>
+      !g.enemies.some(enemy => !enemy.extra && enemy.slot === i));
     let text, type, splitTokens, launcherToken, codes, word;
     if (units) {
       text = units.map(unit => unit.text).join("");
-      if (cruiserIndex >= 0) [word] = cruiserQueue.splice(cruiserIndex,1);
+      if (cruiserIndex >= 0) {
+        [word] = cruiserQueue.splice(cruiserIndex,1);
+        if (g.mission.endless) cruiserQueue.push(word);
+      }
       type = "cruiser";
     } else {
-      const distinct = g.queue.findIndex(text => fits(text) && !g.enemies.some(enemy => enemy.text === text) &&
+      const distinct = g.mission.endless ? endlessTargetIndex(g.queue,fits,variant) :
+        g.queue.findIndex(text => fits(text) && !g.enemies.some(enemy => enemy.text === text) &&
         !(wordMode && variant === "shielded" && text.length !== 2));
       if (distinct < 0 && topicMode && variant === "shielded" && !strictVariant) variant = undefined;
       const next = distinct >= 0 ? distinct : g.queue.findIndex(text => fits(text) &&
@@ -5243,7 +5348,10 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
           variant = undefined;
         }
       }
-      if (next >= 0) [word] = g.queue.splice(next,1);
+      if (next >= 0) {
+        [word] = g.queue.splice(next,1);
+        if (g.mission.endless) g.queue.push(word);
+      }
       type = units ? "cruiser" : variant === "launcher" ? "gunship" :
         !g.mission.endless && (g.lessonIndex < 3 || (g.lessonIndex <= 4 && variantMode !== "none")) ?
           "foe" : ENEMY_TYPES[g.spawned % ENEMY_TYPES.length];
@@ -5259,17 +5367,17 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     if (splitTokens) enemy.splitTokens = splitTokens;
     if (variant === "launcher") {
       enemy.launcherToken = launcherToken;
-      enemy.launchAt = g.time+9+Math.random()*3;
+      enemy.launchAt = g.time+(g.endlessParams?.launcherInterval ?? 9)+Math.random()*3;
     }
     enemy.impactAt = scheduleImpact(enemy);
-    if (variant === "kamikaze") enemy.impactAt = Math.max(enemy.impactAt,g.time+12);
+    if (variant === "kamikaze") enemy.impactAt = Math.max(enemy.impactAt,g.time+(g.endlessParams?.ramMinTime ?? 12));
     enemy.approachDuration = enemy.impactAt-g.time;
     enemy.approachProgress = 0;
     enemy.tutorialFirst = g.tutorial && g.wave === 1 && g.spawned === 1;
     updateFlightTag(enemy);
     g.unspawned--;
     if (g.openingLeft) g.openingLeft--;
-    g.spawnAt = g.time + (g.openingLeft ? .8 : .25);
+    g.spawnAt = g.time + (g.endlessParams?.spawnInterval ?? (g.openingLeft ? .8 : .25));
     return enemy;
   }
 
@@ -5323,7 +5431,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       spawnExtra("missile",enemy.missileToken,enemy);
       enemy.missileToken = undefined;
       enemy.tag.classList.remove("attack-warning");
-      enemy.launchAt = g.time+9+Math.random()*3;
+      enemy.launchAt = g.time+(g.endlessParams?.launcherInterval ?? 9)+Math.random()*3;
     }
   }
 
@@ -5375,6 +5483,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
   function tickFlight(dt, clockStep) {
     const g = flight;
     g.playedTime += clockStep;
+    if (g.mission.endless) g.endlessParams = endlessParams(g.endlessDifficulty,g.playedTime);
     if (g.wrongPick && g.time-g.wrongPick.at >= 5) clearWrongPick();
     if (g.mission.duration && g.playedTime >= g.mission.duration) {
       finishFlight();
@@ -8220,7 +8329,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     if (event.persisted || g.demo || !["active","paused","ended"].includes(g.phase)) return;
     const checkpoint = {
       phase:g.phase, index:g.lessonIndex, endless:g.mission.endless ? g.mission : null,
-      settingsOverlay:g.settingsOverlay, result:g.result,
+      settingsOverlay:g.settingsOverlay, result:g.result, endlessDifficulty:g.endlessDifficulty,
       pauseMessage:$("flight-description").textContent
     };
     if (g.phase !== "ended") {
@@ -8240,7 +8349,11 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     Object.assign(g,{openingLeft:0,dangerAt:0,spawnAt:g.time,warpAt:null},
       Object.fromEntries(CHECKPOINT_FIELDS.filter(key => Object.hasOwn(checkpoint.state,key))
         .map(key => [key,checkpoint.state[key]])));
-    if (g.mission.endless) g.unspawned = Infinity;
+    if (g.mission.endless) {
+      g.unspawned = Infinity;
+      g.openingLeft = 0;
+      g.endlessParams = endlessParams(g.endlessDifficulty,g.playedTime);
+    }
     g.difficulty = DIFFICULTIES[checkpoint.difficulty] || g.difficulty;
     g.capacity = flightCapacity();
     for (const saved of checkpoint.enemies) {
