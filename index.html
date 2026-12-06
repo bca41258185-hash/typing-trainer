@@ -2001,6 +2001,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     return a;
   }
   function randOf(s) { return s[Math.floor(Math.random() * s.length)]; }
+  const clamp = (n,lo,hi) => Math.max(lo,Math.min(hi,n));
 
   function defaultPilot() {
     return {best:{}, recent:[], pickWrongTotal:0, pickCorrectTotal:0};
