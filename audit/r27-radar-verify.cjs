@@ -68,9 +68,9 @@ async function rules(page) {
   assert.equal(scores[5].pressure, 100);
   assert.ok(Math.abs(scores[6].pressure - 100*(.3 + .7/22)) < 1e-9);
   assert.equal(scores[7].pressure, 100);
-  assert.deepEqual(titles, ['新兵', '鈞金戰艦', '閃電突擊手', '精準狙擊手', '連擊狂人',
-    '迅雷反射', '選字名家', '鐵壁艦長', '鈞金戰艦', '鈞金戰艦', '鈞金戰艦',
-    '鈞金戰艦', '閃電突擊手', '鈞金戰艦', '閃電突擊手']);
+  assert.deepEqual(titles, ['新兵', '鈦金戰艦', '閃電突擊手', '精準狙擊手', '連擊狂人',
+    '迅雷反射', '選字名家', '鐵壁艦長', '鈦金戰艦', '鈦金戰艦', '鈦金戰艦',
+    '鈦金戰艦', '閃電突擊手', '鈦金戰艦', '閃電突擊手']);
 }
 
 async function finish(page, overrides = {}, flags = {}) {
