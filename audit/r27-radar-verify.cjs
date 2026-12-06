@@ -1,0 +1,201 @@
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const {chromium} = require(process.env.PLAYWRIGHT_MODULE ||
+  '/home/box/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
+const base = process.env.BASE || 'http://127.0.0.1:8766/index.html';
+
+async function open(browser, query, hash, viewport = {width: 1280, height: 720}, {ctx} = {}) {
+  const page = await browser.newPage({viewport, ...ctx});
+  page.logs = [];
+  page.on('pageerror', error => page.logs.push(String(error)));
+  page.on('console', message => {
+    if (message.type() === 'error') page.logs.push(message.text());
+  });
+  await page.addInitScript(() => {
+    // Freeze simulator ticks for injected runs while keeping SVG animations live.
+    const raf = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = callback => callback.name === 'animateFlight' ? 0 : raf(callback);
+  });
+  await page.goto(base + query + hash);
+  return page;
+}
+
+const key = 'typing-trainer:v1';
+const shot = (page, name) => page.screenshot({
+  path: path.join(__dirname, '..', 'review', 'r27-radar-' + name + '.png'),
+  animations: 'disabled'
+});
+const saved = page => page.evaluate(key => JSON.parse(localStorage.getItem(key)).pilot.radarBest, key);
+
+async function rules(page) {
+  const {scores, titles} = await page.evaluate(() => {
+    const {score, title, axes} = __radarAudit;
+    const played = {playedTime: 10, kills: 2, hp: 100};
+    const scores = [
+      score(), score({playedTime: 1, hp: 100, kills: 0}),
+      score({...played, speed: 60, acc: 98, attempts: 20, bestCombo: 30, reaction: 3, pickCorrect: 9, wrongPicks: 1}),
+      score({...played, raw: true, speed: 60, acc: 100, attempts: 0}),
+      score({...played, endless: true, endlessDifficulty: 1, hp: 0}),
+      score({...played, endless: true, endlessDifficulty: 100}),
+      score({...played, lessonIndex: 0}), score({...played, lessonIndex: 21}),
+      score({speed: Infinity, acc: NaN, attempts: 1, reaction: Infinity, bestCombo: NaN})
+    ];
+    const name = (values, raw) => title(Object.fromEntries(
+      Object.keys(axes).map((axis, i) => [axis, values[i]])
+    ), raw).title;
+    const dominant = Object.keys(axes).map((_, i) =>
+      name(Object.keys(axes).map((_, j) => i === j ? 90 : 50)));
+    const titles = [
+      name([30, 30, 30, 30, 30, 30]), name([90, 82, 85, 80, 83, 82]),
+      ...dominant, name([80, 80, 50, 50, 50, 50]), name([80, 50, 50, 50, 100, 50], true)
+    ];
+    return {scores, titles};
+  });
+  for (const score of scores) {
+    assert.equal(Object.keys(score).length, 6);
+    assert.ok(Object.values(score).every(n => Number.isFinite(n) && n >= 0 && n <= 100));
+  }
+  for (const i of [0, 1, 8]) assert.ok(Object.values(scores[i]).every(n => n === 0));
+  assert.deepEqual(Object.values(scores[2]).slice(0, 5), [100, 98, 100, 100, 90]);
+  assert.equal(scores[3].speed, 50);
+  assert.equal(scores[3].accuracy, 0);
+  assert.equal(scores[3].pick, 100);
+  assert.ok(Math.abs(scores[4].pressure - 6.14) < 1e-9);
+  assert.equal(scores[5].pressure, 100);
+  assert.ok(Math.abs(scores[6].pressure - 100*(.3 + .7/22)) < 1e-9);
+  assert.equal(scores[7].pressure, 100);
+  assert.deepEqual(titles, ['新兵', '鈞金戰艦', '閃電突擊手', '精準狙擊手', '連擊狂人',
+    '迅雷反射', '選字名家', '鐵壁艦長', '新兵', '閃電突擊手']);
+}
+
+async function finish(page, overrides = {}, flags = {}) {
+  await page.evaluate(({overrides, flags}) => {
+    const g = __flightDebug;
+    if (g.phase !== 'active') throw Error('Expected active sortie');
+    Object.assign(g, {
+      playedTime: 30, kills: 9, hp: 100, completed: g.required, correct: 28, errors: 0,
+      scoredUnits: 20, wrongPicks: 0, bestCombo: 13, killTimeSum: 54, killTimeCount: 9,
+      ...overrides
+    });
+    __radarAudit.finish(false, flags.abandoned);
+  }, {overrides, flags});
+}
+
+async function result(page, renderer, endless = false) {
+  assert.equal(await page.evaluate(() => window.__renderer), renderer);
+  const radar = page.locator('#sortie-radar');
+  assert.ok(await radar.isVisible());
+  assert.match(await radar.getAttribute('aria-label'), /速度.*正確率.*連擊.*反應.*選字準度.*抗壓/);
+  assert.ok((await page.locator('.sortie-radar figcaption strong').textContent()).trim());
+  assert.ok((await page.locator('.sortie-radar figcaption p').textContent()).trim());
+  if (endless) {
+    assert.match(await page.locator('#flight-description').textContent(), /難度 80/);
+  } else {
+    assert.ok(await page.locator('.flight-stars').isVisible());
+    assert.ok(await page.locator('.pass-progress').isVisible());
+    assert.ok(await page.locator('#flight-next').isVisible());
+  }
+  assert.ok(await page.locator('#flight-start').isVisible());
+  assert.deepEqual(page.logs, []);
+}
+
+async function layout(page, selectors) {
+  const boxes = await page.evaluate(selectors => {
+    const rect = selector => {
+      const {top, bottom, left, right} = document.querySelector(selector).getBoundingClientRect();
+      return {top, bottom, left, right};
+    };
+    return {
+      width: document.documentElement.scrollWidth - innerWidth,
+      height: innerHeight, screenWidth: innerWidth, hud: rect('#flight-hud'), card: rect('#flight-message'),
+      children: selectors.map(rect)
+    };
+  }, selectors);
+  const {card, children, hud, height, screenWidth} = boxes;
+  assert.ok(boxes.width <= 2 && card.top >= hud.bottom && card.bottom <= height, JSON.stringify(boxes));
+  for (const box of children) {
+    assert.ok(box.top >= card.top && box.bottom <= card.bottom && box.left >= 0 && box.right <= screenWidth,
+      JSON.stringify(boxes));
+  }
+}
+
+async function campaign(browser, phone = false) {
+  const renderer = phone ? 'canvas2d' : 'webgl';
+  const page = await open(browser, '?debug=1' + (phone ? '&renderer=2d' : ''), '#brief/12',
+    phone ? {width: 390, height: 844} : undefined,
+    {ctx: phone ? {isMobile: true, hasTouch: true, deviceScaleFactor: 1, reducedMotion: 'reduce'} : {}});
+  await page.locator('#flight-debug').evaluate(el => { el.open = false; });
+  await rules(page);
+  await page.locator('#flight-start').click();
+  await finish(page, {hp: 59, wrongPicks: 1});
+  await result(page, renderer);
+  assert.equal(await page.locator('.sortie-best').count(), 0);
+  const storedFirst = await saved(page);
+  const missionKey = await page.evaluate(() => 'campaign:' + __flightDebug.mission.id);
+  assert.ok(storedFirst.byKey[missionKey].axes.pressure > 0);
+  await page.locator('#flight-start').click();
+  await finish(page, {scoredUnits: 29, bestCombo: 26, hp: 100, killTimeSum: 37});
+  await result(page, renderer);
+  assert.ok(await page.locator('.sortie-best polygon').isVisible());
+  assert.notEqual(await page.locator('.sortie-best').evaluate(el => getComputedStyle(el).strokeDasharray), 'none');
+  assert.match(await page.locator('#sortie-radar').getAttribute('aria-label'), /速度 97（新紀錄）/);
+  if (phone) assert.equal(await page.locator('.sortie-reveal').count(), 0);
+  else assert.equal(await page.locator('.sortie-sweep').evaluate(el => getComputedStyle(el).animationName), 'sortie-scan');
+  await layout(page, ['#sortie-radar', '.sortie-radar figcaption', '.sortie-legend', '.flight-stars', '#flight-start', '#flight-next', '#flight-return']);
+  await shot(page, phone ? 'phone' : 'desktop');
+  const storedSecond = await saved(page);
+  assert.equal(storedSecond.byKey[missionKey].axes.speed, 29/30*100);
+  await page.reload();
+  assert.deepEqual(await saved(page), storedSecond);
+  await result(page, renderer);
+  assert.deepEqual(await page.evaluate(() => __flightDebug.result.radar.best), storedFirst.byKey[missionKey].axes);
+  await page.locator('#flight-start').click();
+  await finish(page, {scoredUnits: 50, bestCombo: 99}, {abandoned: true});
+  assert.deepEqual(await saved(page), storedSecond);
+  await page.goto(base + '?debug=1#records');
+  assert.ok(await page.locator('#pilot-radar').isVisible());
+  assert.deepEqual(page.logs, []);
+  await page.context().close();
+}
+
+async function endless(browser, phone = false) {
+  const renderer = phone ? 'webgl' : 'canvas2d';
+  const page = await open(browser, '?debug=1' + (phone ? '' : '&renderer=2d'), '#endless',
+    phone ? {width: 390, height: 844} : undefined,
+    {ctx: phone ? {isMobile: true, hasTouch: true, deviceScaleFactor: 1} : {}});
+  await page.locator('#flight-debug').evaluate(el => { el.open = false; });
+  await page.getByRole('slider', {name: '無盡難度'}).fill('80');
+  await page.locator('#endless-input').selectOption('raw');
+  await page.locator('[data-drill=han]').click();
+  await finish(page, {scoredUnits: 53, bestCombo: 20, hp: 59});
+  await result(page, renderer, true);
+  assert.match(await page.locator('#sortie-radar').getAttribute('aria-label'), /選字準度 100（不適用）/);
+  const record = await saved(page);
+  assert.ok(!('pick' in record.byKey.endless.axes) && !('pick' in record.overall.axes));
+  await page.locator('#flight-start').click();
+  await finish(page, {scoredUnits: 60, bestCombo: 25});
+  await result(page, renderer, true);
+  assert.ok(await page.locator('.sortie-best polyline').count() > 0);
+  await layout(page, ['#sortie-radar', '.sortie-legend', '#flight-description', '#flight-start', '#flight-return']);
+  if (!phone) await shot(page, 'endless');
+  await page.context().close();
+}
+
+(async () => {
+  const browser = await chromium.launch({
+    executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome', headless: true,
+    args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']
+  });
+  try {
+    await campaign(browser);
+    await campaign(browser, true);
+    await endless(browser);
+    await endless(browser, true);
+    console.log('PASS R27 radar scoring, titles, bests, reload/abandon, desktop WebGL, 2D endless, and 390×844 campaign/endless including reduced motion');
+  } finally {
+    await browser.close();
+  }
+})().catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});

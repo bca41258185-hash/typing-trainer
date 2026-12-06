@@ -622,6 +622,41 @@ html,body { margin:0; background:#030818; color:#edfaff; }
 }
 .flight-debrief > #flight-message.result { pointer-events:auto; min-height:0; }
 .flight-debrief:has(> .result:not([hidden])) > #reward-toast { flex:none; }
+#flight-message.result { width:min(98%,680px); padding:clamp(10px,2vw,18px); }
+#flight-result { display:grid; grid-template-columns:minmax(0,1fr); align-items:center; gap:10px 20px; margin:6px 0; }
+#flight-result[hidden] { display:none; }
+@media (min-width:600px) {
+  #flight-result:has(.sortie-progress) { grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); }
+}
+#view-game #flight-message.result p { font-size:13px; line-height:1.35; margin:4px 0; }
+.sortie-progress { text-align:center; }
+.sortie-legend span { color:#e5b966; }
+.sortie-radar { margin:0; text-align:center; min-width:0; }
+#flight-message.result .sortie-radar strong {
+  color:#a9fff4; font-size:clamp(21px,3vw,27px); text-shadow:0 0 16px #51efeb70;
+}
+#sortie-radar { display:block; width:100%; height:clamp(145px,29dvh,240px); margin:auto; }
+#sortie-radar text { fill:#cbe8f2; font-size:13px; text-anchor:middle; }
+#sortie-radar .sortie-score { fill:#efffff; font-size:16px; font-weight:800; }
+#sortie-radar .sortie-new { fill:#ffe29e; }
+.sortie-grid { fill:none; stroke:#336378; }
+.sortie-grid polygon:last-child { stroke:#4b899c; }
+.sortie-scores { fill:#56f5ed45; stroke:#7bfff3; stroke-width:2; filter:drop-shadow(0 0 4px #55fff47a); }
+.sortie-scores circle { fill:#bafff8; stroke:none; }
+.sortie-scores circle.sortie-new { fill:#ffe29e; stroke:#fff4c8; }
+.sortie-best { fill:none; stroke:#e5b966; stroke-width:1.7; stroke-dasharray:5 4; opacity:.76; }
+.sortie-sweep { fill:#74ffed33; stroke:#74ffed77; opacity:0; }
+.sortie-reveal :is(.sortie-scores,.sortie-sweep) { transform-origin:156px 106px; }
+.sortie-reveal .sortie-scores { animation:sortie-expand 620ms cubic-bezier(.18,.7,.3,1) both; }
+.sortie-reveal .sortie-sweep { animation:sortie-scan 850ms ease-out both; }
+@keyframes sortie-expand { from { transform:scale(0); } }
+@keyframes sortie-scan {
+  from { opacity:1; transform:rotate(-80deg); }
+  to { opacity:0; transform:rotate(280deg); }
+}
+@media (prefers-reduced-motion:reduce) {
+  .sortie-reveal :is(.sortie-scores,.sortie-sweep) { animation:none; }
+}
 #flight-message .brief-alert { color:#ffe29e; }
 #flight-message .flight-actions .btn-primary { order:-1; }
 #view-game #battle-heading {
@@ -2011,8 +2046,29 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
   function randOf(s) { return s[Math.floor(Math.random() * s.length)]; }
   const clamp = (n,lo,hi) => Math.max(lo,Math.min(hi,n));
 
+  const SORTIE_AXES = Object.freeze({
+    speed:"速度", accuracy:"正確率", combo:"連擊", reaction:"反應", pick:"選字準度", pressure:"抗壓"
+  });
+  const radarNumber = value => Number.isFinite(value) ? value : 0;
+  const radarPercent = value => clamp(value,0,100);
+
+  function cleanRadarAxes(axes) {
+    return Object.fromEntries(Object.keys(SORTIE_AXES)
+      .filter(key => Number.isFinite(axes?.[key]))
+      .map(key => [key,radarPercent(axes[key])]));
+  }
+
+  function cleanRadarBest(saved) {
+    const overall = {axes:cleanRadarAxes(saved?.overall?.axes)};
+    const byKey = Object.fromEntries(Object.entries(saved?.byKey ?? {}).filter(([key]) =>
+      key === "endless" || /^campaign:[\w-]+$/.test(key))
+      .map(([key,entry]) => [key,{axes:cleanRadarAxes(entry?.axes)}])
+      .filter(([,entry]) => Object.keys(entry.axes).length));
+    return {overall,byKey};
+  }
+
   function defaultPilot() {
-    return {best:{}, recent:[], pickWrongTotal:0, pickCorrectTotal:0};
+    return {best:{}, recent:[], pickWrongTotal:0, pickCorrectTotal:0, radarBest:cleanRadarBest()};
   }
 
   function defaultStore() {
@@ -2105,7 +2161,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     const best = {...plainOf(pilot.best)};
     if (String(best.unit).includes("鍵")) { delete best.speed; delete best.unit; }
     data.pilot = {
-      best, recent:rowsOf(pilot.recent).slice(-10),
+      best, recent:rowsOf(pilot.recent).slice(-10), radarBest:cleanRadarBest(pilot.radarBest),
       pickWrongTotal:Number.isFinite(pilot.pickWrongTotal) ? pilot.pickWrongTotal : 0,
       pickCorrectTotal:Number.isFinite(pilot.pickCorrectTotal) ? pilot.pickCorrectTotal : 0
     };
@@ -2754,6 +2810,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     if (flightDebug) {
       window.__flightDebug = flight;
       window.__endlessParams = endlessParams;
+      window.__radarAudit = {score:scoreSortieRadar, title:sortieTitle, axes:SORTIE_AXES, finish:finishFlight};
       window.__setTopic = setTopic;
       window.__contentAudit = {
         dictionary:ZHUYIN_DICT, topics:{mix:MIX_TOPIC,...TOPICS}, overrides:READ_OVERRIDES,
@@ -4780,6 +4837,117 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     syncFlightNavigation();
   }
 
+  function scoreSortieRadar(summary = {}) {
+    const {raw, endless} = summary;
+    const correctPicks = Math.max(0,radarNumber(summary.pickCorrect));
+    const wrongPicks = Math.max(0,radarNumber(summary.wrongPicks));
+    const totalPicks = correctPicks + wrongPicks;
+    const empty = radarNumber(summary.playedTime) < 3 && radarNumber(summary.kills) <= 0;
+    const difficulty = endless ? clamp(radarNumber(summary.endlessDifficulty),0,100)/100 :
+      (clamp(radarNumber(summary.lessonIndex),0,21)+1)/22;
+    const survival = radarPercent(radarNumber(summary.hp))/100;
+    // Normalize raw speed at 120 keys/min, IME at 60 chars/min, and combo at 30.
+    // Accuracy requires judged input. Reaction spans 12s (0) to 3s (100).
+    // Raw picks display 100 as N/A. Pressure weights difficulty by 20–100% based on shield.
+    return {
+      speed:radarPercent(radarNumber(summary.speed)/(raw ? 120 : 60)*100),
+      accuracy:radarNumber(summary.attempts) > 0 ? radarPercent(radarNumber(summary.acc)) : 0,
+      combo:radarPercent(radarNumber(summary.bestCombo)/30*100),
+      reaction:Number.isFinite(summary.reaction) ? radarPercent((12-summary.reaction)/9*100) : 0,
+      pick:raw ? 100 : totalPicks ? correctPicks/totalPicks*100 : 0,
+      pressure:empty ? 0 : radarPercent(100*(.3+.7*difficulty)*(.2+.8*survival))
+    };
+  }
+
+  const SORTIE_TITLES = {
+    rookie:["新兵","下一趟出擊，再刷新你的飛行紀錄。"],
+    balanced:["鈞金戰艦","各項儀表全線亮起，整艘戰艦火力全開。"],
+    speed:["閃電突擊手","敵艦才入鏡，你的指令已經送出。"],
+    accuracy:["精準狙擊手","每一次按鍵，都打在瞄準線上。"],
+    combo:["連擊狂人","下一艘敵艦，接上你的連擊。"],
+    reaction:["迅雷反射","警報還在響，你已經擊落目標。"],
+    pick:["選字名家","同音字再多，你也能一眼鎖定目標。"],
+    pressure:["鐵壁艦長","敵火越密，你的航線越穩。"]
+  };
+
+  function sortieTitle(scores, raw = false) {
+    const ranked = Object.keys(SORTIE_AXES).filter(key => !raw || key !== "pick")
+      .map(key => [key,radarNumber(scores?.[key])]).sort((a,b) => b[1]-a[1]);
+    const mean = ranked.reduce((sum,[,score]) => sum+score,0)/ranked.length;
+    const [[leader,top],[,second]] = ranked;
+    const spread = top-ranked.at(-1)[1];
+    const rank = mean >= 75 && spread <= 20 ? "balanced" :
+      mean >= 40 && top >= 70 && top > second ? leader : "rookie";
+    const [title,flavour] = SORTIE_TITLES[rank];
+    return {title,flavour};
+  }
+
+  function sortieRadarSnapshot(g, summary, recorded) {
+    const scores = scoreSortieRadar(summary);
+    const key = g.mission.endless ? "endless" : "campaign:" + g.mission.id;
+    const {overall,byKey} = store.pilot.radarBest;
+    const best = {...(byKey[key] ?? overall).axes};
+    const improved = [];
+    if (recorded) {
+      const local = byKey[key] ??= {axes:{}};
+      for (const axis of Object.keys(SORTIE_AXES)) {
+        if (g.raw && axis === "pick") continue;
+        const value = scores[axis];
+        if (value > (best[axis] ?? 0)) improved.push(axis);
+        local.axes[axis] = Math.max(local.axes[axis] ?? 0,value);
+        overall.axes[axis] = Math.max(overall.axes[axis] ?? 0,value);
+      }
+    }
+    return {scores,best,improved};
+  }
+
+  function renderSortieRadar({scores,best,improved}, raw) {
+    const axes = Object.entries(SORTIE_AXES);
+    const {title,flavour} = sortieTitle(scores,raw);
+    const point = (i, radius) => {
+      const angle = i*Math.PI/3-Math.PI/2;
+      return [156+radius*Math.cos(angle),106+radius*Math.sin(angle)].map(v => v.toFixed(2)).join(",");
+    };
+    const polygon = radius => axes.map((_,i) => point(i,radius)).join(" ");
+    const spokes = axes.map((_,i) => {
+      const [x,y] = point(i,73).split(",");
+      return `<line x1="156" y1="106" x2="${x}" y2="${y}"/>`;
+    }).join("");
+    const labels = [[156,13],[254,56],[254,150],[156,199],[58,150],[58,56]];
+    const current = axes.map(([key],i) => point(i,scores[key]*.73));
+    const previous = axes.map(([key],i) => Number.isFinite(best[key]) ? point(i,best[key]*.73) : null);
+    const overlay = previous.every(Boolean) ? `<polygon points="${previous.join(" ")}"/>` :
+      previous.map((start,i) => {
+        const end = previous[(i+1)%axes.length];
+        return start && end ? `<polyline points="${start} ${end}"/>` : "";
+      }).join("");
+    const description = axes.map(([key,label]) =>
+      label + " " + Math.round(scores[key]) + (raw && key === "pick" ? "（不適用）" :
+        improved.includes(key) ? "（新紀錄）" : "")).join("，");
+    return `<figure class="sortie-radar">
+      <figcaption><strong>${title}</strong><p>${flavour}</p></figcaption>
+      <svg id="sortie-radar" class="${motionReduced.matches ? "" : "sortie-reveal"}" viewBox="0 0 312 222"
+        role="img" aria-label="${esc(title + "。 " + description)}">
+        <g class="sortie-grid">${spokes}${[.25,.5,.75,1].map(scale =>
+          `<polygon points="${polygon(73*scale)}"/>`).join("")}</g>
+        <path class="sortie-sweep" d="M156 106 L117 44 A73 73 0 0 1 156 33 Z"/>
+        ${overlay ? `<g class="sortie-best">${overlay}</g>` : ""}
+        <g class="sortie-scores"><polygon points="${current.join(" ")}"/>
+          ${current.map((pos,i) => {
+            const [x,y] = pos.split(",");
+            const fresh = improved.includes(axes[i][0]);
+            return `<circle class="${fresh ? "sortie-new" : ""}" cx="${x}" cy="${y}" r="${fresh ? 4 : 2.6}"/>`;
+          }).join("")}</g>
+        ${axes.map(([key,label],i) => {
+          const [x,y] = labels[i];
+          return `<text x="${x}" y="${y}">${label}<tspan class="sortie-score" x="${x}" dy="17">${Math.round(scores[key])}</tspan>${
+            improved.includes(key) ? '<tspan class="sortie-new"> 新</tspan>' : ""}</text>`;
+        }).join("")}
+      </svg>
+      ${overlay ? '<p class="sortie-legend">本場 <span>┄ 先前最佳</span></p>' : ""}
+    </figure>`;
+  }
+
   function finishFlight(keepImpact = false, abandoned = false) {
     const g = flight;
     if (!["active","paused"].includes(g.phase)) return;
@@ -4806,14 +4974,23 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     }
     // Walking away from a campaign sortie is not a result: it must not set records or feed the radar.
     const discard = abandoned && !mission.endless;
-    if (!g.demo && !discard && (g.correct || g.errors || g.wrongPicks || g.playedTime >= 3)) {
+    const recorded = !g.demo && !discard && Boolean(g.correct || g.errors || g.wrongPicks || g.playedTime >= 3);
+    const summary = {speed,unit,acc,completion,won,stars,hp:g.hp,kills:g.kills,errors:g.errors,
+      raw:g.raw, endless:mission.endless, lessonIndex:g.lessonIndex, endlessDifficulty:g.endlessDifficulty,
+      playedTime:g.playedTime, attempts:g.correct+g.errors, bestCombo:g.bestCombo,
+      wrongPicks:g.wrongPicks, pickCorrect:g.scoredUnits,
+      reaction:g.killTimeCount ? g.killTimeSum/g.killTimeCount : null};
+    summary.radar = sortieRadarSnapshot(g,{
+      ...summary, speed:g.scoredUnits*60/Math.max(1,g.playedTime)
+    },recorded);
+    if (recorded) {
       if (won) store.campaign.stars[mission.id] = Math.max(stars,store.campaign.stars[mission.id] || 0);
       const at = new Date().toISOString();
       const lang = g.raw ? "zy" : "zh";
       const sortie = {
         at, speed, unit, acc, won, bestCombo:g.bestCombo, shieldLeft:g.hp,
         wrongPicks:g.raw ? null : g.wrongPicks, pickCorrect:g.raw ? null : g.scoredUnits,
-        reaction:g.killTimeCount ? g.killTimeSum/g.killTimeCount : null
+        reaction:summary.reaction
       };
       if (mission.endless) sortie.endlessDifficulty = g.endlessDifficulty;
       store.games.push({...sortie, mode:mission.title, wave:g.wave, score:g.score, combo:g.bestCombo,
@@ -4837,7 +5014,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
           combo20:g.bestCombo >= 20, flawless:won && !g.errors && !g.wrongPicks && g.hp === 100});
       saveStore();
     }
-    renderFlightResult({speed,unit,acc,completion,won,stars,hp:g.hp,kills:g.kills,errors:g.errors,wrongPicks:g.wrongPicks});
+    renderFlightResult(summary);
   }
 
   function renderFlightResult(summary) {
@@ -4854,16 +5031,21 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     const title = mission.endless ? "出擊結算" : !hp ? "任務失敗・護盾耗盡" :
       won ? "任務完成" : "任務未完成";
     flightMessage(title,details.join(" · "),"再玩一次");
+    const result = $("flight-result");
+    const radar = summary.radar ?? sortieRadarSnapshot(g,{
+      ...summary, raw:g.raw, endless:mission.endless, lessonIndex:g.lessonIndex,
+      endlessDifficulty:g.endlessDifficulty, attempts:acc > 0 || errors > 0 ? 1 : 0
+    },false);
+    result.innerHTML = renderSortieRadar(radar,g.raw);
+    result.hidden = false;
     if (!mission.endless) {
       const progress = Math.max(0,Math.min(completion,acc));
       const deficit = value => value >= 95 ? "達標" : "差 " + (Math.ceil((95-value)*10)/10).toFixed(1) + " 個百分點";
-      const result = $("flight-result");
-      result.innerHTML = `<div class="flight-stars" aria-label="${stars} 顆星">${"★".repeat(stars) + "☆".repeat(3-stars)}</div>
+      result.insertAdjacentHTML("beforeend",`<div class="sortie-progress"><div class="flight-stars" aria-label="${stars} 顆星">${"★".repeat(stars) + "☆".repeat(3-stars)}</div>
         <div class="pass-progress" role="progressbar" aria-label="過關進度，完成度與正確率皆須達 95%" aria-valuenow="${progress.toFixed(2)}">
           <span style="width:${progress}%"></span><i aria-hidden="true"></i></div>
         <p>過關門檻 95% · 完成度與正確率皆須達標${summary.wrongPicks ? "<br>三星需要零選字錯誤" : ""}</p>
-        <p>完成度 ${completion.toFixed(1)}%（${deficit(completion)}）<br>正確率 ${acc.toFixed(1)}%（${deficit(acc)}）</p>`;
-      result.hidden = false;
+        <p>完成度 ${completion.toFixed(1)}%（${deficit(completion)}）<br>正確率 ${acc.toFixed(1)}%（${deficit(acc)}）</p></div>`);
       const next = g.lessonIndex + 1;
       const nextButton = $("flight-next");
       const available = !!MISSIONS[next];
