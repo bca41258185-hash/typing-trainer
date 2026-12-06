@@ -2592,15 +2592,21 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     function simulatePick(same) {
       const g = flight;
       if (g.phase !== "active" || g.raw) return;
-      const target = g.lock || nearestEnemy();
-      if (!target) return;
-      const expected = nextCharacter(target);
-      const reading = nextReading(target);
       const candidates = new Set([...Object.keys(ZHUYIN_DICT),...HOMOPHONE_GROUPS.join("")]);
-      const text = [...candidates].find(ch => ch !== expected &&
+      const partnerFor = (expected, reading) => [...candidates].find(ch => ch !== expected &&
         !g.enemies.some(enemy => nextCharacter(enemy) === ch) &&
         (same ? wrongPickKind(ch,expected,"",reading) === "homophone" : readingOf(ch) && !wrongPickKind(ch,expected,"",reading)));
-      if (!text) {
+      let target, text, reading;
+      const seen = new Set();
+      for (const candidate of [g.lock, ...g.enemies]) {
+        if (!candidate || seen.has(candidate)) continue;
+        seen.add(candidate);
+        const expected = nextCharacter(candidate);
+        reading = nextReading(candidate);
+        text = expected && partnerFor(expected, reading);
+        if (text) { target = candidate; break; }
+      }
+      if (!target || !text) {
         g.lastJudgment = same ? "無同音字可模擬" : "無讀音錯字可模擬";
         return;
       }
