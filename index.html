@@ -4183,6 +4183,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       offset = enemy.rawOffset;
     } else {
       const currentOnly = enemy.line || tag.classList.contains("long-text");
+      nextReading(enemy);
       const syllables = currentOnly ? [Array.from(nextReading(enemy))] : enemy.readings.map(reading => Array.from(reading));
       steps = syllables.flat();
       offset = currentOnly ? 0 : syllables.slice(0,enemy.progress).flat().length;
@@ -4323,6 +4324,11 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
   }
 
   function nextReading(enemy) {
+    const text = enemy.line ? enemy.line.join("") : enemy.text;
+    const readings = contextReadings(text);
+    if (!enemy.readings || readings.some((reading,i) => reading !== enemy.readings[i])) {
+      enemy.readings = readings;
+    }
     return enemy.readings[enemy.progress] ?? "";
   }
 
@@ -6121,7 +6127,11 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       }
 
       // Each obstacle contributes the nearest legal offset on each side.
-      const stable = !enemy.line && enemy.plate && dt > 0;
+      const sizeChanged = enemy.plate && (
+        Math.abs(enemy.plate.right-enemy.plate.left-hw*2) > 2 ||
+        Math.abs(enemy.plate.bottom-enemy.plate.top-hh*2) > 2
+      );
+      const stable = !enemy.line && enemy.plate && dt > 0 && !sizeChanged;
       const travel = 150*dt+1;
       const previousX = enemy.plate?.x ?? plate.x;
       const previousY = enemy.plate?.y ?? plate.y;
@@ -6177,13 +6187,19 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
           const mix = Math.min(1,dt/enemy.plateEase, distance ? 11/distance : 1);
           const easedLeft = Math.round(enemy.plate.left+dx*mix);
           const easedTop = Math.round(enemy.plate.top+dy*mix);
-          if (danger) {
-            bestMarkerX = Math.max(4,Math.min(width-markerWidth,bestMarkerX+easedLeft-left));
-            bestMarkerY += easedTop-top;
+          const easedHitsHull = Math.max(0,Math.min(easedLeft+2*hw,hull.right)-Math.max(easedLeft,hull.left)) *
+            Math.max(0,Math.min(easedTop+2*hh,hull.bottom)-Math.max(easedTop,hull.top)) > 0;
+          if (easedHitsHull) {
+            enemy.plateEase = 0;
+          } else {
+            if (danger) {
+              bestMarkerX = Math.max(4,Math.min(width-markerWidth,bestMarkerX+easedLeft-left));
+              bestMarkerY += easedTop-top;
+            }
+            left = easedLeft;
+            top = easedTop;
+            enemy.plateEase = enemy.plateEase > dt || mix < 1 ? Math.max(.001,enemy.plateEase-dt) : 0;
           }
-          left = easedLeft;
-          top = easedTop;
-          enemy.plateEase = enemy.plateEase > dt || mix < 1 ? Math.max(.001,enemy.plateEase-dt) : 0;
         }
         enemy.plate = {x:left+hw,y:top+hh,left,right:left+2*hw,top,bottom:top+2*hh};
         enemy.markerPosition = {x:bestMarkerX,y:bestMarkerY};
