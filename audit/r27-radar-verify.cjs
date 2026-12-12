@@ -34,12 +34,12 @@ async function rules(page) {
     const played = {playedTime: 10, kills: 2, hp: 100};
     const scores = [
       score(), score({playedTime: 1, hp: 100, kills: 0}),
-      score({...played, speed: 60, acc: 98, attempts: 20, bestCombo: 30, reaction: 3, pickCorrect: 9, wrongPicks: 1}),
+      score({...played, speed: 60, acc: 98, attempts: 20, bestCombo: 30, reactionMs: 250, pickCorrect: 9, wrongPicks: 1}),
       score({...played, raw: true, speed: 60, acc: 100, attempts: 0}),
       score({...played, endless: true, endlessDifficulty: 1, hp: 0}),
       score({...played, endless: true, endlessDifficulty: 100}),
       score({...played, lessonIndex: 0}), score({...played, lessonIndex: 21}),
-      score({speed: Infinity, acc: NaN, attempts: 1, reaction: Infinity, bestCombo: NaN})
+      score({speed: Infinity, acc: NaN, attempts: 1, reactionMs: Infinity, bestCombo: NaN})
     ];
     const name = (values, raw) => title(Object.fromEntries(
       Object.keys(axes).map((axis, i) => [axis, values[i]])
@@ -91,12 +91,27 @@ async function result(page, renderer, endless = false) {
   const radar = page.locator('#sortie-radar');
   assert.ok(await radar.isVisible());
   assert.match(await radar.getAttribute('aria-label'), /速度.*正確率.*連擊.*反應.*選字準度.*抗壓/);
-  assert.ok((await page.locator('.sortie-radar figcaption strong').textContent()).trim());
-  assert.ok((await page.locator('.sortie-radar figcaption p').textContent()).trim());
+  const data = await page.evaluate(() => {
+    const {raw, lessonIndex, endlessDifficulty, mission, result} = __flightDebug;
+    const {radar, bestCombo, kills, speed, stars} = result;
+    const total = __radarAudit.totalScore({scores: radar.scores, raw, bestCombo, kills,
+      speed,
+      difficulty: mission.endless ? endlessDifficulty/100 : (lessonIndex+1)/22});
+    const baseTitle = __radarAudit.title(radar.scores, raw).title;
+    const prefix = !mission.endless && stars ? ['', '一', '二', '三'][stars] + '星' : '';
+    return {total, previous: radar.previousTotal, title: prefix + baseTitle};
+  });
+  const format = n => n.toLocaleString('zh-TW');
+  assert.equal(await page.locator('.sortie-radar figcaption strong').textContent(), data.title);
+  assert.equal(await page.locator('.sortie-score-value').textContent(), format(data.total));
+  const status = data.total > data.previous ? '刷新綜合紀錄' :
+    data.total === data.previous ? '追平最佳' : '距最佳 ' + format(data.previous - data.total) + ' 分';
+  assert.equal(await page.locator('.sortie-score-record').textContent(), data.previous === undefined ?
+    '首次紀錄' : status + ' · 最佳 ' + format(data.previous));
   if (endless) {
     assert.match(await page.locator('#flight-description').textContent(), /難度 80/);
   } else {
-    assert.ok(await page.locator('.flight-stars').isVisible());
+    assert.match(data.title, /^[一二三]星/);
     assert.ok(await page.locator('.pass-progress').isVisible());
     assert.ok(await page.locator('#flight-next').isVisible());
   }
@@ -199,7 +214,8 @@ async function campaign(browser, phone = false) {
   await page.locator('#flight-start').click();
   await finish(page, {hp: 59, wrongPicks: 1});
   await result(page, renderer);
-  assert.equal(await page.locator('.sortie-best').count(), 0);
+  assert.equal(await page.locator('.sortie-best polygon').getAttribute('points'),
+    await page.locator('.sortie-scores polygon').getAttribute('points'));
   const storedFirst = await saved(page);
   const missionKey = await page.evaluate(() => 'campaign:' + __flightDebug.mission.id);
   assert.ok(storedFirst.byKey[missionKey].axes.pressure > 0);
@@ -211,7 +227,7 @@ async function campaign(browser, phone = false) {
   assert.match(await page.locator('#sortie-radar').getAttribute('aria-label'), /速度 97（新紀錄）/);
   if (phone) assert.equal(await page.locator('.sortie-reveal').count(), 0);
   else assert.equal(await page.locator('.sortie-sweep').evaluate(el => getComputedStyle(el).animationName), 'sortie-scan');
-  await layout(page, ['#sortie-radar', '.sortie-radar figcaption', '.sortie-legend', '.flight-stars', '#flight-start', '#flight-next', '#flight-return', '#share-image', '#share-download', '#share-challenge']);
+  await layout(page, ['#sortie-radar', '.sortie-radar figcaption', '.sortie-legend', '.sortie-score-value', '#flight-start', '#flight-next', '#flight-return', '#share-image', '#share-download', '#share-challenge']);
   await shareCard(page, phone ? null : 'r27-share-card.png');
   await shot(page, phone ? 'phone' : 'desktop');
   if (!phone) await shareActions(page);
@@ -220,7 +236,7 @@ async function campaign(browser, phone = false) {
   await page.reload();
   assert.deepEqual(await saved(page), storedSecond);
   await result(page, renderer);
-  assert.deepEqual(await page.evaluate(() => __flightDebug.result.radar.best), storedFirst.byKey[missionKey].axes);
+  assert.deepEqual(await page.evaluate(() => __flightDebug.result.radar.best), storedSecond.byKey[missionKey].axes);
   await page.locator('#flight-start').click();
   await finish(page, {scoredUnits: 50, bestCombo: 99}, {abandoned: true});
   assert.deepEqual(await saved(page), storedSecond);
@@ -243,11 +259,14 @@ async function endless(browser, phone = false) {
   await result(page, renderer, true);
   assert.match(await page.locator('#sortie-radar').getAttribute('aria-label'), /選字準度 100（不適用）/);
   const record = await saved(page);
-  assert.ok(!('pick' in record.byKey.endless.axes) && !('pick' in record.overall.axes));
+  assert.equal(record.byKey.endless.axes.pick,100);
+  assert.equal(record.overall.axes.pick,100);
+  assert.equal(record.byKey.endless.final, await page.evaluate(() =>
+    __radarAudit.finalScore(__flightDebug.result.radar.scores,true)));
   await page.locator('#flight-start').click();
   await finish(page, {scoredUnits: 60, bestCombo: 25});
   await result(page, renderer, true);
-  assert.ok(await page.locator('.sortie-best polyline').count() > 0);
+  assert.ok(await page.locator('.sortie-best polygon').isVisible());
   await layout(page, ['#sortie-radar', '.sortie-legend', '#flight-description', '#flight-start', '#flight-return', '#share-image', '#share-download', '#share-challenge']);
   await shareCard(page, phone ? null : 'r27-share-card-endless.png', true);
   if (!phone) await shot(page, 'endless');

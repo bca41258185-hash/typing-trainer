@@ -7,6 +7,7 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE ||
 const base = process.env.BASE || 'http://127.0.0.1:8766/index.html';
 const key = 'typing-trainer:v1';
 const review = name => path.join(__dirname, '..', 'review', 'r28-' + name + '.png');
+const format = value => value.toLocaleString('zh-TW');
 const bests = page => page.evaluate(() => __radarAudit.bests());
 
 async function open(browser, {endless = false, phone = false, legacy = false} = {}) {
@@ -58,20 +59,28 @@ async function finish(page, overrides = {}, abandoned = false) {
 
 async function result(page, record, endless = false) {
   const data = await page.evaluate(() => {
-    const {raw, result: {radar}} = __flightDebug;
-    return {raw, scores: radar.scores, final: radar.final};
+    const {raw, lessonIndex, endlessDifficulty, scoredUnits, result, mission} = __flightDebug;
+    const {radar, playedTime, bestCombo, kills, stars} = result;
+    const speed = scoredUnits*60/Math.max(1, playedTime);
+    const difficulty = mission.endless ? endlessDifficulty/100 : (lessonIndex+1)/22;
+    return {raw, scores: radar.scores, final: radar.final, total: radar.total, stars, speed, bestCombo, kills,
+      difficulty, calculated: __radarAudit.totalScore({scores: radar.scores, raw, speed, bestCombo, kills, difficulty})};
   });
   const axes = Object.entries(data.scores).filter(([axis]) => !data.raw || axis !== 'pick');
-  const expected = Math.round(axes.reduce((total, [, score]) => total + score, 0) / axes.length);
-  assert.equal(data.final, expected);
-  assert.equal(await page.locator('.sortie-final-value').textContent(), String(expected));
-  assert.match(await page.locator('#sortie-radar').getAttribute('aria-label'),
-    new RegExp('最終綜合分數 ' + expected + ' / 100'));
-  assert.equal(await page.locator('.sortie-final-record').textContent(),
+  const mean = axes.reduce((total, [, score]) => total + score, 0) / axes.length;
+  assert.equal(data.final, Math.round(mean));
+  const expected = Math.round((mean*10 + Math.round(data.speed*6) + data.bestCombo*25 + data.kills*20) *
+    (1 + data.difficulty));
+  assert.equal(data.calculated, expected);
+  assert.equal(data.total, expected);
+  assert.equal(await page.locator('.sortie-score-value').textContent(), format(expected));
+  assert.equal(await page.locator('.sortie-score-record').textContent(),
     typeof record === 'function' ? record(expected) : record);
-  const selectors = ['.sortie-radar figcaption', '#sortie-radar',
+  const title = await page.locator('.sortie-radar strong').textContent();
+  assert.match(title, endless ? /^(?![一二三]星).+/ : new RegExp('^' + ['','一','二','三'][data.stars] + '星'));
+  const selectors = ['.sortie-radar figcaption', '#sortie-radar', '.sortie-score-value',
     '#flight-start', '#flight-return', '#share-image', '#share-download', '#share-challenge',
-    ...(endless ? ['#flight-description'] : ['.flight-stars', '#flight-next'])];
+    ...(endless ? ['#flight-description'] : ['.pass-progress', '#flight-next'])];
   if (data.raw) assert.ok(await page.locator('#sortie-radar .sortie-score').filter({hasText: '不適用'}).isVisible());
   if (endless) assert.match(await page.locator('#flight-description').textContent(), /難度 80/);
   const layout = await page.evaluate(selectors => {
@@ -102,7 +111,7 @@ async function campaign(browser, phone = false) {
   const improved = {scoredUnits: 29, bestCombo: 26, hp: 100, killTimeSum: 37, wrongPicks: 0};
   if (!phone) await page.context().setOffline(true);
   await run(page, improved);
-  const high = await result(page, '刷新綜合紀錄 · 最佳 ' + first);
+  const high = await result(page, '刷新綜合紀錄 · 最佳 ' + format(first));
   assert.ok(high > first);
   await shot(page, phone ? 'result-phone' : 'result-desktop');
   if (!phone) {
@@ -113,27 +122,30 @@ async function campaign(browser, phone = false) {
     const png = Buffer.from(card.bytes);
     assert.equal(png.subarray(1, 4).toString(), 'PNG');
     assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1080, 1350]);
-    assert.ok(card.challenge.includes('綜合分數 ' + high));
+    assert.ok(card.challenge.includes('綜合分數 ' + format(high)));
     await fs.writeFile(review('share-card'), png);
     await page.context().setOffline(false);
   }
   await run(page, improved);
-  await result(page, '追平最佳 · 最佳 ' + high);
-  // Raise only combo. The best achieved score must stay below the mean of the combined axis bests.
+  await result(page, '追平最佳 · 最佳 ' + format(high));
+  // A lower total with a higher combo must not turn the single-run best into mixed axis maxima.
   await run(page, {bestCombo: 30});
   await result(page, score => {
     assert.ok(score < high);
-    return '距最佳 ' + (high - score) + ' 分 · 最佳 ' + high;
+    return '距最佳 ' + format(high - score) + ' 分 · 最佳 ' + format(high);
   });
   const recorded = await bests(page);
-  assert.equal(recorded.byKey[mission].final, high);
-  assert.equal(recorded.overall.final, high);
+  assert.equal(recorded.byKey[mission].total, high);
+  assert.equal(recorded.overall.total, high);
   assert.ok(await page.evaluate(mission => {
     const {axes, final} = __radarAudit.bests().byKey[mission];
-    return __radarAudit.finalScore(axes) > final;
+    const lowerRun = __flightDebug.result.radar.scores;
+    const mixed = Object.fromEntries(Object.entries(axes).map(([key, score]) => [key, Math.max(score, lowerRun[key])]));
+    return lowerRun.combo > axes.combo && __radarAudit.finalScore(axes) === final &&
+      __radarAudit.finalScore(mixed) > final;
   }, mission));
   await page.reload();
-  await page.locator('.sortie-final-value').waitFor();
+  await page.locator('.sortie-score-value').waitFor();
   assert.deepEqual(await bests(page), recorded);
   await page.locator('#flight-start').click();
   await finish(page, {scoredUnits: 60, bestCombo: 30}, true);
@@ -146,13 +158,13 @@ async function endless(browser, legacy) {
   const page = await open(browser, {endless: true, legacy});
   if (legacy) {
     const old = await bests(page);
-    assert.deepEqual(old.overall, {axes: {speed: 100}});
-    assert.deepEqual(old.byKey.endless, {axes: {accuracy: 100}});
+    assert.deepEqual(old.overall, {axes: {speed: 100}, final: 17, total: 170});
+    assert.deepEqual(old.byKey.endless, {axes: {accuracy: 100}, final: 17, total: 170});
   } else {
-    // The key already has an axis record, but only overall has a composite.
+    // The key already has an axis record, but both entries store only a legacy composite.
     await page.evaluate(key => {
       const save = JSON.parse(localStorage.getItem(key) || '{}');
-      save.pilot = {radarBest: {overall: {final: 100}, byKey: {endless: {axes: {accuracy: 100}}}}};
+      save.pilot = {radarBest: {overall: {final: 100}, byKey: {endless: {final: 100, axes: {accuracy: 100}}}}};
       localStorage.setItem(key, JSON.stringify(save));
     }, key);
     await page.reload();
@@ -163,10 +175,9 @@ async function endless(browser, legacy) {
   await page.locator('[data-drill=han]').click();
   await finish(page, {scoredUnits: 53, bestCombo: 20});
   assert.equal(await page.evaluate(() => window.__renderer), 'canvas2d');
-  const score = await result(page, legacy ? '首次紀錄' :
-    value => '距最佳 ' + (100 - value) + ' 分 · 最佳 100', true);
-  assert.equal((await bests(page)).byKey.endless.final, score);
-  assert.equal((await bests(page)).overall.final, legacy ? score : 100);
+  const score = await result(page, '刷新綜合紀錄 · 最佳 ' + (legacy ? '170' : '1,000'), true);
+  assert.equal((await bests(page)).byKey.endless.total, score);
+  assert.equal((await bests(page)).overall.total, score);
   if (legacy) await shot(page, 'result-endless');
   await page.context().close();
 }

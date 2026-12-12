@@ -654,24 +654,85 @@ html,body { margin:0; background:#030818; color:#edfaff; }
   display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:8px;
   text-align:left;
 }
-.sortie-final {
-  min-width:108px; padding:4px 8px; border:1px solid #876c42; border-radius:8px;
-  background:#ffda9210; color:#ffda92; text-align:center; font-size:13px; line-height:1.15;
+#flight-message .title-tier-trigger, #view-game .sortie-history-detail .title-tier-trigger {
+  display:inline-flex; align-items:center; gap:6px; min-width:0; min-height:32px; padding:0 4px; margin:0;
+  border:0; box-shadow:none; background:transparent; color:#a9fff4; text-align:left;
 }
-.sortie-final-label { display:block; font-size:14px; font-weight:800; }
-.sortie-final-value { font-size:clamp(32px,5vw,42px); font-weight:900; font-variant-numeric:tabular-nums; }
-.sortie-final-record { display:block; color:#cbe8f2; }
-#sortie-radar { display:block; width:100%; height:calc(clamp(145px,29dvh,240px) - 36px); margin:auto; }
+.title-tier-trigger span { color:#a6c9d8; font-size:13px; }
+.title-tier-popover {
+  position:fixed; inset:auto; margin:0; box-sizing:border-box; width:min(420px,calc(100vw - 24px));
+  overflow:auto; padding:14px; border:1px solid #589bad; border-radius:10px;
+  background:#0b2036; color:#e9fbff; box-shadow:0 8px 32px #000a; font-size:13px;
+}
+.title-tier-popover::backdrop { background:#02091365; }
+.title-tier-popover p { margin:0 0 5px; }
+.title-tier-popover ul { list-style:none; padding:0; margin:8px 0 0; }
+.title-tier-popover li { padding:4px 6px; border-radius:5px; }
+.title-tier-popover li[aria-current] { background:#68e6de26; color:#c8fff5; }
+.title-tier-popover li[aria-disabled] { color:#a3b8c8; }
+.sortie-trend { min-width:0; }
+#flight-trend { margin-top:7px; padding-top:6px; border-top:1px solid #31546a; }
+.sortie-trend-head { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:4px 8px; }
+.sortie-trend-head :is(h3,select) { margin:0; font-size:13px; }
+#view-game .sortie-trend-head select { min-height:28px; padding:3px 6px; }
+.sortie-trend-graph {
+  position:relative; display:grid; grid-template-columns:max-content minmax(0,1fr);
+  gap:3px 9px; padding:6px 5px 0; text-align:left; font-size:11px; color:#c0dce9;
+}
+.sortie-trend-scale { display:flex; flex-direction:column; justify-content:space-between; text-align:right; }
+.sortie-trend-plot { position:relative; height:96px; margin:4px 8px; }
+#flight-trend .sortie-trend-plot { height:52px; }
+.sortie-trend-plot svg { display:block; width:100%; height:100%; overflow:visible; }
+.sortie-trend-plot path { stroke:#35536a; stroke-width:1; }
+.sortie-trend-plot polyline { fill:none; stroke:#72e5df; stroke-width:2; }
+.sortie-trend-plot :is(path,polyline) { vector-effect:non-scaling-stroke; }
+#view-game .sortie-trend-point {
+  position:absolute; left:var(--x); top:var(--y); transform:translate(-50%,-50%);
+  display:grid; place-items:center; width:22px; height:22px; min-width:0; min-height:0; margin:0; padding:0;
+  border:0; border-radius:50%; background:transparent; box-shadow:none;
+}
+.sortie-trend-point::after { content:""; width:7px; height:7px; border-radius:50%; background:#a7fff0; }
+.sortie-trend-point:is(:hover,:focus-visible)::after { background:#ffe29e; }
+.sortie-trend-ticks { position:relative; grid-column:2; height:15px; margin:0 8px; font-variant-numeric:tabular-nums; }
+.sortie-trend-ticks time { position:absolute; left:var(--x); transform:translateX(-50%); white-space:nowrap; }
+.sortie-trend-ticks time:first-child:not(:only-child) { transform:none; }
+.sortie-trend-ticks time:last-child:not(:only-child) { transform:translateX(-100%); }
+.sortie-trend-tip {
+  position:absolute; z-index:3; top:4px; left:50%; transform:translateX(-50%); box-sizing:border-box;
+  width:max-content; max-width:100%; padding:3px 7px; pointer-events:none; border:1px solid #589bad;
+  border-radius:5px; background:#081929; color:#f0fbff; overflow-wrap:anywhere;
+}
+.pilot-cards[hidden] { display:none; }
+.sortie-history-list { display:grid; gap:5px; max-height:350px; overflow:auto; padding:2px 4px 2px 2px; }
+#view-game .sortie-history-row {
+  display:grid; grid-template-columns:max-content minmax(0,1fr) max-content; gap:4px 10px; align-items:center;
+  width:100%; margin:0; padding:7px; text-align:left; background:#0b2138; border:1px solid #30566e;
+  color:#e5f6ff; font-size:13px; overflow-wrap:anywhere;
+}
+.sortie-history-row > b { color:#ffda92; }
+.sortie-history-axes { grid-column:1/-1; display:flex; flex-wrap:wrap; gap:3px 12px; color:#b3d0df; }
+.sortie-record-detail { max-width:850px; margin-inline:auto; }
+#flight-panel:has(> .sortie-record-detail) > :is(h2,p,.btn-primary) { display:none; }
+.sortie-history-detail { display:grid; gap:10px 18px; grid-template-columns:minmax(0,1fr) minmax(0,280px); align-items:start; }
+.sortie-history-detail .sortie-score { margin-inline:0; }
+#history-share-preview canvas { position:static; display:block; width:min(100%,280px); height:auto; border-radius:6px; }
+#history-share .flight-actions { margin-top:8px; }
+#history-share-status { display:block; min-height:1.2em; }
+#view-game .history-back { width:auto; }
+@media (max-width:599px) {
+  .sortie-history-detail { grid-template-columns:minmax(0,1fr); }
+}
+:is(#sortie-radar,#history-sortie-radar) { display:block; width:100%; height:calc(clamp(145px,29dvh,240px) - 36px); margin:auto; }
 .sortie-chart { position:relative; padding-bottom:36px; }
 .sortie-zones polygon { fill:transparent; }
-#sortie-radar [data-axis] { cursor:help; }
+:is(#sortie-radar,#history-sortie-radar) [data-axis] { cursor:help; }
 .sortie-scores polygon { pointer-events:none; }
-#sortie-tip { position:absolute; bottom:0; left:50%; transform:translateX(-50%);
+:is(#sortie-tip,#history-sortie-tip) { position:absolute; bottom:0; left:50%; transform:translateX(-50%);
   box-sizing:border-box; width:max-content; max-width:100%; padding:5px 8px; z-index:2; pointer-events:none;
   border:1px solid #79dfec; border-radius:7px; background:#081929; color:#f0fbff; font-size:13px; }
-#sortie-radar text { fill:#cbe8f2; font-size:13px; text-anchor:middle; }
-#sortie-radar .sortie-score { fill:#efffff; font-size:16px; font-weight:800; }
-#sortie-radar .sortie-new { fill:#ffe29e; }
+:is(#sortie-radar,#history-sortie-radar) text { fill:#cbe8f2; font-size:13px; text-anchor:middle; }
+:is(#sortie-radar,#history-sortie-radar) .sortie-score { fill:#efffff; font-size:16px; font-weight:800; }
+:is(#sortie-radar,#history-sortie-radar) .sortie-new { fill:#ffe29e; }
 .sortie-grid { fill:none; stroke:#336378; }
 .sortie-grid polygon:last-child { stroke:#4b899c; }
 .sortie-scores { fill:#56f5ed45; stroke:#7bfff3; stroke-width:2; filter:drop-shadow(0 0 4px #55fff47a); }
@@ -692,9 +753,15 @@ html,body { margin:0; background:#030818; color:#edfaff; }
 }
 #flight-message .brief-alert { color:#ffe29e; }
 #flight-message .flight-actions .btn-primary { order:-1; }
-#flight-share { border-top:1px solid #31546a; margin-top:4px; padding-top:4px; }
-#flight-share .flight-actions { gap:6px; }
-#flight-share button { padding:6px 10px; min-height:40px; font-size:14px; }
+#flight-message.result > .flight-actions, #flight-share .flight-actions { justify-content:center; gap:5px; }
+#flight-message.result > .flight-actions { flex-wrap:nowrap; align-items:stretch; }
+#flight-message.result > .flight-actions button { padding-inline:8px; margin:0; font-size:14px; }
+#flight-share { margin-top:3px; }
+#flight-message #flight-share button {
+  padding:3px 8px; min-height:30px; margin:0; font-size:13px; color:#b4cedd;
+  border-color:transparent; background:transparent; box-shadow:none;
+}
+#flight-message #flight-share button:hover { border-color:#386078; }
 #share-status { display:block; color:#bafff8; font-size:13px; text-align:center; }
 #share-status:empty { height:0; }
 @media (max-width:599px) {
@@ -2986,12 +3053,13 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
             <div class="flight-actions"><button id="flight-start"></button><button id="flight-next" hidden>下一關</button><button id="flight-return">返回</button></div>
             <div id="flight-share" hidden>
               <div class="flight-actions">
-                <button type="button" class="btn-secondary" id="share-image">分享戰績</button>
+                <button type="button" class="btn-ghost" id="share-image">分享戰績</button>
                 <button type="button" class="btn-ghost" id="share-download">下載圖片</button>
                 <button type="button" class="btn-ghost" id="share-challenge">複製挑戰</button>
               </div>
               <output id="share-status" role="status"></output>
             </div>
+            <section id="flight-trend" class="sortie-trend" hidden></section>
           </div>
         </div>
       </div>`;
@@ -3659,6 +3727,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     };
     pane.innerHTML = `<h2>飛行員紀錄</h2>
       <div class="pilot-cards">
+        <section id="sortie-history" class="pilot-card pilot-wide"></section>
         <section class="pilot-card pilot-identity"><h3>戰機駕駛員檔案</h3>
           <div class="pilot-rank">${rank}</div>
           <dl>${[["等級",level()],["經驗值",store.xp+" XP"],["連續出擊",streak+" 天"],
@@ -3692,9 +3761,138 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
             return `<td>${value == null ? "—" : Math.round(value)}</td>`;
           }).join("")}</tr>`).join("")}</tbody></table>` : "<p>尚無每日紀錄。</p>"}</section>
       </div>`;
+    renderSortieHistory();
     const paintHeat = () => applyHeatmap($("heat-kb"),store.zyKeyStats,$("heat-metric").value);
     $("heat-metric").onchange = paintHeat;
     paintHeat();
+  }
+
+  function sortieHistory() {
+    return store.games.map(game => {
+      const raw = game.raw ?? String(game.unit).includes("鍵");
+      const endless = game.endless ?? (Number.isFinite(game.endlessDifficulty) ||
+        String(game.mode).startsWith("無盡") || String(game.shareMode).includes(" · 難度 "));
+      const mode = String(game.shareMode || game.mode || "未標模式");
+      const lessonIndex = game.lessonIndex ?? MISSIONS.findIndex(mission => mission.title === game.mode);
+      const hp = game.shieldLeft ?? game.shield ?? game.hp;
+      const speed = radarNumber(game.speed);
+      const bestCombo = radarNumber(game.bestCombo ?? game.combo);
+      const acc = radarNumber(game.acc);
+      const reconstructed = scoreSortieRadar({...game, raw, endless, lessonIndex, hp, speed, bestCombo, acc,
+        playedTime:game.playedTime ?? (hp == null ? 0 : 3), attempts:game.attempts ?? (acc > 0 || game.errors > 0 ? 1 : 0)});
+      const scores = Object.fromEntries(Object.keys(SORTIE_AXES).map(key =>
+        [key,Number.isFinite(game.axes?.[key]) ? radarPercent(game.axes[key]) : reconstructed[key]]));
+      const final = Number.isFinite(game.final) ? game.final : sortieFinalScore(scores,raw);
+      const total = totalOf(game) ?? sortieTotalScore({
+        scores, raw, speed, bestCombo, kills:game.kills,
+        difficulty:sortieDifficulty({endless,lessonIndex,endlessDifficulty:game.endlessDifficulty})
+      });
+      const stars = Number.isInteger(game.stars) && game.stars >= 0 && game.stars <= 3 ? game.stars : 0;
+      const named = sortieTitle(scores,raw);
+      return {...game, raw, endless, mode, speed, bestCombo, acc, hp, final, total, scores, stars,
+        title:starredTitle(named.title,stars,endless), flavour:named.flavour,
+        unit:String(game.unit || (raw ? "鍵／分" : "字／分")), date:game.at, time:formatSortieTime(game.at),
+        best:game.radarBest ?? {}, improved:Array.isArray(game.improved) ? game.improved : [],
+        previousTotal:totalOf({total:game.previousTotal,final:game.previousFinal})};
+    }).reverse().sort((a,b) => (Date.parse(b.at) || 0) - (Date.parse(a.at) || 0));
+  }
+
+  function renderSortieTrend(section, newest) {
+    const series = {total:"綜合分數",...SORTIE_AXES};
+    section.innerHTML = `<div class="sortie-trend-head"><h3>出擊趨勢</h3>
+      ${newest.length ? `<select aria-label="趨勢指標">${Object.entries(series).map(([key,name]) =>
+        `<option value="${key}">${name}</option>`).join("")}</select>` : ""}</div>
+      <div class="sortie-trend-body"></div>`;
+    const body = section.querySelector(".sortie-trend-body");
+    if (!newest.length) {
+      body.innerHTML = "<p>完成一場出擊後，即可查看趨勢。</p>";
+      return;
+    }
+    const rows = [...newest].reverse();
+    const select = section.querySelector("select");
+    const paint = () => {
+      const key = select.value;
+      const values = rows.map(row => key === "total" ? row.total :
+        key === "pick" && row.raw ? null : row.scores[key]);
+      const max = key === "total" ? values.reduce((highest,value) => Math.max(highest,value),1) : 100;
+      const x = i => rows.length === 1 ? 50 : 100*i/(rows.length-1);
+      const y = value => 100*(1-value/max);
+      const tickCount = Math.min(4,rows.length);
+      const ticks = Array.from({length:tickCount},(_,i) => Math.round(i*(rows.length-1)/Math.max(1,tickCount-1)));
+      const segments = [[]];
+      values.forEach((value,i) => {
+        if (value === null) segments.push([]);
+        else segments.at(-1).push(x(i)+","+y(value));
+      });
+      const pointText = i => `${rows[i].time || "未標日期"} · ${rows[i].mode} · ${series[key]} ${formatTotal(values[i])}`;
+      body.innerHTML = `<div class="sortie-trend-graph">
+        <div class="sortie-trend-scale" aria-hidden="true"><span>${formatTotal(max)}</span><span>0</span></div>
+        <div class="sortie-trend-plot"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0 0H100M0 50H100M0 100H100"/>
+          ${segments.filter(points => points.length > 1).map(points => `<polyline points="${points.join(" ")}"/>`).join("")}
+        </svg>${values.map((value,i) => value === null ? "" : `<button type="button" class="sortie-trend-point"
+          style="--x:${x(i)}%;--y:${y(value)}%" data-point="${i}" aria-label="${esc(pointText(i))}"></button>`).join("")}</div>
+        <div class="sortie-trend-ticks">${ticks.map(i => `<time style="--x:${x(i)}%">${rows[i].time.slice(-5) || "—"}</time>`).join("")}</div>
+        <div class="sortie-trend-tip" role="tooltip" hidden></div>
+      </div>${values.every(value => value === null) ? "<p>這些出擊沒有選字準度紀錄。</p>" : ""}`;
+      const tip = body.querySelector(".sortie-trend-tip");
+      const show = event => {
+        const point = event.target.closest("[data-point]");
+        tip.hidden = !point;
+        if (point) tip.textContent = pointText(Number(point.dataset.point));
+      };
+      body.onpointerover = event => { if (event.pointerType !== "touch") show(event); };
+      body.onpointerleave = () => { tip.hidden = true; };
+      body.onfocusin = body.onclick = show;
+      body.onfocusout = () => { tip.hidden = true; };
+    };
+    select.onchange = paint;
+    paint();
+  }
+
+  function renderSortieHistory() {
+    const section = $("sortie-history");
+    const rows = sortieHistory();
+    section.innerHTML = `<div class="sortie-trend"></div><h3>出擊紀錄</h3>
+      ${rows.length ? `<div class="sortie-history-list">${rows.map((row,i) => `<button type="button"
+        class="sortie-history-row" data-run="${i}"><time>${row.time || "未標日期"}</time><span>${esc(row.mode)}</span>
+        <b>綜合分數 ${formatTotal(row.total)}</b><span class="sortie-history-axes">
+        ${Object.entries(SORTIE_AXES).map(([key,label]) =>
+          `<span>${label} ${row.raw && key === "pick" ? "不適用" : formatTotal(row.scores[key])}</span>`).join("")}</span></button>`).join("")}
+      </div>` : "<p>尚無出擊紀錄。</p>"}`;
+    renderSortieTrend(section.querySelector(".sortie-trend"),rows);
+    section.onclick = event => {
+      const button = event.target.closest("[data-run]");
+      if (!button) return;
+      const row = rows[Number(button.dataset.run)];
+      const cards = section.parentElement;
+      const detail = document.createElement("section");
+      detail.className = "pilot-card sortie-record-detail";
+      detail.innerHTML = `<button type="button" class="btn-ghost history-back">返回出擊紀錄</button>
+        <h2>出擊詳情</h2><p>${row.time || "未標日期"} · ${esc(row.mode)}</p>
+        <div class="sortie-history-detail"><div>
+          ${renderSortieRadar(row,row.raw,"history-")}
+          ${sortieScoreBlock(row.total,row.previousTotal)}
+          <p>${row.speed} ${esc(row.unit)} · 正確率 ${row.acc.toFixed(1)}% · 最高連擊 ${row.bestCombo}</p>
+          <p>切換反應 ${reactionDisplay(row.reactionMs)} · 擊墜 ${radarNumber(row.kills)} 艘 · 錯字／鍵 ${radarNumber(row.errors)}</p>
+        </div><div id="history-share"><div id="history-share-preview"></div>
+          <div class="flight-actions">
+            <button type="button" class="btn-secondary" id="history-share-image">分享戰績</button>
+            <button type="button" class="btn-ghost" id="history-share-download">下載圖片</button>
+            <button type="button" class="btn-ghost" id="history-share-challenge">複製挑戰</button>
+          </div><output id="history-share-status" role="status"></output></div></div>`;
+      cards.hidden = true;
+      cards.after(detail);
+      bindSortieRadar(row.raw,"history-");
+      bindShareActions(row,$("history-share"),$("history-share-preview"));
+      const back = detail.querySelector(".history-back");
+      back.onclick = () => {
+        detail.remove();
+        cards.hidden = false;
+        button.focus();
+      };
+      back.focus();
+    };
   }
 
   function flightStatus(text) { $("flight-status").textContent = text; }
@@ -4265,6 +4463,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     });
     document.addEventListener("keydown", event => {
       if (flight.phase !== "ended" || $("flight-message").hidden || !["Enter"," "].includes(event.key)) return;
+      if (event.key === " " && event.target.closest(".title-tier-trigger,.title-tier-popover,.sortie-trend")) return;
       event.preventDefault();
       event.stopPropagation();
       if (event.key === " " && !event.repeat && !event.ctrlKey && !event.altKey && !event.metaKey) {
@@ -4275,13 +4474,17 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     document.addEventListener("keydown", event => {
       if (event.defaultPrevented || event.repeat || event.ctrlKey || event.altKey || event.metaKey) return;
       // Esc cancels an IME composition; it must not also pause the sortie.
+      if (event.key === "Escape" && !event.isComposing && closeTitleTier()) {
+        event.preventDefault();
+        return;
+      }
       if (event.key === "Escape" && !event.isComposing && event.keyCode !== 229 &&
           (!event.target.closest("select") || !event.target.matches(":open"))) {
         event.preventDefault();
         backFlight();
       }
       if (event.key === "Enter" && !event.isComposing && flight.phase !== "active" &&
-          !event.target.closest("input,select,textarea,[contenteditable],#map-view-toggle,#flight-share button,#flight-panel[data-view=map] .mission-node,#flight-panel[data-view=records] [data-route=map]")) {
+          !event.target.closest("input,select,textarea,[contenteditable],#map-view-toggle,#flight-share button,#flight-panel[data-view=map] .mission-node,#flight-panel[data-view=records] :is([data-route=map],.sortie-history-row,.sortie-history-detail button,.history-back,.sortie-trend button)")) {
         const primary = [...$("view-game").querySelectorAll(".btn-primary")].find(button => button.offsetWidth && !button.disabled);
         if (primary) {
           event.preventDefault();
@@ -5053,12 +5256,12 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     $("flight-message").classList.toggle("result",result);
     const start = $("flight-start");
     start.className = "btn-primary";
-    start.innerHTML = action + " <kbd>Enter</kbd>";
+    start.innerHTML = action + (result ? " <kbd>Space</kbd>" : " <kbd>Enter</kbd>");
     const back = $("flight-return");
     back.className = paused || result ? "btn-secondary" : "btn-ghost";
     back.innerHTML = paused ? "放棄並返回" : (g.phase === "briefing" ? "返回星圖" :
       g.returnPanel === "map" ? "回星圖" : "回無盡模式") + " <kbd>Esc</kbd>";
-    $("flight-result").hidden = $("flight-next").hidden = $("flight-share").hidden = true;
+    $("flight-result").hidden = $("flight-next").hidden = $("flight-share").hidden = $("flight-trend").hidden = true;
     $("flight-message").hidden = false;
     syncFlightNavigation();
   }
@@ -5115,6 +5318,44 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       balanced || top < 70 || !uniqueLeader ? "balanced" : leader;
     const [title,flavour] = SORTIE_TITLES[rank];
     return {title,flavour};
+  }
+
+  const SORTIE_TIER_ORDER = ["rookie","speed","accuracy","combo","reaction","pick","pressure","balanced"];
+
+  function renderTitleTier(scores, raw, title, headline, prefix) {
+    const current = SORTIE_TIER_ORDER.find(key => SORTIE_TITLES[key][0] === title);
+    const mean = sortieFinalMean(scores,raw);
+    const ranked = Object.entries(scores).filter(([key]) => !raw || key !== "pick")
+      .sort((a,b) => b[1]-a[1]);
+    const [[leader,top],[,second]] = ranked;
+    const spread = top-ranked.at(-1)[1];
+    const deficit = n => (Math.ceil(n*10)/10).toLocaleString("zh-TW");
+    const previous = current === "rookie" ? "無" : current === "balanced" ?
+      "專精稱號（依最高分項目）" : "新兵";
+    const next = current === "balanced" ? "已達最高階" : current === "rookie" ?
+      `${SORTIE_TITLES[top >= 70 && top > second ? leader : "balanced"][0]}，平均還差 ${deficit(40-mean)} 分達到 40。` :
+      `鈦金戰艦，可走平均 75 分且最高與最低相差至多 25 分的條件。目前平均${mean < 75 ?
+        "還差 "+deficit(75-mean)+" 分" : "已達標"}，分差${spread > 25 ?
+        "需再縮小 "+deficit(spread-25)+" 分" : "已達標"}。`;
+    const requirement = key => {
+      if (key === "rookie") return "適用項目的平均低於 40 分。";
+      if (key === "balanced") return "平均至少 75 分且最高與最低相差至多 25 分，或平均至少 70 分且最高分並列，或平均至少 40 分且最高分低於 70 分或並列。";
+      if (raw && key === "pick") return "注音鍵位模式不計選字準度，無法取得此稱號。";
+      return `平均至少 40 分，${SORTIE_AXES[key]}以至少 70 分獨居第一，且未達鈦金戰艦條件。`;
+    };
+    return `<button type="button" class="title-tier-trigger" popovertarget="${prefix}title-tier-popover">
+      <strong>${headline}</strong><span aria-hidden="true">▾</span></button>
+      <div class="title-tier-popover" id="${prefix}title-tier-popover" popover aria-label="稱號階級">
+        <p>上一階　${previous}</p><p>下一階　${next}</p>
+        <ul>${SORTIE_TIER_ORDER.map(key => `<li${key === current ? ' aria-current="true"' :
+          raw && key === "pick" ? ' aria-disabled="true"' : ""}><b>${SORTIE_TITLES[key][0]}</b>　${requirement(key)}</li>`).join("")}</ul>
+      </div>`;
+  }
+
+  function closeTitleTier() {
+    const open = document.querySelector(".title-tier-popover:popover-open");
+    if (open) open.hidePopover();
+    return Boolean(open);
   }
 
   const STAR_WORDS = ["","一","二","三"];
@@ -5189,9 +5430,23 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     pressure:"在這個關卡或難度下，護盾保住多少。"
   };
 
-  function bindSortieTips(raw) {
-    const chart = $("sortie-radar");
-    const tip = $("sortie-tip");
+  function bindSortieRadar(raw, prefix = "") {
+    const chart = $(prefix + "sortie-radar");
+    const tip = $(prefix + "sortie-tip");
+    const tiers = $(prefix + "title-tier-popover");
+    const title = tiers.previousElementSibling;
+    tiers.addEventListener("beforetoggle",event => {
+      if (event.newState !== "open") return;
+      const anchor = title.getBoundingClientRect();
+      const below = innerHeight-anchor.bottom-12;
+      const above = anchor.top-12;
+      const opensBelow = below >= 340 || below >= above;
+      const width = Math.min(420,innerWidth-24);
+      tiers.style.left = clamp(anchor.left,12,innerWidth-width-12) + "px";
+      tiers.style.top = opensBelow ? anchor.bottom+6 + "px" : "auto";
+      tiers.style.bottom = opensBelow ? "auto" : innerHeight-anchor.top+6 + "px";
+      tiers.style.maxHeight = (opensBelow ? below : above) + "px";
+    });
     const showTip = event => {
       const key = event.target.closest("[data-axis]")?.dataset.axis;
       tip.hidden = !key;
@@ -5262,9 +5517,9 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     </div>`;
   }
 
-  function renderSortieRadar({scores,best,improved,stars = 0,endless = false}, raw) {
+  function renderSortieRadar({scores,best,improved,stars = 0,endless = false}, raw, prefix = "") {
     const axes = Object.entries(SORTIE_AXES);
-    const {title,flavour} = sortieTitle(scores,raw);
+    const {title} = sortieTitle(scores,raw);
     const headline = starredTitle(title,stars,endless);
     const point = (i, radius) => {
       const angle = i*Math.PI/3-Math.PI/2;
@@ -5288,9 +5543,9 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
         improved.includes(key) ? "（新紀錄）" : "")).join("，");
     return `<figure class="sortie-radar">
       <figcaption>
-        <div><strong>${headline}</strong><p>${flavour}</p></div>
+        ${renderTitleTier(scores,raw,title,headline,prefix)}
       </figcaption>
-      <div class="sortie-chart"><svg id="sortie-radar" class="${motionReduced.matches ? "" : "sortie-reveal"}" viewBox="0 0 312 222"
+      <div class="sortie-chart"><svg id="${prefix}sortie-radar" class="${motionReduced.matches ? "" : "sortie-reveal"}" viewBox="0 0 312 222"
         role="img" aria-label="${esc(headline + (!endless && stars ? "，" + stars + " 顆星" : "") + "。" + description)}">
         <g class="sortie-grid">${spokes}${[.25,.5,.75,1].map(scale =>
           `<polygon points="${polygon(73*scale)}"/>`).join("")}</g>
@@ -5310,7 +5565,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
           return `<text data-axis="${key}" x="${x}" y="${y}">${label}<tspan class="sortie-score" x="${x}" dy="17">${value}</tspan>${
             improved.includes(key) ? '<tspan class="sortie-new"> 新</tspan>' : ""}</text>`;
         }).join("")}
-      </svg><div id="sortie-tip" role="tooltip" hidden></div></div>
+      </svg><div id="${prefix}sortie-tip" role="tooltip" hidden></div></div>
       ${overlay ? '<p class="sortie-legend">本場 <span>┄ 最佳單局</span></p>' : ""}
     </figure>`;
   }
@@ -5412,9 +5667,12 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     radar.total ??= sortieTotalScore({scores:radar.scores, raw:g.raw, speed:summary.speed, bestCombo:summary.bestCombo,
       kills:summary.kills, difficulty:sortieDifficulty({endless:mission.endless, lessonIndex:g.lessonIndex, endlessDifficulty:g.endlessDifficulty})});
     result.innerHTML = renderSortieRadar({...radar, stars, endless:mission.endless},g.raw);
-    bindSortieTips(g.raw);
+    bindSortieRadar(g.raw);
     result.hidden = false;
     bindShareCard(g,summary,radar);
+    const trend = $("flight-trend");
+    renderSortieTrend(trend,sortieHistory());
+    trend.hidden = false;
     if (!mission.endless) {
       const progress = Math.max(0,Math.min(completion,acc));
       const deficit = value => value >= 95 ? "達標" : "差 " + (Math.ceil((95-value)*10)/10).toFixed(1) + " 個百分點";
