@@ -635,6 +635,17 @@ html,body { margin:0; background:#030818; color:#edfaff; }
 #flight-message.result .sortie-radar strong {
   color:#a9fff4; font-size:clamp(21px,3vw,27px); text-shadow:0 0 16px #51efeb70;
 }
+.sortie-radar figcaption {
+  display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:8px;
+  text-align:left;
+}
+.sortie-final {
+  min-width:108px; padding:4px 8px; border:1px solid #876c42; border-radius:8px;
+  background:#ffda9210; color:#ffda92; text-align:center; font-size:13px; line-height:1.15;
+}
+.sortie-final-label { display:block; font-size:14px; font-weight:800; }
+.sortie-final-value { font-size:clamp(32px,5vw,42px); font-weight:900; font-variant-numeric:tabular-nums; }
+.sortie-final-record { display:block; color:#cbe8f2; }
 #sortie-radar { display:block; width:100%; height:clamp(145px,29dvh,240px); margin:auto; }
 #sortie-radar text { fill:#cbe8f2; font-size:13px; text-anchor:middle; }
 #sortie-radar .sortie-score { fill:#efffff; font-size:16px; font-weight:800; }
@@ -2067,11 +2078,16 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
   }
 
   function cleanRadarBest(saved) {
-    const overall = {axes:cleanRadarAxes(saved?.overall?.axes)};
+    const cleanEntry = entry => {
+      const result = {axes:cleanRadarAxes(entry?.axes)};
+      if (Number.isFinite(entry?.final)) result.final = Math.round(radarPercent(entry.final));
+      return result;
+    };
+    const overall = cleanEntry(saved?.overall);
     const byKey = Object.fromEntries(Object.entries(saved?.byKey ?? {}).filter(([key]) =>
       key === "endless" || /^campaign:[\w-]+$/.test(key))
-      .map(([key,entry]) => [key,{axes:cleanRadarAxes(entry?.axes)}])
-      .filter(([,entry]) => Object.keys(entry.axes).length));
+      .map(([key,entry]) => [key,cleanEntry(entry)])
+      .filter(([,entry]) => entry.final !== undefined || Object.keys(entry.axes).length));
     return {overall,byKey};
   }
 
@@ -2826,7 +2842,8 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     if (flightDebug) {
       window.__flightDebug = flight;
       window.__endlessParams = endlessParams;
-      window.__radarAudit = {score:scoreSortieRadar, title:sortieTitle, axes:SORTIE_AXES, finish:finishFlight};
+      window.__radarAudit = {score:scoreSortieRadar, title:sortieTitle, axes:SORTIE_AXES, finish:finishFlight,
+        finalScore:sortieFinalScore, bests:() => cleanRadarBest(store.pilot.radarBest)};
       window.__setTopic = setTopic;
       window.__contentAudit = {
         dictionary:ZHUYIN_DICT, topics:{mix:MIX_TOPIC,...TOPICS}, overrides:READ_OVERRIDES,
@@ -4900,14 +4917,32 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     return {title,flavour};
   }
 
+  // Round the arithmetic mean of the applicable 0–100 axes, as used unrounded for titles.
+  // Raw 注音鍵位 excludes pick. Missing or non-finite axes count as zero.
+  function sortieFinalScore(scores, raw = false) {
+    const axes = Object.keys(SORTIE_AXES).filter(key => !raw || key !== "pick");
+    return Math.round(axes.reduce((sum,key) => sum+radarPercent(radarNumber(scores?.[key])),0)/axes.length);
+  }
+
+  function sortieFinalRecord(final, previousFinal) {
+    if (previousFinal === undefined) return "首次紀錄";
+    const status = final > previousFinal ? "刷新綜合紀錄" :
+      final === previousFinal ? "追平最佳" : "距最佳 " + (previousFinal-final) + " 分";
+    return status + " · 最佳 " + previousFinal;
+  }
+
   function sortieRadarSnapshot(g, summary, recorded) {
     const scores = scoreSortieRadar(summary);
     const key = g.mission.endless ? "endless" : "campaign:" + g.mission.id;
     const {overall,byKey} = store.pilot.radarBest;
     const best = {...(byKey[key] ?? overall).axes};
+    const final = sortieFinalScore(scores,g.raw);
+    const previousFinal = byKey[key]?.final ?? overall.final;
     const improved = [];
     if (recorded) {
       const local = byKey[key] ??= {axes:{}};
+      local.final = Math.max(local.final ?? 0,final);
+      overall.final = Math.max(overall.final ?? 0,final);
       for (const axis of Object.keys(SORTIE_AXES)) {
         if (g.raw && axis === "pick") continue;
         const value = scores[axis];
@@ -4916,10 +4951,10 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
         overall.axes[axis] = Math.max(overall.axes[axis] ?? 0,value);
       }
     }
-    return {scores,best,improved};
+    return {scores,best,improved,final,previousFinal};
   }
 
-  function renderSortieRadar({scores,best,improved}, raw) {
+  function renderSortieRadar({scores,best,improved,final,previousFinal}, raw) {
     const axes = Object.entries(SORTIE_AXES);
     const {title,flavour} = sortieTitle(scores,raw);
     const point = (i, radius) => {
@@ -4943,9 +4978,16 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       label + " " + Math.round(scores[key]) + (raw && key === "pick" ? "（不適用）" :
         improved.includes(key) ? "（新紀錄）" : "")).join("，");
     return `<figure class="sortie-radar">
-      <figcaption><strong>${title}</strong><p>${flavour}</p></figcaption>
+      <figcaption>
+        <div><strong>${title}</strong><p>${flavour}</p></div>
+        <div class="sortie-final">
+          <span class="sortie-final-label">綜合分數</span>
+          <b class="sortie-final-value">${final}</b> / 100
+          <span class="sortie-final-record">${sortieFinalRecord(final,previousFinal)}</span>
+        </div>
+      </figcaption>
       <svg id="sortie-radar" class="${motionReduced.matches ? "" : "sortie-reveal"}" viewBox="0 0 312 222"
-        role="img" aria-label="${esc(title + "。 " + description)}">
+        role="img" aria-label="${esc(title + "。 最終綜合分數 " + final + " / 100。 " + description)}">
         <g class="sortie-grid">${spokes}${[.25,.5,.75,1].map(scale =>
           `<polygon points="${polygon(73*scale)}"/>`).join("")}</g>
         <path class="sortie-sweep" d="M156 106 L117 44 A73 73 0 0 1 156 33 Z"/>
@@ -4958,7 +5000,8 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
           }).join("")}</g>
         ${axes.map(([key,label],i) => {
           const [x,y] = labels[i];
-          return `<text x="${x}" y="${y}">${label}<tspan class="sortie-score" x="${x}" dy="17">${Math.round(scores[key])}</tspan>${
+          const value = raw && key === "pick" ? "不適用" : Math.round(scores[key]);
+          return `<text x="${x}" y="${y}">${label}<tspan class="sortie-score" x="${x}" dy="17">${value}</tspan>${
             improved.includes(key) ? '<tspan class="sortie-new"> 新</tspan>' : ""}</text>`;
         }).join("")}
       </svg>
@@ -5054,6 +5097,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       ...summary, raw:g.raw, endless:mission.endless, lessonIndex:g.lessonIndex,
       endlessDifficulty:g.endlessDifficulty, attempts:acc > 0 || errors > 0 ? 1 : 0
     },false);
+    radar.final ??= sortieFinalScore(radar.scores,g.raw);
     result.innerHTML = renderSortieRadar(radar,g.raw);
     result.hidden = false;
     bindShareCard(g,summary,radar);
@@ -5136,8 +5180,17 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     ctx.textAlign = "left";
     line([[76,139],[1004,139]],"#356582");
     line([[76,139],[248,139]],gold,4);
-    label(card.title,76,248,88,gold,900);
-    label(card.flavour,80,304,33);
+    label(card.title,76,248,88,gold,900,570);
+    ctx.fillStyle = "#ffda9210";
+    ctx.fillRect(672,157,332,143);
+    ctx.strokeStyle = "#876c42";
+    ctx.strokeRect(672,157,332,143);
+    ctx.textAlign = "center";
+    label("綜合分數",838,191,30,gold,800);
+    label(card.final + " / 100",838,254,64,gold,900,298);
+    label(sortieFinalRecord(card.final,card.previousFinal),838,286,23,muted,650,298);
+    ctx.textAlign = "left";
+    label(card.flavour,80,304,33,white,600,560);
     label(card.mode,80,361,29,muted);
 
     const axes = Object.entries(SORTIE_AXES);
@@ -5223,7 +5276,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     const card = {...summary,...radar,title,flavour,mode:summary.shareMode,date:new Date(summary.shareDate)};
     const challengeText = () => "我在" + SHARE_GAME + "拿到『" + title + "』，每分鐘 " +
       summary.speed + (raw ? " 鍵" : " 字") + (mission.endless ? "（無盡難度 " + card.endlessDifficulty + "）" : "") +
-      "，來挑戰我：" + SHARE_URL;
+      "，綜合分數 " + card.final + "，來挑戰我：" + SHARE_URL;
     const canvas = Promise.resolve(document.fonts?.ready).then(() => drawShareCard(card));
     const png = canvas.then(image => new Promise(resolve => image.toBlob(resolve,"image/png")));
     const filename = "宇宙戰艦-" + title + ".png";
