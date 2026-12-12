@@ -1,0 +1,17 @@
+# R28 remaining: items 11, 12, 13 ONLY (base commit 62a6f6e+). Do NOT redo items 1-10. Do NOT commit or push.
+Repo /workspace/typing-trainer, single-file offline index.html, localStorage typing-trainer:v1 backward compatible. three-lib byte-identical. Keep Enter disabled on result page, pure-Chinese topics untouched. Server: python3 -m http.server 8766 -d /workspace/typing-trainer (running). Restore any unrelated review/*.png rewritten by audits with git checkout.
+Existing helpers to reuse: store.games (rows have at, mode, final, axes, reactionMs, raw, bestCombo, shieldLeft, speed, acc...), scoreSortieRadar, sortieFinalScore, sortieTitle, renderSortieRadar, bindSortieTips, drawShareCard / bindShareCard (preview variant uses "history-" id prefix), renderRecords(pane), switchReactionScore, reactionDisplay. Old rows lacking axes/final: compute with scoreSortieRadar/sortieFinalScore on the fly (use reactionMs if present; old spawn-based reaction => treat as no switch data).
+
+## 11 History list + per-run detail
+In records view: list all store.games newest first, scrollable. Row: date+time 24h to the minute e.g. 2026-12-13 01:52 (local time), mode name, final score, six axes (速度 正確率 連擊 反應 選字準度 抗壓; raw mode shows 選字準度 不適用). Click a row => detail of that run: radar (with axis tooltips), final score, title, switch reaction, key stats, 1080x1350 share-card preview + share/download buttons, and a back control. Time in detail also HH:MM 24h.
+
+## 12 Trend chart above the list
+SVG line chart, x = chronological games with tick labels incl. HH:MM (e.g. 12/13 01:52), y 0-100. Series switch: 最終綜合分數 (default) + six axes. Point hover/tap tooltip: date HH:MM, mode, value, kept inside viewport. 0 games: friendly empty text; 1 game: single point, no error. No overflow at desktop and 390x844.
+
+## 13 Title tier popover (click only)
+Result page and detail view show ONLY the current title by default, with a subtle ▾ or ? hint. Hover must NOT open anything. Click/tap (or keyboard Enter/Space on the focused title) opens a compact popover; click outside, click title again, or Esc closes it (Esc must not trigger navigation; Enter must still do nothing on result page). Popover shows: previous tier, next tier + how many points/what condition is missing, and a compact full list with the current tier highlighted, each with one plain-language requirement. Do not change how titles are awarded. Real rules (sortieTitle): mean of applicable axes (raw excludes pick). 新兵: mean<40. 鈦金戰艦: (mean>=75 and spread<=25) or (no unique top axis and mean>=70), or mean>=40 with top axis<70 or no unique top axis. Specialist (mean>=40, unique top axis >=70, not titanium): speed 閃電突擊手, accuracy 精準狙擊手, combo 連擊狂人, reaction 迅雷反射, pick 選字名家, pressure 鐵壁艦長. Show ladder 新兵 -> 鈦金戰艦 and the specialist branch distinctly; progression text based on mean/spread/top axis.
+
+## Verify + screenshots
+Add audit/r28-history-verify.cjs: legacy rows without axes, 0/1/many games, series switch, point tooltip, row click detail, HH:MM regex /\d{4}-\d\d-\d\d \d\d:\d\d/, popover closed by default/hover, opens on click, Esc/outside/second click close, previous/next/list content, Enter still inert on result, clean console desktop + 390x844.
+Screenshots: review/r28-records-trend.png, review/r28-record-detail.png, review/r28-title-tier-popover.png (and keep r28-radar-tooltip.png).
+Rerun: validate_arch_content.py, audit/content/verify_content.py, r24b-content (content part), r25, r26, r27, r28-final-score, r28-features, r28-history.

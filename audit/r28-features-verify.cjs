@@ -86,7 +86,7 @@ async function results(browser) {
   await page.locator('.sortie-zones [data-axis=accuracy]').hover();
   await checkTip(page, /打對的比例/);
   await page.locator('circle[data-axis=reaction]').hover();
-  await checkTip(page, /擊墜目標/);
+  await checkTip(page, /切換反應速度/);
   await shot(page, 'radar-tooltip');
   await page.keyboard.press('Space');
   assert.equal(await phase(page), 'active');
