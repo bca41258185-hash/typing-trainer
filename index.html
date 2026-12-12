@@ -632,7 +632,19 @@ html,body { margin:0; background:#030818; color:#edfaff; }
   #flight-result:has(.sortie-progress) { grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); }
 }
 #view-game #flight-message.result p { font-size:13px; line-height:1.35; margin:4px 0; }
-.sortie-progress { text-align:center; }
+.sortie-progress { text-align:center; position:relative; }
+.sortie-score { margin:2px auto 8px; padding:6px 10px; max-width:230px; border:1px solid #876c42; border-radius:10px;
+  background:#ffda9210; color:#ffda92; text-align:center; line-height:1.15; }
+.sortie-score-label { display:block; font-size:14px; font-weight:800; }
+.sortie-score-value { display:block; font-size:clamp(34px,5.4vw,48px); font-weight:900; font-variant-numeric:tabular-nums; letter-spacing:.02em; }
+.sortie-score-record { display:block; color:#cbe8f2; font-size:12px; }
+.sortie-threshold { display:flex; align-items:center; gap:8px; }
+.sortie-threshold .pass-progress { flex:1; min-width:0; }
+#flight-message .sortie-threshold .sortie-info-trigger { flex:none; width:24px; min-width:24px; height:24px; min-height:24px; padding:0; box-shadow:none; border:1px solid #5aa9ba; border-radius:50%;
+  background:transparent; color:#bafff8; font-size:13px; font-weight:800; line-height:1; cursor:help; }
+.sortie-progress-tip { position:absolute; left:0; right:0; top:100%; z-index:4; pointer-events:none; box-sizing:border-box; margin-top:4px; padding:6px 10px; border:1px solid #79dfec; border-radius:7px;
+  background:#081929; color:#f0fbff; font-size:13px; text-align:left; }
+.sortie-progress-tip[hidden] { display:none; }
 .sortie-legend span { color:#e5b966; }
 .sortie-radar { margin:0; text-align:center; min-width:0; }
 #flight-message.result .sortie-radar strong {
@@ -2225,6 +2237,8 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       const result = {axes:cleanRadarAxes(entry?.axes)};
       if (Number.isFinite(entry?.final)) result.final = Math.round(radarPercent(entry.final));
       else if (Object.keys(result.axes).length) result.final = sortieFinalScore(result.axes,entry.raw === true);
+      if (Number.isFinite(entry?.total)) result.total = Math.round(entry.total);
+      else if (Number.isFinite(result.final)) result.total = result.final*10;
       return result;
     };
     const overall = cleanEntry(saved?.overall);
@@ -2992,7 +3006,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       window.__spawnBattleship = spawnBattleship;
       window.__endlessParams = endlessParams;
       window.__radarAudit = {score:scoreSortieRadar, title:sortieTitle, axes:SORTIE_AXES, finish:finishFlight,
-        finalScore:sortieFinalScore, bests:() => cleanRadarBest(store.pilot.radarBest)};
+        finalScore:sortieFinalScore, totalScore:sortieTotalScore, bests:() => cleanRadarBest(store.pilot.radarBest)};
       window.__setTopic = setTopic;
       window.__contentAudit = {
         dictionary:ZHUYIN_DICT, topics:{mix:MIX_TOPIC,...TOPICS}, overrides:READ_OVERRIDES,
@@ -5058,13 +5072,12 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
   }
 
   function scoreSortieRadar(summary = {}) {
-    const {raw, endless} = summary;
+    const {raw} = summary;
     const correctPicks = Math.max(0,radarNumber(summary.pickCorrect));
     const wrongPicks = Math.max(0,radarNumber(summary.wrongPicks));
     const totalPicks = correctPicks + wrongPicks;
     const empty = radarNumber(summary.playedTime) < 3 && radarNumber(summary.kills) <= 0;
-    const difficulty = endless ? clamp(radarNumber(summary.endlessDifficulty),0,100)/100 :
-      (clamp(radarNumber(summary.lessonIndex),0,21)+1)/22;
+    const difficulty = sortieDifficulty(summary);
     const survival = radarPercent(radarNumber(summary.hp))/100;
     // Normalize raw speed at 120 keys/min, IME at 60 chars/min, and combo at 30.
     // Accuracy requires judged input. Switch reaction spans 3000 ms (0) to 250 ms (100).
@@ -5104,18 +5117,47 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     return {title,flavour};
   }
 
+  const STAR_WORDS = ["","一","二","三"];
+  // Campaign-only: prefix a cleared title with its star rating in Chinese numerals, e.g. 三星鈦金戰艦.
+  function starredTitle(title, stars = 0, endless = false) {
+    return !endless && stars > 0 ? (STAR_WORDS[stars] ?? "") + "星" + title : title;
+  }
+
+  function sortieFinalMean(scores, raw = false) {
+    const axes = Object.keys(SORTIE_AXES).filter(key => !raw || key !== "pick");
+    return axes.reduce((sum,key) => sum+radarPercent(radarNumber(scores?.[key])),0)/axes.length;
+  }
+
   // Round the arithmetic mean of the applicable 0–100 axes, as used unrounded for titles.
   // Raw 注音鍵位 excludes pick. Missing or non-finite axes count as zero.
   function sortieFinalScore(scores, raw = false) {
-    const axes = Object.keys(SORTIE_AXES).filter(key => !raw || key !== "pick");
-    return Math.round(axes.reduce((sum,key) => sum+radarPercent(radarNumber(scores?.[key])),0)/axes.length);
+    return Math.round(sortieFinalMean(scores,raw));
   }
 
-  function sortieFinalRecord(final, previousFinal) {
-    if (previousFinal === undefined) return "首次紀錄";
-    const status = final > previousFinal ? "刷新綜合紀錄" :
-      final === previousFinal ? "追平最佳" : "距最佳 " + (previousFinal-final) + " 分";
-    return status + " · 最佳 " + previousFinal;
+  const formatTotal = n => Math.round(radarNumber(n)).toLocaleString("zh-TW");
+
+  // Uncapped headline score shown as 綜合分數: the 0–100 axis mean scaled to 0–1000,
+  // plus speed/combo/kill bonuses, all amplified by mission difficulty (0–1).
+  function sortieTotalScore({scores, raw = false, speed = 0, bestCombo = 0, kills = 0, difficulty = 0} = {}) {
+    const base = sortieFinalMean(scores,raw)*10;
+    const bonus = Math.round(radarNumber(speed)*6) + radarNumber(bestCombo)*25 + radarNumber(kills)*20;
+    return Math.round((base+bonus)*(1+clamp(radarNumber(difficulty),0,1)));
+  }
+
+  // Legacy radarBest entries only stored `final` (0–100); treat final*10 as their comparable total.
+  const totalOf = entry => Number.isFinite(entry?.total) ? entry.total :
+    Number.isFinite(entry?.final) ? entry.final*10 : undefined;
+
+  function sortieFinalRecord(total, previousTotal) {
+    if (previousTotal === undefined) return "首次紀錄";
+    const status = total > previousTotal ? "刷新綜合紀錄" :
+      total === previousTotal ? "追平最佳" : "距最佳 " + formatTotal(previousTotal-total) + " 分";
+    return status + " · 最佳 " + formatTotal(previousTotal);
+  }
+
+  function sortieDifficulty(summary = {}) {
+    return summary.endless ? clamp(radarNumber(summary.endlessDifficulty),0,100)/100 :
+      (clamp(radarNumber(summary.lessonIndex),0,21)+1)/22;
   }
 
   function sortieRadarSnapshot(g, summary, recorded) {
@@ -5124,15 +5166,18 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     const {overall,byKey} = store.pilot.radarBest;
     const previous = byKey[key] ?? overall;
     const previousFinal = previous.final;
+    const previousTotal = totalOf(previous);
     const final = sortieFinalScore(scores,g.raw);
-    const improved = recorded && final > (previousFinal ?? 0) && previousFinal !== undefined ?
+    const total = sortieTotalScore({scores, raw:g.raw, speed:summary.speed, bestCombo:summary.bestCombo,
+      kills:summary.kills, difficulty:sortieDifficulty(summary)});
+    const improved = recorded && total > (previousTotal ?? 0) && previousTotal !== undefined ?
       Object.keys(SORTIE_AXES).filter(axis => (!g.raw || axis !== "pick") && scores[axis] > (previous.axes[axis] ?? 0)) : [];
     if (recorded) {
-      if (byKey[key]?.final === undefined || final > byKey[key].final) byKey[key] = {final,axes:{...scores}};
-      if (overall.final === undefined || final > overall.final) store.pilot.radarBest.overall = {final,axes:{...scores}};
+      if (totalOf(byKey[key]) === undefined || total > totalOf(byKey[key])) byKey[key] = {final,total,axes:{...scores}};
+      if (totalOf(overall) === undefined || total > totalOf(overall)) store.pilot.radarBest.overall = {final,total,axes:{...scores}};
     }
     const best = {...(byKey[key] ?? store.pilot.radarBest.overall).axes};
-    return {scores,best,improved,final,previousFinal};
+    return {scores,best,improved,final,previousFinal,total,previousTotal};
   }
 
   const SORTIE_TIPS = {
@@ -5162,9 +5207,65 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     chart.addEventListener("click",showTip);
   }
 
-  function renderSortieRadar({scores,best,improved,final,previousFinal}, raw) {
+  // Bound once globally: the trigger/tip pair is recreated every result render, but Esc/outside-click
+  // must keep working across renders without piling up duplicate document-level listeners.
+  let passInfoGlobalBound = false;
+  function bindPassInfo() {
+    const trigger = $("sortie-progress-info");
+    const tip = $("sortie-progress-tip");
+    if (!trigger || !tip) return;
+    const setOpen = open => {
+      tip.hidden = !open;
+      trigger.setAttribute("aria-expanded",String(open));
+    };
+    let pinned = false;
+    trigger.addEventListener("pointerenter",event => {
+      if (event.pointerType !== "touch") setOpen(true);
+    });
+    trigger.addEventListener("pointerleave",event => {
+      if (event.pointerType !== "touch" && !pinned) setOpen(false);
+    });
+    trigger.addEventListener("click",event => {
+      event.stopPropagation();
+      // A mouse click right after hover pins the tip open; a second click, Esc, or an outside click closes it.
+      if (pinned || tip.hidden === false && event.pointerType === "touch") { pinned = false; setOpen(false); }
+      else { pinned = event.detail > 0 && event.pointerType !== "touch"; setOpen(true); }
+    });
+    if (passInfoGlobalBound) return;
+    passInfoGlobalBound = true;
+    const closeOpenTip = () => {
+      const openTip = $("sortie-progress-tip");
+      if (openTip && !openTip.hidden) {
+        openTip.hidden = true;
+        $("sortie-progress-info")?.setAttribute("aria-expanded","false");
+      }
+    };
+    // Capture phase + preventDefault: Esc closes an open tip first and must not also leave the result page.
+    document.addEventListener("keydown",event => {
+      if (event.key === "Escape" && $("sortie-progress-tip") && !$("sortie-progress-tip").hidden) {
+        event.preventDefault();
+        closeOpenTip();
+      }
+    },true);
+    document.addEventListener("click",event => {
+      const openTip = $("sortie-progress-tip");
+      const openTrigger = $("sortie-progress-info");
+      if (openTip && !openTip.hidden && !openTrigger?.contains(event.target) && !openTip.contains(event.target)) closeOpenTip();
+    });
+  }
+
+  function sortieScoreBlock(total, previousTotal) {
+    return `<div class="sortie-score">
+      <span class="sortie-score-label">綜合分數</span>
+      <b class="sortie-score-value">${formatTotal(total)}</b>
+      <span class="sortie-score-record">${sortieFinalRecord(total,previousTotal)}</span>
+    </div>`;
+  }
+
+  function renderSortieRadar({scores,best,improved,stars = 0,endless = false}, raw) {
     const axes = Object.entries(SORTIE_AXES);
     const {title,flavour} = sortieTitle(scores,raw);
+    const headline = starredTitle(title,stars,endless);
     const point = (i, radius) => {
       const angle = i*Math.PI/3-Math.PI/2;
       return [156+radius*Math.cos(angle),106+radius*Math.sin(angle)].map(v => v.toFixed(2)).join(",");
@@ -5187,15 +5288,10 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
         improved.includes(key) ? "（新紀錄）" : "")).join("，");
     return `<figure class="sortie-radar">
       <figcaption>
-        <div><strong>${title}</strong><p>${flavour}</p></div>
-        <div class="sortie-final">
-          <span class="sortie-final-label">綜合分數</span>
-          <b class="sortie-final-value">${final}</b> / 100
-          <span class="sortie-final-record">${sortieFinalRecord(final,previousFinal)}</span>
-        </div>
+        <div><strong>${headline}</strong><p>${flavour}</p></div>
       </figcaption>
       <div class="sortie-chart"><svg id="sortie-radar" class="${motionReduced.matches ? "" : "sortie-reveal"}" viewBox="0 0 312 222"
-        role="img" aria-label="${esc(title + "。 最終綜合分數 " + final + " / 100。 " + description)}">
+        role="img" aria-label="${esc(headline + (!endless && stars ? "，" + stars + " 顆星" : "") + "。" + description)}">
         <g class="sortie-grid">${spokes}${[.25,.5,.75,1].map(scale =>
           `<polygon points="${polygon(73*scale)}"/>`).join("")}</g>
         <path class="sortie-sweep" d="M156 106 L117 44 A73 73 0 0 1 156 33 Z"/>
@@ -5268,8 +5364,8 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       if (mission.endless) sortie.endlessDifficulty = g.endlessDifficulty;
       store.games.push({...sortie, mode:mission.title, wave:g.wave, score:g.score, combo:g.bestCombo,
         kills:g.kills, errors:g.errors, bossKills:g.bossKills || 0, raw:g.raw,
-        axes:summary.radar.scores, final:summary.radar.final, radarBest:summary.radar.best,
-        previousFinal:summary.radar.previousFinal, improved:summary.radar.improved,
+        axes:summary.radar.scores, final:summary.radar.final, total:summary.radar.total, radarBest:summary.radar.best,
+        previousFinal:summary.radar.previousFinal, previousTotal:summary.radar.previousTotal, improved:summary.radar.improved,
         shareMode:summary.shareMode, stars, completion});
       const pilot = store.pilot;
       pilot.recent = [...pilot.recent,sortie].slice(-10);
@@ -5313,18 +5409,29 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       endlessDifficulty:g.endlessDifficulty, attempts:acc > 0 || errors > 0 ? 1 : 0
     },false);
     radar.final ??= sortieFinalScore(radar.scores,g.raw);
-    result.innerHTML = renderSortieRadar(radar,g.raw);
+    radar.total ??= sortieTotalScore({scores:radar.scores, raw:g.raw, speed:summary.speed, bestCombo:summary.bestCombo,
+      kills:summary.kills, difficulty:sortieDifficulty({endless:mission.endless, lessonIndex:g.lessonIndex, endlessDifficulty:g.endlessDifficulty})});
+    result.innerHTML = renderSortieRadar({...radar, stars, endless:mission.endless},g.raw);
     bindSortieTips(g.raw);
     result.hidden = false;
     bindShareCard(g,summary,radar);
     if (!mission.endless) {
       const progress = Math.max(0,Math.min(completion,acc));
       const deficit = value => value >= 95 ? "達標" : "差 " + (Math.ceil((95-value)*10)/10).toFixed(1) + " 個百分點";
-      result.insertAdjacentHTML("beforeend",`<div class="sortie-progress"><div class="flight-stars" aria-label="${stars} 顆星">${"★".repeat(stars) + "☆".repeat(3-stars)}</div>
-        <div class="pass-progress" role="progressbar" aria-label="過關進度，完成度與正確率皆須達 95%" aria-valuenow="${progress.toFixed(2)}">
-          <span style="width:${progress}%"></span><i aria-hidden="true"></i></div>
-        <p>過關門檻 95% · 完成度與正確率皆須達標${summary.wrongPicks ? "<br>三星需要零選字錯誤" : ""}</p>
-        <p>完成度 ${completion.toFixed(1)}%（${deficit(completion)}）<br>正確率 ${acc.toFixed(1)}%（${deficit(acc)}）</p></div>`);
+      result.insertAdjacentHTML("beforeend",`<div class="sortie-progress">
+        ${sortieScoreBlock(radar.total,radar.previousTotal)}
+        <span class="flight-sr-only">戰役星等：${stars} / 3 顆星</span>
+        <div class="sortie-threshold">
+          <div class="pass-progress" role="progressbar" aria-label="過關進度，完成度與正確率皆須達 95%" aria-valuenow="${progress.toFixed(2)}">
+            <span style="width:${progress}%"></span><i aria-hidden="true"></i></div>
+          <button type="button" class="sortie-info-trigger" id="sortie-progress-info" aria-expanded="false" aria-controls="sortie-progress-tip" aria-label="顯示過關門檻說明">?</button>
+        </div>
+        <div class="sortie-progress-tip" id="sortie-progress-tip" role="tooltip" hidden>
+          <p>過關門檻 95% · 完成度與正確率皆須達標${summary.wrongPicks ? "<br>三星需要零選字錯誤" : ""}</p>
+          <p>完成度 ${completion.toFixed(1)}%（${deficit(completion)}）<br>正確率 ${acc.toFixed(1)}%（${deficit(acc)}）</p>
+        </div>
+      </div>`);
+      bindPassInfo();
       const next = g.lessonIndex + 1;
       const nextButton = $("flight-next");
       const available = !!MISSIONS[next];
@@ -5340,7 +5447,17 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
         $("flight-start").textContent = "再玩一次";
         $("flight-return").className = "btn-ghost";
       }
+    } else {
+      result.insertAdjacentHTML("beforeend",`<div class="sortie-progress">${sortieScoreBlock(radar.total,radar.previousTotal)}</div>`);
     }
+  }
+
+  // 24-hour local time to the minute, e.g. 2026-12-13 01:52.
+  function formatSortieTime(value) {
+    const date = value instanceof Date ? value : new Date(value);
+    if (Number.isNaN(date.getTime())) return "";
+    const two = n => String(n).padStart(2,"0");
+    return `${date.getFullYear()}-${two(date.getMonth()+1)}-${two(date.getDate())} ${two(date.getHours())}:${two(date.getMinutes())}`;
   }
 
   const SHARE_GAME = "宇宙戰艦打字訓練";
@@ -5403,8 +5520,8 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     ctx.strokeRect(672,157,332,143);
     ctx.textAlign = "center";
     label("綜合分數",838,191,30,gold,800);
-    label(card.final + " / 100",838,254,64,gold,900,298);
-    label(sortieFinalRecord(card.final,card.previousFinal),838,286,23,muted,650,298);
+    label(formatTotal(card.total ?? card.final*10),838,254,64,gold,900,298);
+    label(sortieFinalRecord(card.total ?? card.final*10,card.previousTotal ?? (card.previousFinal === undefined ? undefined : card.previousFinal*10)),838,286,23,muted,650,298);
     ctx.textAlign = "left";
     label(card.flavour,80,304,33,white,600,560);
     ctx.textAlign = "right";
@@ -5492,7 +5609,8 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
   }
 
   function bindShareCard(g,summary,radar) {
-    bindShareActions({...summary,...radar,...sortieTitle(radar.scores,g.raw),raw:g.raw,
+    const named = sortieTitle(radar.scores,g.raw);
+    bindShareActions({...summary,...radar,...named,title:starredTitle(named.title,summary.stars,g.mission.endless),raw:g.raw,
       endless:g.mission.endless,mode:summary.shareMode ?? sortieShareMode(g),
       date:new Date(summary.shareDate ?? Date.now())},$("flight-share"));
   }
@@ -5501,7 +5619,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     const {title,raw,endless} = card;
     const challengeText = () => "我在" + SHARE_GAME + "拿到『" + title + "』，每分鐘 " +
       card.speed + (raw ? " 鍵" : " 字") + (endless ? "（無盡難度 " + card.endlessDifficulty + "）" : "") +
-      "，綜合分數 " + card.final + "，來挑戰我：" + SHARE_URL;
+      "，綜合分數 " + formatTotal(card.total ?? card.final*10) + "，來挑戰我：" + SHARE_URL;
     const canvas = Promise.resolve(document.fonts?.ready).then(() => drawShareCard(card));
     if (preview) canvas.then(image => preview.replaceChildren(image));
     const png = canvas.then(image => new Promise(resolve => image.toBlob(resolve,"image/png")));

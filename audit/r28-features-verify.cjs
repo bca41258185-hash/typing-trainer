@@ -65,7 +65,7 @@ async function checkTip(page, expected) {
   assert.match(await tip.textContent(), expected);
   const fits = await tip.evaluate(el => {
     const tip = el.getBoundingClientRect();
-    const score = document.querySelector('.sortie-final').getBoundingClientRect();
+    const score = document.querySelector('.sortie-score').getBoundingClientRect();
     return tip.left >= 0 && tip.right <= innerWidth && tip.top >= score.bottom && tip.bottom <= innerHeight;
   });
   assert.ok(fits);
