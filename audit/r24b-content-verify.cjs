@@ -10,6 +10,7 @@ const generated = vm.runInNewContext(content('generated.js') +
 const {ZHUYIN_GEN,READ_OVERRIDES,TOPICS} = JSON.parse(generated);
 const fields = ['words','sentences','passages'];
 const ids = ['mix',...Object.keys(TOPICS)];
+const independent = new Set(['daily_spoken','stocks','arena','exhibition']);
 const screenshot = name => path.join(__dirname,'..','review',`r24-topic-${name}.png`);
 const storage = 'typing-trainer:v1';
 
@@ -32,7 +33,9 @@ function play({limit = Infinity, idle = false} = {}) {
   let steps = 0;
   while (g.phase === 'active' && steps++ < 4000) {
     for (const enemy of g.enemies) {
-      if (!enemy.extra) observed.set(enemy,{text:enemy.line?.join('') ?? enemy.text,cruiser:!!enemy.units});
+      if (!enemy.extra && enemy.type !== 'battleship') {
+        observed.set(enemy,{text:enemy.line?.join('') ?? enemy.text,cruiser:!!enemy.units});
+      }
     }
     if (observed.size >= limit) break;
     if (idle) {
@@ -61,7 +64,10 @@ async function run() {
     return page;
   };
   const goto = async (page,hash) => {
-    await page.evaluate(value => { location.hash = value; },hash);
+    await page.evaluate(value => {
+      if (location.hash === value) window.dispatchEvent(new HashChangeEvent('hashchange'));
+      else location.hash = value;
+    },hash);
     await page.waitForFunction(value => location.hash === value &&
       (value.startsWith('#brief/') ? __flightDebug.phase === 'briefing' &&
         __flightDebug.lessonIndex === Number(value.slice(7)) : __flightDebug.panel === value.slice(1)),hash);
@@ -102,8 +108,9 @@ async function run() {
         assert.ok(report.includes(`| ${name} | ${fields.map(field => topic[field].length).join(' | ')} |`),name);
       }
       for (const field of fields) {
-        const union = [...new Set(Object.values(TOPICS).flatMap(item => item[field]))];
-        if (id === 'mix') assert.deepEqual(new Set(topic[field]),new Set(union));
+        const union = new Set(ids.filter(id => id !== 'mix' && !independent.has(id))
+          .flatMap(id => TOPICS[id][field]));
+        if (id === 'mix') assert.deepEqual(new Set(topic[field]),union);
         for (const text of topic[field]) {
           for (const ch of text) {
             if (/\p{Script=Han}/u.test(ch)) assert.equal(data.dictionary[ch],ZHUYIN_GEN[ch],`${text}: ${ch}`);

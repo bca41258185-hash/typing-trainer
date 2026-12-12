@@ -152,7 +152,10 @@ async function shareActions(page) {
   await image.click();
   await page.waitForFunction(() => document.querySelector('#share-status').textContent === '已複製圖片');
   assert.equal(await page.evaluate(() => copiedType), 'image/png');
-  await page.getByRole('button', {name: '複製挑戰', exact: true}).press('Enter');
+  const copy = page.getByRole('button', {name: '複製挑戰', exact: true});
+  await copy.press('Enter');
+  assert.equal(await page.evaluate(() => typeof globalThis.copiedResult), 'undefined');
+  await copy.click();
   assert.equal(await page.evaluate(() => copiedResult), await page.evaluate(() => __shareCard.challengeText()));
   const [download] = await Promise.all([page.waitForEvent('download'),
     page.getByRole('button', {name: '下載圖片', exact: true}).click()]);

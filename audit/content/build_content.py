@@ -15,11 +15,12 @@ REPO = HERE.parent.parent
 TOPIC_IDS = (
     'arch', 'classics_world', 'classics_cn', 'science', 'history', 'geography',
     'math', 'life', 'business', 'chat', 'travel', 'tech',
+    'daily_spoken', 'stocks', 'arena', 'exhibition',
 )
 FIELDS = ('words', 'sentences', 'passages')
 HAN = re.compile(r'[㐀-鿿]')
 BOPOMOFO = re.compile(r'[ㄅ-ㄩ]+[ˊˇˋ˙]?')
-MAX_BYTES = 150_000
+MAX_BYTES = 185_000
 
 
 def read_json(path):

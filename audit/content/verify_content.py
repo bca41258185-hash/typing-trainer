@@ -19,12 +19,18 @@ NAMES = {
     'life': '生活場景（餐廳、購物、交通、看病）',
     'business': '商務（會議、email、報價）', 'chat': '日常聊天',
     'travel': '旅遊', 'tech': '科技',
+    'daily_spoken': '日常口語詞語', 'stocks': '熱門台股美股',
+    'arena': '傳說對決', 'exhibition': '展場企劃',
 }
 HAN = re.compile(r'[\u3400-\u4dbf\u4e00-\u9fff]')
 ZHUYIN = re.compile(r'[ㄅ-ㄩ]+[ˊˇˋ˙]?')
 PUNCTUATION = frozenset('，。？！、；：「」《》')
 ENDINGS = frozenset('。？！')
 LIMITS = {'words': (2, 4, 90), 'sentences': (14, 40, 36), 'passages': (70, 150, 4)}
+NEW_WORD_LIMITS = {
+    'daily_spoken': (2, 4, 80), 'stocks': (2, 14, 70),
+    'arena': (1, 6, 40), 'exhibition': (2, 8, 80),
+}
 EXPECTED_DECLS = ('ZHUYIN_GEN', 'HOMOPHONE_GEN', 'READ_OVERRIDES', 'TOPICS')
 
 
@@ -108,6 +114,11 @@ def verify():
         source_topics[ident] = topic
         seen = set()
         for field, (min_length, max_length, minimum) in LIMITS.items():
+            if ident in NEW_WORD_LIMITS:
+                min_length, max_length, minimum = {
+                    'words': NEW_WORD_LIMITS[ident], 'sentences': (14, 40, 6),
+                    'passages': (60, 150, 3),
+                }[field]
             items = topic[field]
             if not check(isinstance(items, list), f'{ident}: {field} must be an array'):
                 continue

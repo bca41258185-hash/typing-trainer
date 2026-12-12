@@ -173,6 +173,9 @@ button { cursor:pointer; }
   padding:0 2px; border-radius:4px; background:#12304a; color:#fff; font-size:22px; line-height:1;
 }
 .flight-tag .target-step.tone { font-size:27px; font-weight:900; }
+.flight-tag.battleship { width:max-content; max-width:min(78cqw,330px); border-color:#ffce8c; }
+.flight-tag.battleship::before { content:"大戰艦"; display:block; color:#ffce8c; font-size:12px; letter-spacing:.15em; }
+.flight-tag.battleship strong { white-space:normal; overflow-wrap:anywhere; }
 .flight-tag.long-text strong { font-size:clamp(16px,4cqw,22px); }
 .flight-tag.topic-word .target-step, .flight-tag.topic-word .armor-unit small { font-size:18px; }
 .flight-tag .target-step.done { color:#83fff0; text-decoration:underline; text-underline-offset:2px; }
@@ -646,7 +649,14 @@ html,body { margin:0; background:#030818; color:#edfaff; }
 .sortie-final-label { display:block; font-size:14px; font-weight:800; }
 .sortie-final-value { font-size:clamp(32px,5vw,42px); font-weight:900; font-variant-numeric:tabular-nums; }
 .sortie-final-record { display:block; color:#cbe8f2; }
-#sortie-radar { display:block; width:100%; height:clamp(145px,29dvh,240px); margin:auto; }
+#sortie-radar { display:block; width:100%; height:calc(clamp(145px,29dvh,240px) - 36px); margin:auto; }
+.sortie-chart { position:relative; padding-bottom:36px; }
+.sortie-zones polygon { fill:transparent; }
+#sortie-radar [data-axis] { cursor:help; }
+.sortie-scores polygon { pointer-events:none; }
+#sortie-tip { position:absolute; bottom:0; left:50%; transform:translateX(-50%);
+  box-sizing:border-box; width:max-content; max-width:100%; padding:5px 8px; z-index:2; pointer-events:none;
+  border:1px solid #79dfec; border-radius:7px; background:#081929; color:#f0fbff; font-size:13px; }
 #sortie-radar text { fill:#cbe8f2; font-size:13px; text-anchor:middle; }
 #sortie-radar .sortie-score { fill:#efffff; font-size:16px; font-weight:800; }
 #sortie-radar .sortie-new { fill:#ffe29e; }
@@ -676,7 +686,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
 #share-status { display:block; color:#bafff8; font-size:13px; text-align:center; }
 #share-status:empty { height:0; }
 @media (max-width:599px) {
-  #flight-message.result #sortie-radar { height:clamp(145px,23dvh,200px); }
+  #flight-message.result #sortie-radar { height:calc(clamp(145px,23dvh,200px) - 36px); }
 }
 #view-game #battle-heading {
   display:flex; flex:none; align-items:center; flex-wrap:wrap; gap:0 12px; padding:2px 10px;
@@ -1201,60 +1211,74 @@ const ZHUYIN_GEN = {
 繫:"ㄒㄧˋ",警:"ㄐㄧㄥˇ",削:"ㄒㄩㄝ",塑:"ㄙㄨˋ",鉸:"ㄐㄧㄠˇ",疏:"ㄕㄨ",飽:"ㄅㄠˇ",搖:"ㄧㄠˊ",
 纖:"ㄒㄧㄢ",耗:"ㄏㄠˋ",輝:"ㄏㄨㄟ",屆:"ㄐㄧㄝˋ",檻:"ㄎㄢˇ",尖:"ㄐㄧㄢ",鋪:"ㄆㄨˋ",宅:"ㄓㄞˊ",
 廚:"ㄔㄨˊ",宜:"ㄧˊ",災:"ㄗㄞ",申:"ㄕㄣ",棟:"ㄉㄨㄥˋ",楚:"ㄔㄨˇ",銜:"ㄒㄧㄢˊ",繪:"ㄏㄨㄟˋ",
-卷:"ㄐㄩㄢˇ",鈴:"ㄌㄧㄥˊ",綜:"ㄗㄨㄥˋ",即:"ㄐㄧˊ",浴:"ㄩˋ",廁:"ㄘㄜˋ",燃:"ㄖㄢˊ",紋:"ㄨㄣˊ"
+卷:"ㄐㄩㄢˇ",鈴:"ㄌㄧㄥˊ",綜:"ㄗㄨㄥˋ",即:"ㄐㄧˊ",浴:"ㄩˋ",廁:"ㄘㄜˋ",燃:"ㄖㄢˊ",紋:"ㄨㄣˊ",
+丈:"ㄓㄤˋ",亥:"ㄏㄞˋ",企:"ㄑㄧˇ",佈:"ㄅㄨˋ",債:"ㄓㄞˋ",儀:"ㄧˊ",兆:"ㄓㄠˋ",兌:"ㄉㄨㄟˋ",
+冗:"ㄖㄨㄥˇ",凱:"ㄎㄞˇ",刀:"ㄉㄠ",勇:"ㄩㄥˇ",勘:"ㄎㄢ",卓:"ㄓㄨㄛˊ",卸:"ㄒㄧㄝˋ",叉:"ㄔㄚ",
+叢:"ㄘㄨㄥˊ",圾:"ㄐㄧ",垃:"ㄌㄚ",堇:"ㄐㄧㄣˇ",夸:"ㄎㄨㄚ",奎:"ㄎㄨㄟˊ",妮:"ㄋㄧ",媒:"ㄇㄟˊ",
+宏:"ㄏㄨㄥˊ",巡:"ㄒㄩㄣˊ",弗:"ㄈㄨˊ",彙:"ㄏㄨㄟˋ",忱:"ㄔㄣˊ",怎:"ㄗㄣˇ",恒:"ㄏㄥˊ",惠:"ㄏㄨㄟˋ",
+抄:"ㄔㄠ",拖:"ㄊㄨㄛ",招:"ㄓㄠ",掩:"ㄧㄢˇ",援:"ㄩㄢˊ",撤:"ㄔㄜˋ",撥:"ㄅㄛ",擺:"ㄅㄞˇ",
+攤:"ㄊㄢ",敬:"ㄐㄧㄥˋ",曝:"ㄆㄨˋ",曬:"ㄕㄞˋ",枷:"ㄐㄧㄚ",椒:"ㄐㄧㄠ",榮:"ㄖㄨㄥˊ",毯:"ㄊㄢˇ",
+沃:"ㄨㄛˋ",澡:"ㄗㄠˇ",燴:"ㄏㄨㄟˋ",犽:"ㄧㄚˋ",琳:"ㄌㄧㄣˊ",瑪:"ㄇㄚˇ",瓊:"ㄑㄩㄥˊ",盧:"ㄌㄨˊ",
+碁:"ㄑㄧˊ",碩:"ㄕㄨㄛˋ",祖:"ㄗㄨˇ",綵:"ㄘㄞˇ",綺:"ㄑㄧˇ",緋:"ㄈㄟ",繕:"ㄕㄢˋ",股:"ㄍㄨˇ",
+芬:"ㄈㄣ",茲:"ㄗ",莉:"ㄌㄧˋ",菈:"ㄌㄚ",萊:"ㄌㄞˊ",葵:"ㄎㄨㄟˊ",蒂:"ㄉㄧˋ",薩:"ㄙㄚˋ",
+蘋:"ㄆㄧㄥˊ",蘿:"ㄌㄨㄛˊ",蜜:"ㄇㄧˋ",蟬:"ㄔㄢˊ",袖:"ㄒㄧㄡˋ",謹:"ㄐㄧㄣˇ",豐:"ㄈㄥ",貂:"ㄉㄧㄠ",
+貝:"ㄅㄟˋ",賜:"ㄘˋ",贊:"ㄗㄢˋ",軟:"ㄖㄨㄢˇ",迪:"ㄉㄧˊ",遍:"ㄅㄧㄢˋ",鋒:"ㄈㄥ",鞋:"ㄒㄧㄝˊ",
+頓:"ㄉㄨㄣˋ",颯:"ㄙㄚˋ",飄:"ㄆㄧㄠ",魔:"ㄇㄛˊ",鴻:"ㄏㄨㄥˊ",龍:"ㄌㄨㄥˊ"
 };
 const HOMOPHONE_GEN = [
-"一醫依衣伊","是事式世示識室適試勢視市軾士","在載再","不部步布","有友","和合何河核盒荷","人仁","中終鐘忠",
-"為帷圍維薇危微","上尚","個各","以已椅","要藥鑰","時十實食石蝕","生聲升","到道稻倒",
-"作做坐座","地第帝弟遞","於魚漁餘","出初","就究舊救","對隊","成程城承呈乘埕","會匯誨慧繪",
-"主煮囑","動棟","同童銅","工公供功攻","也野","下夏廈","子姊","面麵",
-"而兒","後候厚","定訂","行形型","法髮","所索","得德","經精驚京莖晶",
-"進近盡浸","著注祝柱助住","度杜渡","家加","電店惦澱","力利立歷例笠麗粒","裡理里李禮","化話畫劃",
-"高糕膏","自字","起啟","小曉","物誤務悟勿霧","現線限縣獻憲","量亮晾輛","與語雨禹羽宇嶼",
-"機基績積蹟肌","使始史","點典","業夜葉頁液","去趣","性姓","應英嬰鷹","它她他牠",
-"還孩","因音陰姻","由遊油郵游猶","其期齊奇騎","然燃","前錢乾潛","政正鄭症證","義意益億易議異亦誼驛藝憶譯",
-"社設射涉","相香箱鄉廂","全權泉","間堅監尖","關官觀冠","重眾仲","新心辛","數樹術述束",
-"反返","明名銘","原員源園元圓緣","又幼右","比筆彼","或獲貨霍","但蛋誕淡氮","質志製致置制智至治誌",
-"氣器棄契汽","向象巷項像","變便辨","條調","只指紙止址旨","沒玫煤枚","結節潔截擷捷","建件見薦劍賤漸鍵健艦",
-"月閱岳越","無吳吾","系細係夕戲隙汐繫","軍均君","情晴","代帶待黛殆貸袋","想響享","並病併",
-"提題啼","直職值殖執植","黨檔擋","五午武舞伍","果裹","位衛未","常長嘗腸","文聞紋",
-"次伺","及級集急籍極疾藉即","管館","求球","邊編","流留劉瀏","路陸錄鹿露","圖突徒途凸",
-"接街階皆","知支之隻枝織汁肢","較叫教","將漿江","組阻","計記紀技繼寄忌季際劑既","手守首","角腳鉸",
-"根跟","農濃","幾己脊","九久酒","區屈","強牆","決覺絕爵","西吸犧希攜稀溪析",
-"被備背倍","必臂蔽避壁閉幣","先鮮仙纖","回迴","任認韌","據具巨劇距聚","處觸","價架駕",
-"清輕青氫傾","才材財","深身伸申","言研沿簷延顏岩鹽","書舒輸疏","眼演","真偵","目木幕暮牧墓",
-"交澆郊嬌","風封峰","受壽售授","美每","安庵","感桿趕","界介戒借屆","往網罔",
-"需須","快塊筷","望忘","船傳","南難男","師失濕施詩","玉育預遇域欲浴","夫敷",
-"親侵","院怨願","戰站暫占","則責擇澤","聽廳","服福扶伏符浮","黃煌","班搬般扳",
-"換渙患","查茶察","紅虹洪","費肺沸","金筋今巾","養氧","晚碗","錯措挫",
-"馬碼","領嶺","確雀卻","場廠","共貢","離釐黎狸","另令","講獎槳",
-"評平瓶憑","房防","愛礙","報抱暴","台抬臺苔檯","息習席昔錫","喜洗","答達",
-"負父付復附副覆富婦腹複","詞磁慈","景井警","興星","古骨鼓谷","修休羞","陳辰晨沉","母姆",
-"約曰","照趙","幫邦","參餐","辦半伴","湖胡狐弧","客課克刻","笑校效",
-"銀吟淫","杯碑悲","充沖衝","陽洋楊烊","林淋臨鄰","良涼梁","聖勝盛剩","飯範販",
-"層曾","聯連","歲碎","歌哥","購構","兵冰","播波","州週周舟洲",
+"一醫依衣伊","是事式世示識室適試勢視市軾士","在載再","不部步布佈","有友","和合何河核盒荷","人仁","中終鐘忠",
+"為帷圍維薇危微","上尚","個各","以已椅","要藥鑰","時十實食石蝕","來萊","生聲升",
+"到道稻倒","作做坐座","地第帝弟遞蒂","於魚漁餘","出初","就究舊救","分芬","對隊兌",
+"成程城承呈乘埕","會匯誨慧繪彙惠燴","主煮囑","動棟","同童銅","工公供功攻","也野","下夏廈",
+"子姊","面麵","而兒","後候厚","定訂","行形型","法髮","所索",
+"得德","經精驚京莖晶","進近盡浸","著注祝柱助住","度杜渡","家加枷","電店惦澱","力利立歷例笠麗粒莉",
+"裡理里李禮","化話畫劃","高糕膏","自字","起啟企綺","小曉","物誤務悟勿霧","現線限縣獻憲",
+"量亮晾輛","與語雨禹羽宇嶼","機基績積蹟肌圾","使始史","點典","從叢","業夜葉頁液","去趣",
+"性姓","應英嬰鷹","它她他牠","還孩","因音陰姻","由遊油郵游猶","其期齊奇騎碁","然燃",
+"前錢乾潛","政正鄭症證","義意益億易議異亦誼驛藝憶譯","社設射涉","相香箱鄉廂","全權泉","間堅監尖","關官觀冠",
+"重眾仲","新心辛","數樹術述束","反返","明名銘","原員源園元圓緣援","又幼右","比筆彼",
+"或獲貨霍","但蛋誕淡氮","質志製致置制智至治誌","氣器棄契汽","向象巷項像","變便辨遍","條調","只指紙止址旨",
+"沒玫煤枚媒","結節潔截擷捷","建件見薦劍賤漸鍵健艦","月閱岳越","無吳吾","系細係夕戲隙汐繫","軍均君","情晴",
+"代帶待黛殆貸袋","想響享","並病併","提題啼","直職值殖執植","黨檔擋","五午武舞伍","果裹",
+"位衛未","常長嘗腸","文聞紋","次伺賜","及級集急籍極疾藉即","管館","求球","資茲",
+"邊編","流留劉瀏","路陸錄鹿露","圖突徒途凸","接街階皆","知支之隻枝織汁肢","較叫教","將漿江",
+"組阻祖","計記紀技繼寄忌季際劑既","手守首","角腳鉸","根跟","農濃","幾己脊","九久酒",
+"區屈","強牆","決覺絕爵","西吸犧希攜稀溪析","被備背倍貝","必臂蔽避壁閉幣","先鮮仙纖","回迴",
+"任認韌","據具巨劇距聚","處觸","價架駕","清輕青氫傾","才材財","深身伸申","言研沿簷延顏岩鹽",
+"書舒輸疏","眼演掩","真偵","目木幕暮牧墓","交澆郊嬌椒","風封峰豐鋒","受壽售授","美每",
+"安庵","感桿趕","界介戒借屆","往網罔","需須","快塊筷","望忘","船傳",
+"南難男","師失濕施詩","玉育預遇域欲浴","夫敷","早澡","親侵","院怨願","戰站暫占",
+"則責擇澤","聽廳","服福扶伏符浮弗","黃煌","班搬般扳","換渙患","查茶察","紅虹洪宏鴻",
+"費肺沸","金筋今巾","養氧","晚碗","錯措挫","馬碼瑪","領嶺","確雀卻",
+"場廠","共貢","離釐黎狸","另令","講獎槳","評平瓶憑蘋","房防","愛礙",
+"報抱暴","百擺","台抬臺苔檯","息習席昔錫","喜洗","答達","負父付復附副覆富婦腹複","詞磁慈",
+"景井警","興星","古骨鼓谷股","修休羞","陳辰晨沉忱","母姆","差叉","約曰",
+"照趙兆","幫邦","參餐","辦半伴","湖胡狐弧","客課克刻","笑校效","銀吟淫",
+"杯碑悲","充沖衝","陽洋楊烊","林淋臨鄰琳","良涼梁","聖勝盛剩","飯範販","層曾",
+"聯連","歲碎","永勇","歌哥","購構","兵冰","播波撥","州週周舟洲",
 "庭停廷亭","雙霜","輪崙倫","島導","培陪","態太泰","貿冒貌帽","配沛",
 "甚滲","睡稅","寒含函","暑屬署鼠","慢蔓","秋丘","冬東","藍欄蘭",
 "綠慮率濾","灰暉輝","橋喬","岸案按","低滴","獨讀毒","檢簡剪減鹼","礎楚",
-"測策側廁","準准","規歸瑰","模摩磨膜","破迫","陣震振","練鏈","驗厭宴",
-"優悠","八巴","傷商","速訴宿素塑","段斷","營迎盈螢","飛啡非菲","除雛儲廚",
-"險顯","境徑靜淨鏡","完玩頑","默末莫漠","包胞","訪紡","單擔丹","採彩",
-"裝樁莊","革隔格葛骼","緊僅","恐孔","協斜","善扇","貴櫃","兄胸",
+"測策側廁","準准","規歸瑰","模摩磨膜魔","破迫","陣震振","練鏈","驗厭宴",
+"優悠","八巴","傷商","速訴宿素塑","段斷","營迎盈螢","飛啡非菲緋","除雛儲廚",
+"險顯","境徑靜淨鏡敬","完玩頑","默末莫漠","包胞","訪紡","單擔丹","採彩綵",
+"裝樁莊","革隔格葛骼","緊僅堇謹","恐孔","協斜鞋","善扇繕","貴櫃","兄胸",
 "姑孤估箍","伯泊柏博駁","舍捨","綿眠","岡剛鋼","唐糖","漢焊","宋送頌",
-"秦芹勤","彎灣","版板","銷宵消","賣麥脈","呂旅","張章","謝屑械",
-"郭鍋","築逐","矩舉","桁衡恆","懸玄旋","土吐","撐稱","錨毛茅",
-"螺羅","保寶飽","護戶互","泥尼","砂沙莎鯊","磚專","填甜","縫奉",
-"潮朝","落絡洛","排牌","密冪泌","煙焉淹","縮簑","容溶熔融","挖蛙",
-"尺恥齒","障帳","竣郡菌","納那娜","移疑遺宜","判畔","描苗","抵底",
-"序續敘旭","若弱","持遲池","訊遜","補捕卜哺","詢尋循","尾緯","簽千牽騫遷",
-"固故顧","份奮","列烈裂","寫血","煩凡","找沼","額俄","司思斯絲私",
-"假賈岬甲","況礦","鬆松","訝揠亞","閒賢銜","託托脫","神什","零齡陵菱鈴",
-"枕診","孟夢","軻科柯顆","彬賓","類累淚","株豬諸茱","四似","足族",
-"登燈","鸛貫灌","憫敏","甫府","浩號耗","宗蹤","隱引飲","斗陡",
-"桃陶","薛削","釵拆","乎忽呼","凋雕","戚棲","貧頻","爭征徵蒸",
-"釣掉吊","探炭","狄笛敵","牙芽","華滑","擴廓","趟燙","峽狹",
-"瀑鋪","赤翅斥","川穿","臘辣","崁檻","六餾","縱綜","塞鰓",
-"鈍盾","膀綁","覽纜"
+"秦芹勤","彎灣","版板","銷宵消","賣麥脈","呂旅","張章","謝屑械卸",
+"郭鍋","築逐","矩舉","桁衡恆恒","懸玄旋","土吐","撐稱","錨毛茅",
+"螺羅蘿","保寶飽","護戶互","坍攤","泥尼","砂沙莎鯊","磚專","填甜",
+"縫奉","潮朝","落絡洛","排牌","密冪泌蜜","煙焉淹","縮簑","容溶熔融榮",
+"挖蛙","尺恥齒","障帳丈","竣郡菌","納那娜","移疑遺宜儀","判畔","描苗",
+"抵底","序續敘旭","若弱","持遲池","訊遜","補捕卜哺","詢尋循巡","尾緯",
+"簽千牽騫遷","固故顧","份奮","列烈裂","寫血","煩凡","找沼","額俄",
+"司思斯絲私","假賈岬甲","況礦","鬆松","訝揠亞犽","害亥","閒賢銜","託托脫拖",
+"漂飄","神什","零齡陵菱鈴","枕診","孟夢","軻科柯顆","彬賓","類累淚",
+"株豬諸茱","四似","足族","登燈","鸛貫灌","憫敏","甫府","浩號耗",
+"宗蹤","隱引飲","斗陡","桃陶","廬盧","薛削","釵拆","乎忽呼",
+"凋雕貂","坦毯","戚棲","貧頻","爭征徵蒸","窮瓊","釣掉吊","探炭",
+"拉垃菈","狄笛敵迪","牙芽","華滑","擴廓","趟燙","峽狹","瀑鋪曝",
+"赤翅斥","川穿","臘辣","崁檻","六餾","刊勘","縱綜","超抄",
+"塞鰓","嚨龍","鈍盾頓","膀綁","覽纜","奎葵","薩颯"
 ];
 const READ_OVERRIDES = {
 "模板":["ㄇㄨˊ","ㄅㄢˇ"],
@@ -1447,7 +1471,39 @@ const READ_OVERRIDES = {
 "迴圈可以讓同一段指令重複執行多次。":["ㄏㄨㄟˊ","ㄑㄩㄢ","ㄎㄜˇ","ㄧˇ","ㄖㄤˋ","ㄊㄨㄥˊ","ㄧ","ㄉㄨㄢˋ","ㄓˇ","ㄌㄧㄥˋ","ㄔㄨㄥˊ","ㄈㄨˋ","ㄓˊ","ㄒㄧㄥˊ","ㄉㄨㄛ","ㄘˋ",""],
 "類比訊號的取樣會在選定的時間點量測訊號值。":["ㄌㄟˋ","ㄅㄧˇ","ㄒㄩㄣˋ","ㄏㄠˋ","ㄉㄜ˙","ㄑㄩˇ","ㄧㄤˋ","ㄏㄨㄟˋ","ㄗㄞˋ","ㄒㄩㄢˇ","ㄉㄧㄥˋ","ㄉㄜ˙","ㄕˊ","ㄐㄧㄢ","ㄉㄧㄢˇ","ㄌㄧㄤˊ","ㄘㄜˋ","ㄒㄩㄣˋ","ㄏㄠˋ","ㄓˊ",""],
 "寫一支計算平均數的程式時，可以先列出需要的輸入。接著把所有數值相加，再除以輸入的筆數。測試時也要試試沒有輸入的情況，確認程式會先處理筆數為零的問題。":["ㄒㄧㄝˇ","ㄧ","ㄓ","ㄐㄧˋ","ㄙㄨㄢˋ","ㄆㄧㄥˊ","ㄐㄩㄣ","ㄕㄨˋ","ㄉㄜ˙","ㄔㄥˊ","ㄕˋ","ㄕˊ","","ㄎㄜˇ","ㄧˇ","ㄒㄧㄢ","ㄌㄧㄝˋ","ㄔㄨ","ㄒㄩ","ㄧㄠˋ","ㄉㄜ˙","ㄕㄨ","ㄖㄨˋ","","ㄐㄧㄝ","ㄓㄜ˙","ㄅㄚˇ","ㄙㄨㄛˇ","ㄧㄡˇ","ㄕㄨˋ","ㄓˊ","ㄒㄧㄤ","ㄐㄧㄚ","","ㄗㄞˋ","ㄔㄨˊ","ㄧˇ","ㄕㄨ","ㄖㄨˋ","ㄉㄜ˙","ㄅㄧˇ","ㄕㄨˋ","","ㄘㄜˋ","ㄕˋ","ㄕˊ","ㄧㄝˇ","ㄧㄠˋ","ㄕˋ","ㄕˋ","ㄇㄟˊ","ㄧㄡˇ","ㄕㄨ","ㄖㄨˋ","ㄉㄜ˙","ㄑㄧㄥˊ","ㄎㄨㄤˋ","","ㄑㄩㄝˋ","ㄖㄣˋ","ㄔㄥˊ","ㄕˋ","ㄏㄨㄟˋ","ㄒㄧㄢ","ㄔㄨˇ","ㄌㄧˇ","ㄅㄧˇ","ㄕㄨˋ","ㄨㄟˊ","ㄌㄧㄥˊ","ㄉㄜ˙","ㄨㄣˋ","ㄊㄧˊ",""],
-"把溫度感測器接上控制板後，可以設定固定的取樣間隔。每次讀取數值時也記下時間，再把資料畫成折線。這樣既看得出整天的變化，也容易找到特別高或特別低的時刻。":["ㄅㄚˇ","ㄨㄣ","ㄉㄨˋ","ㄍㄢˇ","ㄘㄜˋ","ㄑㄧˋ","ㄐㄧㄝ","ㄕㄤˋ","ㄎㄨㄥˋ","ㄓˋ","ㄅㄢˇ","ㄏㄡˋ","","ㄎㄜˇ","ㄧˇ","ㄕㄜˋ","ㄉㄧㄥˋ","ㄍㄨˋ","ㄉㄧㄥˋ","ㄉㄜ˙","ㄑㄩˇ","ㄧㄤˋ","ㄐㄧㄢˋ","ㄍㄜˊ","","ㄇㄟˇ","ㄘˋ","ㄉㄨˊ","ㄑㄩˇ","ㄕㄨˋ","ㄓˊ","ㄕˊ","ㄧㄝˇ","ㄐㄧˋ","ㄒㄧㄚˋ","ㄕˊ","ㄐㄧㄢ","","ㄗㄞˋ","ㄅㄚˇ","ㄗ","ㄌㄧㄠˋ","ㄏㄨㄚˋ","ㄔㄥˊ","ㄓㄜˊ","ㄒㄧㄢˋ","","ㄓㄜˋ","ㄧㄤˋ","ㄐㄧˋ","ㄎㄢˋ","ㄉㄜ˙","ㄔㄨ","ㄓㄥˇ","ㄊㄧㄢ","ㄉㄜ˙","ㄅㄧㄢˋ","ㄏㄨㄚˋ","","ㄧㄝˇ","ㄖㄨㄥˊ","ㄧˋ","ㄓㄠˇ","ㄉㄠˋ","ㄊㄜˋ","ㄅㄧㄝˊ","ㄍㄠ","ㄏㄨㄛˋ","ㄊㄜˋ","ㄅㄧㄝˊ","ㄉㄧ","ㄉㄜ˙","ㄕˊ","ㄎㄜˋ",""]
+"把溫度感測器接上控制板後，可以設定固定的取樣間隔。每次讀取數值時也記下時間，再把資料畫成折線。這樣既看得出整天的變化，也容易找到特別高或特別低的時刻。":["ㄅㄚˇ","ㄨㄣ","ㄉㄨˋ","ㄍㄢˇ","ㄘㄜˋ","ㄑㄧˋ","ㄐㄧㄝ","ㄕㄤˋ","ㄎㄨㄥˋ","ㄓˋ","ㄅㄢˇ","ㄏㄡˋ","","ㄎㄜˇ","ㄧˇ","ㄕㄜˋ","ㄉㄧㄥˋ","ㄍㄨˋ","ㄉㄧㄥˋ","ㄉㄜ˙","ㄑㄩˇ","ㄧㄤˋ","ㄐㄧㄢˋ","ㄍㄜˊ","","ㄇㄟˇ","ㄘˋ","ㄉㄨˊ","ㄑㄩˇ","ㄕㄨˋ","ㄓˊ","ㄕˊ","ㄧㄝˇ","ㄐㄧˋ","ㄒㄧㄚˋ","ㄕˊ","ㄐㄧㄢ","","ㄗㄞˋ","ㄅㄚˇ","ㄗ","ㄌㄧㄠˋ","ㄏㄨㄚˋ","ㄔㄥˊ","ㄓㄜˊ","ㄒㄧㄢˋ","","ㄓㄜˋ","ㄧㄤˋ","ㄐㄧˋ","ㄎㄢˋ","ㄉㄜ˙","ㄔㄨ","ㄓㄥˇ","ㄊㄧㄢ","ㄉㄜ˙","ㄅㄧㄢˋ","ㄏㄨㄚˋ","","ㄧㄝˇ","ㄖㄨㄥˊ","ㄧˋ","ㄓㄠˇ","ㄉㄠˋ","ㄊㄜˋ","ㄅㄧㄝˊ","ㄍㄠ","ㄏㄨㄛˋ","ㄊㄜˋ","ㄅㄧㄝˊ","ㄉㄧ","ㄉㄜ˙","ㄕˊ","ㄎㄜˋ",""],
+"倒垃圾":["ㄉㄠˋ","ㄌㄜˋ","ㄙㄜˋ"],
+"擦桌子":["ㄘㄚ","ㄓㄨㄛ","ㄗ˙"],
+"你下班以後有空嗎？我們在捷運站碰面吧。":["ㄋㄧˇ","ㄒㄧㄚˋ","ㄅㄢ","ㄧˇ","ㄏㄡˋ","ㄧㄡˇ","ㄎㄨㄥˋ","ㄇㄚ˙","","ㄨㄛˇ","ㄇㄣ˙","ㄗㄞˋ","ㄐㄧㄝˊ","ㄩㄣˋ","ㄓㄢˋ","ㄆㄥˋ","ㄇㄧㄢˋ","ㄅㄚ˙",""],
+"我還在等公車，你先去店裡找位子吧。":["ㄨㄛˇ","ㄏㄞˊ","ㄗㄞˋ","ㄉㄥˇ","ㄍㄨㄥ","ㄔㄜ","","ㄋㄧˇ","ㄒㄧㄢ","ㄑㄩˋ","ㄉㄧㄢˋ","ㄌㄧˇ","ㄓㄠˇ","ㄨㄟˋ","ㄗ˙","ㄅㄚ˙",""],
+"我本來想下班就回家，結果朋友約我去吃麵。我們說好在捷運站碰面，誰先到就先去店裡找位子。吃完以後，我們沿著河邊慢慢走，順便聊聊最近工作怎麼樣。":["ㄨㄛˇ","ㄅㄣˇ","ㄌㄞˊ","ㄒㄧㄤˇ","ㄒㄧㄚˋ","ㄅㄢ","ㄐㄧㄡˋ","ㄏㄨㄟˊ","ㄐㄧㄚ","","ㄐㄧㄝˊ","ㄍㄨㄛˇ","ㄆㄥˊ","ㄧㄡˇ","ㄩㄝ","ㄨㄛˇ","ㄑㄩˋ","ㄔ","ㄇㄧㄢˋ","","ㄨㄛˇ","ㄇㄣ˙","ㄕㄨㄛ","ㄏㄠˇ","ㄗㄞˋ","ㄐㄧㄝˊ","ㄩㄣˋ","ㄓㄢˋ","ㄆㄥˋ","ㄇㄧㄢˋ","","ㄕㄟˊ","ㄒㄧㄢ","ㄉㄠˋ","ㄐㄧㄡˋ","ㄒㄧㄢ","ㄑㄩˋ","ㄉㄧㄢˋ","ㄌㄧˇ","ㄓㄠˇ","ㄨㄟˋ","ㄗ˙","","ㄔ","ㄨㄢˊ","ㄧˇ","ㄏㄡˋ","","ㄨㄛˇ","ㄇㄣ˙","ㄧㄢˊ","ㄓㄨˋ","ㄏㄜˊ","ㄅㄧㄢ","ㄇㄢˋ","ㄇㄢˋ","ㄗㄡˇ","","ㄕㄨㄣˋ","ㄅㄧㄢˋ","ㄌㄧㄠˊ","ㄌㄧㄠˊ","ㄗㄨㄟˋ","ㄐㄧㄣˋ","ㄍㄨㄥ","ㄗㄨㄛˋ","ㄗㄣˇ","ㄇㄜ˙","ㄧㄤˋ",""],
+"元大高股息":["ㄩㄢˊ","ㄉㄚˋ","ㄍㄠ","ㄍㄨˇ","ㄒㄧ"],
+"國泰永續高股息":["ㄍㄨㄛˊ","ㄊㄞˋ","ㄩㄥˇ","ㄒㄩˋ","ㄍㄠ","ㄍㄨˇ","ㄒㄧ"],
+"群益台灣精選高息":["ㄑㄩㄣˊ","ㄧˋ","ㄊㄞˊ","ㄨㄢ","ㄐㄧㄥ","ㄒㄩㄢˇ","ㄍㄠ","ㄒㄧ"],
+"復華台灣科技優息":["ㄈㄨˋ","ㄏㄨㄚˊ","ㄊㄞˊ","ㄨㄢ","ㄎㄜ","ㄐㄧˋ","ㄧㄡ","ㄒㄧ"],
+"統一台灣高息動能":["ㄊㄨㄥˇ","ㄧ","ㄊㄞˊ","ㄨㄢ","ㄍㄠ","ㄒㄧ","ㄉㄨㄥˋ","ㄋㄥˊ"],
+"元大台灣價值高息":["ㄩㄢˊ","ㄉㄚˋ","ㄊㄞˊ","ㄨㄢ","ㄐㄧㄚˋ","ㄓˊ","ㄍㄠ","ㄒㄧ"],
+"元大台灣高息低波":["ㄩㄢˊ","ㄉㄚˋ","ㄊㄞˊ","ㄨㄢ","ㄍㄠ","ㄒㄧ","ㄉㄧ","ㄅㄛ"],
+"凱基優選高股息三十":["ㄎㄞˇ","ㄐㄧ","ㄧㄡ","ㄒㄩㄢˇ","ㄍㄠ","ㄍㄨˇ","ㄒㄧ","ㄙㄢ","ㄕˊ"],
+"大華優利高填息三十":["ㄉㄚˋ","ㄏㄨㄚˊ","ㄧㄡ","ㄌㄧˋ","ㄍㄠ","ㄊㄧㄢˊ","ㄒㄧ","ㄙㄢ","ㄕˊ"],
+"研究小組把標普五百和羅素兩千分開記錄。":["ㄧㄢˊ","ㄐㄧㄡ","ㄒㄧㄠˇ","ㄗㄨˇ","ㄅㄚˇ","ㄅㄧㄠ","ㄆㄨˇ","ㄨˇ","ㄅㄞˇ","ㄏㄜˊ","ㄌㄨㄛˊ","ㄙㄨˋ","ㄌㄧㄤˇ","ㄑㄧㄢ","ㄈㄣ","ㄎㄞ","ㄐㄧˋ","ㄌㄨˋ",""],
+"她比對元大台灣五十和富邦台五十的成分股。":["ㄊㄚ","ㄅㄧˇ","ㄉㄨㄟˋ","ㄩㄢˊ","ㄉㄚˋ","ㄊㄞˊ","ㄨㄢ","ㄨˇ","ㄕˊ","ㄏㄜˊ","ㄈㄨˋ","ㄅㄤ","ㄊㄞˊ","ㄨˇ","ㄕˊ","ㄉㄜ˙","ㄔㄥˊ","ㄈㄣˋ","ㄍㄨˇ",""],
+"這份報告比較國泰永續高股息和元大高股息的選股規則。":["ㄓㄜˋ","ㄈㄣˋ","ㄅㄠˋ","ㄍㄠˋ","ㄅㄧˇ","ㄐㄧㄠˋ","ㄍㄨㄛˊ","ㄊㄞˋ","ㄩㄥˇ","ㄒㄩˋ","ㄍㄠ","ㄍㄨˇ","ㄒㄧ","ㄏㄜˊ","ㄩㄢˊ","ㄉㄚˋ","ㄍㄠ","ㄍㄨˇ","ㄒㄧ","ㄉㄜ˙","ㄒㄩㄢˇ","ㄍㄨˇ","ㄍㄨㄟ","ㄗㄜˊ",""],
+"讀書會先把台股和美股分開整理，每位成員挑兩家公司介紹。有人分享台積電和聯發科的業務，也有人整理蘋果和微軟的財報。最後大家把資料來源和日期一起抄進筆記。":["ㄉㄨˊ","ㄕㄨ","ㄏㄨㄟˋ","ㄒㄧㄢ","ㄅㄚˇ","ㄊㄞˊ","ㄍㄨˇ","ㄏㄜˊ","ㄇㄟˇ","ㄍㄨˇ","ㄈㄣˋ","ㄎㄞ","ㄓㄥˇ","ㄌㄧˇ","","ㄇㄟˇ","ㄨㄟˋ","ㄔㄥˊ","ㄩㄢˊ","ㄊㄧㄠ","ㄌㄧㄤˇ","ㄐㄧㄚ","ㄍㄨㄥ","ㄙ","ㄐㄧㄝˋ","ㄕㄠˋ","","ㄧㄡˇ","ㄖㄣˊ","ㄈㄣ","ㄒㄧㄤˇ","ㄊㄞˊ","ㄐㄧ","ㄉㄧㄢˋ","ㄏㄜˊ","ㄌㄧㄢˊ","ㄈㄚ","ㄎㄜ","ㄉㄜ˙","ㄧㄝˋ","ㄨˋ","","ㄧㄝˇ","ㄧㄡˇ","ㄖㄣˊ","ㄓㄥˇ","ㄌㄧˇ","ㄆㄧㄥˊ","ㄍㄨㄛˇ","ㄏㄜˊ","ㄨㄟˊ","ㄖㄨㄢˇ","ㄉㄜ˙","ㄘㄞˊ","ㄅㄠˋ","","ㄗㄨㄟˋ","ㄏㄡˋ","ㄉㄚˋ","ㄐㄧㄚ","ㄅㄚˇ","ㄗ","ㄌㄧㄠˋ","ㄌㄞˊ","ㄩㄢˊ","ㄏㄜˊ","ㄖˋ","ㄑㄧˊ","ㄧ","ㄑㄧˇ","ㄔㄠ","ㄐㄧㄣˋ","ㄅㄧˇ","ㄐㄧˋ",""],
+"他用三張圖記錄標普五百、羅素兩千和日經兩百二十五的變化。每張圖都標出同一段期間，也寫上各市場的休市日期。這樣下次回頭看時，就能知道為什麼有些日期沒有資料。":["ㄊㄚ","ㄩㄥˋ","ㄙㄢ","ㄓㄤ","ㄊㄨˊ","ㄐㄧˋ","ㄌㄨˋ","ㄅㄧㄠ","ㄆㄨˇ","ㄨˇ","ㄅㄞˇ","","ㄌㄨㄛˊ","ㄙㄨˋ","ㄌㄧㄤˇ","ㄑㄧㄢ","ㄏㄜˊ","ㄖˋ","ㄐㄧㄥ","ㄌㄧㄤˇ","ㄅㄞˇ","ㄦˋ","ㄕˊ","ㄨˇ","ㄉㄜ˙","ㄅㄧㄢˋ","ㄏㄨㄚˋ","","ㄇㄟˇ","ㄓㄤ","ㄊㄨˊ","ㄉㄡ","ㄅㄧㄠ","ㄔㄨ","ㄊㄨㄥˊ","ㄧ","ㄉㄨㄢˋ","ㄑㄧˊ","ㄐㄧㄢ","","ㄧㄝˇ","ㄒㄧㄝˇ","ㄕㄤˋ","ㄍㄜˋ","ㄕˋ","ㄔㄤˇ","ㄉㄜ˙","ㄒㄧㄡ","ㄕˋ","ㄖˋ","ㄑㄧˊ","","ㄓㄜˋ","ㄧㄤˋ","ㄒㄧㄚˋ","ㄘˋ","ㄏㄨㄟˊ","ㄊㄡˊ","ㄎㄢˋ","ㄕˊ","","ㄐㄧㄡˋ","ㄋㄥˊ","ㄓ","ㄉㄠˋ","ㄨㄟˋ","ㄕㄣˊ","ㄇㄜ˙","ㄧㄡˇ","ㄒㄧㄝ","ㄖˋ","ㄑㄧˊ","ㄇㄟˊ","ㄧㄡˇ","ㄗ","ㄌㄧㄠˋ",""],
+"她把元大台灣五十和元大高股息的說明書放在桌上。讀到成分股調整的段落時，她用筆圈出兩種規則的差異。整理完以後，她把基金名稱、資料日期和頁碼都填進表格。":["ㄊㄚ","ㄅㄚˇ","ㄩㄢˊ","ㄉㄚˋ","ㄊㄞˊ","ㄨㄢ","ㄨˇ","ㄕˊ","ㄏㄜˊ","ㄩㄢˊ","ㄉㄚˋ","ㄍㄠ","ㄍㄨˇ","ㄒㄧ","ㄉㄜ˙","ㄕㄨㄛ","ㄇㄧㄥˊ","ㄕㄨ","ㄈㄤˋ","ㄗㄞˋ","ㄓㄨㄛ","ㄕㄤˋ","","ㄉㄨˊ","ㄉㄠˋ","ㄔㄥˊ","ㄈㄣˋ","ㄍㄨˇ","ㄊㄧㄠˊ","ㄓㄥˇ","ㄉㄜ˙","ㄉㄨㄢˋ","ㄌㄨㄛˋ","ㄕˊ","","ㄊㄚ","ㄩㄥˋ","ㄅㄧˇ","ㄑㄩㄢ","ㄔㄨ","ㄌㄧㄤˇ","ㄓㄨㄥˇ","ㄍㄨㄟ","ㄗㄜˊ","ㄉㄜ˙","ㄔㄚ","ㄧˋ","","ㄓㄥˇ","ㄌㄧˇ","ㄨㄢˊ","ㄧˇ","ㄏㄡˋ","","ㄊㄚ","ㄅㄚˇ","ㄐㄧ","ㄐㄧㄣ","ㄇㄧㄥˊ","ㄔㄥ","","ㄗ","ㄌㄧㄠˋ","ㄖˋ","ㄑㄧˊ","ㄏㄜˊ","ㄧㄝˋ","ㄇㄚˇ","ㄉㄡ","ㄊㄧㄢˊ","ㄐㄧㄣˋ","ㄅㄧㄠˇ","ㄍㄜˊ",""],
+"比賽開始前，大家先商量各自要走哪一路。星葵說她會先在野區升級，貂蟬便答應幫忙留意河道。愛麗絲提醒隊友進草叢以前先發訊號，這樣附近的人就能及時過來支援。":["ㄅㄧˇ","ㄙㄞˋ","ㄎㄞ","ㄕˇ","ㄑㄧㄢˊ","","ㄉㄚˋ","ㄐㄧㄚ","ㄒㄧㄢ","ㄕㄤ","ㄌㄧㄤˊ","ㄍㄜˋ","ㄗˋ","ㄧㄠˋ","ㄗㄡˇ","ㄋㄚˇ","ㄧ","ㄌㄨˋ","","ㄒㄧㄥ","ㄎㄨㄟˊ","ㄕㄨㄛ","ㄊㄚ","ㄏㄨㄟˋ","ㄒㄧㄢ","ㄗㄞˋ","ㄧㄝˇ","ㄑㄩ","ㄕㄥ","ㄐㄧˊ","","ㄉㄧㄠ","ㄔㄢˊ","ㄅㄧㄢˋ","ㄉㄚˊ","ㄧㄥˋ","ㄅㄤ","ㄇㄤˊ","ㄌㄧㄡˊ","ㄧˋ","ㄏㄜˊ","ㄉㄠˋ","","ㄞˋ","ㄌㄧˋ","ㄙ","ㄊㄧˊ","ㄒㄧㄥˇ","ㄉㄨㄟˋ","ㄧㄡˇ","ㄐㄧㄣˋ","ㄘㄠˇ","ㄘㄨㄥˊ","ㄧˇ","ㄑㄧㄢˊ","ㄒㄧㄢ","ㄈㄚ","ㄒㄩㄣˋ","ㄏㄠˋ","","ㄓㄜˋ","ㄧㄤˋ","ㄈㄨˋ","ㄐㄧㄣˋ","ㄉㄜ˙","ㄖㄣˊ","ㄐㄧㄡˋ","ㄋㄥˊ","ㄐㄧˊ","ㄕˊ","ㄍㄨㄛˋ","ㄌㄞˊ","ㄓ","ㄩㄢˊ",""],
+"地毯鋪設":["ㄉㄧˋ","ㄊㄢˇ","ㄆㄨ","ㄕㄜˋ"],
+"咖啡吧台":["ㄎㄚ","ㄈㄟ","ㄅㄚ","ㄊㄞˊ"],
+"飲水補給":["ㄧㄣˇ","ㄕㄨㄟˇ","ㄅㄨˇ","ㄐㄧˇ"],
+"危機處理":["ㄨㄟˊ","ㄐㄧ","ㄔㄨˇ","ㄌㄧˇ"],
+"臨時倉儲":["ㄌㄧㄣˊ","ㄕˊ","ㄘㄤ","ㄔㄨˇ"],
+"現場丈量":["ㄒㄧㄢˋ","ㄔㄤˇ","ㄓㄤˋ","ㄌㄧㄤˊ"],
+"貴賓休息室":["ㄍㄨㄟˋ","ㄅㄧㄣ","ㄒㄧㄡ","ㄒㄧ","ㄕˋ"],
+"外燴茶點設在休息區，請留出回收餐具的走道。":["ㄨㄞˋ","ㄏㄨㄟˋ","ㄔㄚˊ","ㄉㄧㄢˇ","ㄕㄜˋ","ㄗㄞˋ","ㄒㄧㄡ","ㄒㄧ","ㄑㄩ","","ㄑㄧㄥˇ","ㄌㄧㄡˊ","ㄔㄨ","ㄏㄨㄟˊ","ㄕㄡ","ㄘㄢ","ㄐㄩˋ","ㄉㄜ˙","ㄗㄡˇ","ㄉㄠˋ",""],
+"場地勘查時，場務先記下卸貨區的位置和通道淨寬。回到辦公室後，企劃把測量結果補進攤位配置圖，再請施工廠商確認背板尺寸。開展前一天，大家依照配置圖逐區檢查。":["ㄔㄤˇ","ㄉㄧˋ","ㄎㄢ","ㄔㄚˊ","ㄕˊ","","ㄔㄤˇ","ㄨˋ","ㄒㄧㄢ","ㄐㄧˋ","ㄒㄧㄚˋ","ㄒㄧㄝˋ","ㄏㄨㄛˋ","ㄑㄩ","ㄉㄜ˙","ㄨㄟˋ","ㄓˋ","ㄏㄜˊ","ㄊㄨㄥ","ㄉㄠˋ","ㄐㄧㄥˋ","ㄎㄨㄢ","","ㄏㄨㄟˊ","ㄉㄠˋ","ㄅㄢˋ","ㄍㄨㄥ","ㄕˋ","ㄏㄡˋ","","ㄑㄧˇ","ㄏㄨㄚˋ","ㄅㄚˇ","ㄘㄜˋ","ㄌㄧㄤˊ","ㄐㄧㄝˊ","ㄍㄨㄛˇ","ㄅㄨˇ","ㄐㄧㄣˋ","ㄊㄢ","ㄨㄟˋ","ㄆㄟˋ","ㄓˋ","ㄊㄨˊ","","ㄗㄞˋ","ㄑㄧㄥˇ","ㄕ","ㄍㄨㄥ","ㄔㄤˇ","ㄕㄤ","ㄑㄩㄝˋ","ㄖㄣˋ","ㄅㄟˋ","ㄅㄢˇ","ㄔˇ","ㄘㄨㄣˋ","","ㄎㄞ","ㄓㄢˇ","ㄑㄧㄢˊ","ㄧ","ㄊㄧㄢ","","ㄉㄚˋ","ㄐㄧㄚ","ㄧ","ㄓㄠˋ","ㄆㄟˋ","ㄓˋ","ㄊㄨˊ","ㄓㄨˊ","ㄑㄩ","ㄐㄧㄢˇ","ㄔㄚˊ",""],
+"報到櫃檯設在入口右側，領到名牌的人可以直接走向展區。貴賓接待人員會在櫃檯旁等候，先引導來賓到休息室。開幕前，場務還會巡一遍走道，確認排隊紅龍沒有擋住出口。":["ㄅㄠˋ","ㄉㄠˋ","ㄍㄨㄟˋ","ㄊㄞˊ","ㄕㄜˋ","ㄗㄞˋ","ㄖㄨˋ","ㄎㄡˇ","ㄧㄡˋ","ㄘㄜˋ","","ㄌㄧㄥˇ","ㄉㄠˋ","ㄇㄧㄥˊ","ㄆㄞˊ","ㄉㄜ˙","ㄖㄣˊ","ㄎㄜˇ","ㄧˇ","ㄓˊ","ㄐㄧㄝ","ㄗㄡˇ","ㄒㄧㄤˋ","ㄓㄢˇ","ㄑㄩ","","ㄍㄨㄟˋ","ㄅㄧㄣ","ㄐㄧㄝ","ㄉㄞˋ","ㄖㄣˊ","ㄩㄢˊ","ㄏㄨㄟˋ","ㄗㄞˋ","ㄍㄨㄟˋ","ㄊㄞˊ","ㄆㄤˊ","ㄉㄥˇ","ㄏㄡˋ","","ㄒㄧㄢ","ㄧㄣˇ","ㄉㄠˇ","ㄌㄞˊ","ㄅㄧㄣ","ㄉㄠˋ","ㄒㄧㄡ","ㄒㄧ","ㄕˋ","","ㄎㄞ","ㄇㄨˋ","ㄑㄧㄢˊ","","ㄔㄤˇ","ㄨˋ","ㄏㄞˊ","ㄏㄨㄟˋ","ㄒㄩㄣˊ","ㄧ","ㄅㄧㄢˋ","ㄗㄡˇ","ㄉㄠˋ","","ㄑㄩㄝˋ","ㄖㄣˋ","ㄆㄞˊ","ㄉㄨㄟˋ","ㄏㄨㄥˊ","ㄌㄨㄥˊ","ㄇㄟˊ","ㄧㄡˇ","ㄉㄤˇ","ㄓㄨˋ","ㄔㄨ","ㄎㄡˇ",""],
+"閉展之後，承辦人先向各組收齊驗收單和請款單。公關整理媒體採訪的紀錄，場務補上施工和撤場的照片。企劃把資料彙整到結案報告，並在會議上和各組核對時間與費用。":["ㄅㄧˋ","ㄓㄢˇ","ㄓ","ㄏㄡˋ","","ㄔㄥˊ","ㄅㄢˋ","ㄖㄣˊ","ㄒㄧㄢ","ㄒㄧㄤˋ","ㄍㄜˋ","ㄗㄨˇ","ㄕㄡ","ㄑㄧˊ","ㄧㄢˋ","ㄕㄡ","ㄉㄢ","ㄏㄜˊ","ㄑㄧㄥˇ","ㄎㄨㄢˇ","ㄉㄢ","","ㄍㄨㄥ","ㄍㄨㄢ","ㄓㄥˇ","ㄌㄧˇ","ㄇㄟˊ","ㄊㄧˇ","ㄘㄞˇ","ㄈㄤˇ","ㄉㄜ˙","ㄐㄧˋ","ㄌㄨˋ","","ㄔㄤˇ","ㄨˋ","ㄅㄨˇ","ㄕㄤˋ","ㄕ","ㄍㄨㄥ","ㄏㄜˊ","ㄔㄜˋ","ㄔㄤˇ","ㄉㄜ˙","ㄓㄠˋ","ㄆㄧㄢ","","ㄑㄧˇ","ㄏㄨㄚˋ","ㄅㄚˇ","ㄗ","ㄌㄧㄠˋ","ㄏㄨㄟˋ","ㄓㄥˇ","ㄉㄠˋ","ㄐㄧㄝˊ","ㄢˋ","ㄅㄠˋ","ㄍㄠˋ","","ㄅㄧㄥˋ","ㄗㄞˋ","ㄏㄨㄟˋ","ㄧˋ","ㄕㄤˋ","ㄏㄜˊ","ㄍㄜˋ","ㄗㄨˇ","ㄏㄜˊ","ㄉㄨㄟˋ","ㄕˊ","ㄐㄧㄢ","ㄩˇ","ㄈㄟˋ","ㄩㄥˋ",""]
 };
 const TOPICS = {
 "arch":{"name":"建築",
@@ -1917,6 +1973,90 @@ const TOPICS = {
 "教室裡的無線網路有時在走廊比在座位上穩定。可以拿同一台裝置到幾個位置，記下訊號強度和連線表現。比較結果時，要考慮牆壁的位置以及裝置和基地台之間的距離。",
 "把溫度感測器接上控制板後，可以設定固定的取樣間隔。每次讀取數值時也記下時間，再把資料畫成折線。這樣既看得出整天的變化，也容易找到特別高或特別低的時刻。"
 ]
+},
+"daily_spoken":{"name":"日常口語詞語",
+"words":[
+"吃飯","上班","下班","天氣","購物","打招呼","通勤","聊天","約時間","睡過頭","刷牙","洗臉",
+"換衣服","綁鞋帶","出門","帶傘","下雨","放晴","變冷","好熱","等公車","搭捷運","騎車","走路",
+"轉車","塞車","到站","下車","過馬路","買早餐","喝咖啡","吃午餐","點餐","外帶","內用","打包",
+"買單","找零","刷卡","付錢","逛街","試穿","退貨","換貨","特價","比價","領包裹","拿發票",
+"買菜","洗菜","煮飯","洗碗","倒垃圾","收衣服","曬衣服","擦桌子","拖地","開冷氣","關燈","開窗戶",
+"拿鑰匙","忘東西","傳訊息","打電話","回電話","有空","改時間","約吃飯","等一下","快到了","到家了","慢慢來",
+"沒關係","不好意思","謝謝","幫個忙","借一下","先走了","下次見","早安","晚安","午睡","散步","運動",
+"洗澡","剪頭髮","看電影","聊近況","自己來","一起去"
+],
+"sentences":[
+"你下班以後有空嗎？我們在捷運站碰面吧。","外面好像開始下雨了，出門記得帶把傘。",
+"我還在等公車，你先去店裡找位子吧。","這碗麵可以外帶嗎？麻煩另外裝一點辣椒。",
+"我快到家了，你要我順路買點什麼嗎？","這件有大一點的嗎？我想再試穿看看。"
+],
+"passages":[
+"我本來想下班就回家，結果朋友約我去吃麵。我們說好在捷運站碰面，誰先到就先去店裡找位子。吃完以後，我們沿著河邊慢慢走，順便聊聊最近工作怎麼樣。",
+"早上我差點睡過頭，換好衣服就趕快出門。走到巷口才發現外面在飄雨，於是又跑回去拿傘。還好公車比平常晚了一點，我剛到站牌就看到它從路口開過來。",
+"我去市場買菜，順便買了兩盒豆花。回家的路上，鄰居問我晚上要不要一起吃飯。我說冰箱裡還有昨天的湯，乾脆把菜洗一洗，大家一起在我家煮就好。"
+]
+},
+"stocks":{"name":"熱門台股美股",
+"words":[
+"台積電","聯發科","鴻海","中鋼","台塑","國泰金","富邦金","統一","中華電","台達電","廣達","聯電",
+"長榮","日月光","玉山金","兆豐金","華碩","宏碁","陽明","大立光","緯創","仁寶","和碩","中信金",
+"台灣大","遠傳","蘋果","微軟","輝達","特斯拉","亞馬遜","谷歌","臉書","超微","英特爾","網飛",
+"博通","高通","波克夏","迪士尼","星巴克","好市多","甲骨文","沃爾瑪","可口可樂","麥當勞","摩根大通","高盛",
+"標普五百","納斯達克","道瓊工業","費城半導體","台灣加權指數","羅素兩千","日經兩百二十五","恒生指數","元大台灣五十","元大高股息","國泰永續高股息","群益台灣精選高息",
+"復華台灣科技優息","統一台灣高息動能","元大台灣價值高息","元大台灣高息低波","富邦台五十","元大美債二十年","國泰二十年期以上美國公債","凱基優選高股息三十","大華優利高填息三十","國泰台灣領袖五十"
+],
+"sentences":[
+"他把台積電和聯發科放進同一張觀察表。","我們一起整理微軟和輝達的財報發布日期。",
+"研究小組把標普五百和羅素兩千分開記錄。","她比對元大台灣五十和富邦台五十的成分股。",
+"早會先整理台灣加權指數和日經兩百二十五的走勢。","這份報告比較國泰永續高股息和元大高股息的選股規則。"
+],
+"passages":[
+"讀書會先把台股和美股分開整理，每位成員挑兩家公司介紹。有人分享台積電和聯發科的業務，也有人整理蘋果和微軟的財報。最後大家把資料來源和日期一起抄進筆記。",
+"他用三張圖記錄標普五百、羅素兩千和日經兩百二十五的變化。每張圖都標出同一段期間，也寫上各市場的休市日期。這樣下次回頭看時，就能知道為什麼有些日期沒有資料。",
+"她把元大台灣五十和元大高股息的說明書放在桌上。讀到成分股調整的段落時，她用筆圈出兩種規則的差異。整理完以後，她把基金名稱、資料日期和頁碼都填進表格。"
+]
+},
+"arena":{"name":"傳說對決",
+"words":[
+"凡恩","堇","拉茲","圖倫","納克羅斯","悟空","祖卡","愛里","龍馬","莫拉","奎倫","莉莉安",
+"克里希","薇菈","貂蟬","特爾安娜絲","勇","亥犽","卡芬妮","拉維爾","琳蒂","刀鋒寶貝","星葵","綺羅",
+"弗洛倫","葉娜","夜叉","呂布","趙雲","馬洛斯","薩尼","牛魔王","伯頓","哥德爾","克萊斯","愛麗絲",
+"海倫","夸克","阿萊斯特","娜塔亞","盧蜜亞","蘿兒","颯枷","令月","伊格","若伊","蘇","緋淚",
+"亞連","芽芽"
+],
+"sentences":[
+"凡恩先退回塔下，等海倫靠過來再清兵。","星葵從河道繞過去，愛麗絲在草叢等隊友。",
+"貂蟬在中路守塔，趙雲先去河道幫忙。","拉維爾等等再上前，先讓薩尼看看草叢。",
+"堇先往後拉開距離，等伯頓過來掩護。","這場由祖卡走邊路，圖倫留在中路清兵。"
+],
+"passages":[
+"這場凡恩和海倫一起走魔龍路，兩人先在塔前把兵線清掉。看到對手消失在河道時，海倫立刻提醒凡恩退回來。等圖倫靠近以後，他們才一起往前走，把兵線推回去。",
+"比賽開始前，大家先商量各自要走哪一路。星葵說她會先在野區升級，貂蟬便答應幫忙留意河道。愛麗絲提醒隊友進草叢以前先發訊號，這樣附近的人就能及時過來支援。",
+"練習結束後，他們一起重看最後一場的錄影。隊友發現伯頓進場時，堇還在另一邊清兵，兩人隔得太遠。他們約好下一場先看彼此的位置，再決定要一起推塔還是退回去。"
+]
+},
+"exhibition":{"name":"展場企劃",
+"words":[
+"大型展覽","主視覺","背板輸出","攤位搭建","動線規劃","進場佈展","撤場清運","場地勘查","燈光音響","電力配置","場務協調","現場控場",
+"報到櫃檯","指引立牌","安全維護","總彩排","展期巡場","木作隔間","大圖輸出","背板施工","桁架結構","地毯鋪設","燈光配置","音響測試",
+"電源拉線","進場施工","消防安檢","工作人員餐盒","外燴茶點","飲料站","咖啡吧台","迎賓酒會","素食便當","飲水補給","點心擺盤","餐飲動線",
+"參觀動線","報到接待","貴賓接待","媒體聯繫","簽約儀式","攤位配置","人流管制","排隊紅龍","名牌核發","禮品兌換","企劃提案","執行細則",
+"專案時程","預算編列","廠商詢價","專案進度","目標客群","活動亮點","風險備案","結案報告","成效檢討","跨部門協作","公關操作","新聞稿",
+"媒體採訪","媒體聯訪","開幕儀式","剪綵典禮","品牌曝光","贊助合作","主持手卡","口碑行銷","危機處理","正式函文","往來信件","會議紀錄",
+"簽呈核示","附件說明","報價單","請款單","合約書","驗收單","敬請查照","惠賜卓見","謹致謝忱","煩請撥冗回覆","隨函檢附","如期辦理",
+"卸貨區","施工證","工作證","配電箱","通道淨寬","緊急出口","攤位編號","展品運送","進場證件","臨時倉儲","現場丈量","修繕通報",
+"識別背心","貴賓休息室","簽到表","餐盒統計","麥克風試音"
+],
+"sentences":[
+"場務先去確認卸貨區，再通知廠商進場施工。","請把指引立牌移到報到櫃檯旁邊的入口。",
+"音響測試結束後，主持人會和場務再走一次流程。","請將正式函文和場地配置圖一起交給承辦人。",
+"外燴茶點設在休息區，請留出回收餐具的走道。","剪綵結束以後，請引導媒體到背板前拍照。"
+],
+"passages":[
+"場地勘查時，場務先記下卸貨區的位置和通道淨寬。回到辦公室後，企劃把測量結果補進攤位配置圖，再請施工廠商確認背板尺寸。開展前一天，大家依照配置圖逐區檢查。",
+"報到櫃檯設在入口右側，領到名牌的人可以直接走向展區。貴賓接待人員會在櫃檯旁等候，先引導來賓到休息室。開幕前，場務還會巡一遍走道，確認排隊紅龍沒有擋住出口。",
+"閉展之後，承辦人先向各組收齊驗收單和請款單。公關整理媒體採訪的紀錄，場務補上施工和撤場的照片。企劃把資料彙整到結案報告，並在會議上和各組核對時間與費用。"
+]
 }
 };
 const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
@@ -1979,8 +2119,11 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
   const TOPIC_FIELDS = {word:"words", sentence:"sentences", essay:"passages"};
   const TOPIC_IDS = ["mix",...Object.keys(TOPICS)];
   const MIX_TOPIC = {name:"綜合"};
+  // The four independent R28 units are selected explicitly in the topic picker.
+  const mixedTopics = Object.entries(TOPICS).filter(([id]) =>
+    !["daily_spoken","stocks","arena","exhibition"].includes(id));
   for (const field of Object.values(TOPIC_FIELDS)) {
-    MIX_TOPIC[field] = [...new Set(Object.values(TOPICS).flatMap(topic => topic[field]))];
+    MIX_TOPIC[field] = [...new Set(mixedTopics.flatMap(([,topic]) => topic[field]))];
   }
   const SEEN_WORD_LIMIT = 1536;
   const MIX_WORDS = new Set(MIX_TOPIC.words);
@@ -2081,6 +2224,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     const cleanEntry = entry => {
       const result = {axes:cleanRadarAxes(entry?.axes)};
       if (Number.isFinite(entry?.final)) result.final = Math.round(radarPercent(entry.final));
+      else if (Object.keys(result.axes).length) result.final = sortieFinalScore(result.axes,entry.raw === true);
       return result;
     };
     const overall = cleanEntry(saved?.overall);
@@ -2092,7 +2236,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
   }
 
   function defaultPilot() {
-    return {best:{}, recent:[], pickWrongTotal:0, pickCorrectTotal:0, radarBest:cleanRadarBest()};
+    return {best:{}, bestReactionIsSwitch:true, recent:[], pickWrongTotal:0, pickCorrectTotal:0, radarBest:cleanRadarBest()};
   }
 
   function defaultStore() {
@@ -2183,9 +2327,10 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     data.campaign = {stars:countsOf(campaign?.stars), lines, seenWords};
     const pilot = plainOf(data.pilot);
     const best = {...plainOf(pilot.best)};
+    if (pilot.bestReactionIsSwitch !== true) delete best.reaction;
     if (String(best.unit).includes("鍵")) { delete best.speed; delete best.unit; }
     data.pilot = {
-      best, recent:rowsOf(pilot.recent).slice(-10), radarBest:cleanRadarBest(pilot.radarBest),
+      best, bestReactionIsSwitch:true, recent:rowsOf(pilot.recent).slice(-10), radarBest:cleanRadarBest(pilot.radarBest),
       pickWrongTotal:Number.isFinite(pilot.pickWrongTotal) ? pilot.pickWrongTotal : 0,
       pickCorrectTotal:Number.isFinite(pilot.pickCorrectTotal) ? pilot.pickCorrectTotal : 0
     };
@@ -2480,11 +2625,14 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     engines:[]
   };
   Object.assign(ENEMY_HULLS,{
-    boss:MOTHERSHIP, rock:ASTEROID,
+    boss:MOTHERSHIP, rock:ASTEROID, battleship:MOTHERSHIP,
     cruiser:reshapeHull(MOTHERSHIP, ([x,y,z]) => [x*.76,y*1.25,Math.max(-1.5,Math.min(1.4,z))])
   });
   FLIGHT_PALETTES.cruiser = {
     edge:"#a7d4ff", panels:["#182b45","#315474","#537999","#26394f","#c1fff7"], engine:"#7eedff"
+  };
+  FLIGHT_PALETTES.battleship = {
+    edge:"#ffd294", panels:["#41282d","#834837","#b97048","#623845","#fff0b2"], engine:"#ffc16f"
   };
   const CRUISER_HIT_PALETTE = {
     ...FLIGHT_PALETTES.cruiser, edge:"#ffffff",
@@ -2841,6 +2989,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     };
     if (flightDebug) {
       window.__flightDebug = flight;
+      window.__spawnBattleship = spawnBattleship;
       window.__endlessParams = endlessParams;
       window.__radarAudit = {score:scoreSortieRadar, title:sortieTitle, axes:SORTIE_AXES, finish:finishFlight,
         finalScore:sortieFinalScore, bests:() => cleanRadarBest(store.pilot.radarBest)};
@@ -2913,7 +3062,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     };
     $("flight-next").onclick = () => {
       const next = MISSIONS.indexOf(flight.mission) + 1;
-      if (MISSIONS[next]) navigateFlight("brief/" + next);
+      if (MISSIONS[next]) startFlight(MISSIONS[next]);
     };
     $("flight-back").onclick = backFlight;
     $("flight-return").onclick = () => {
@@ -3355,7 +3504,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     {key:"speed", label:"速度", unit:"", score:(value,metrics) => value/(metrics?.unit?.includes("鍵") ? 120 : 60)},
     {key:"acc", label:"準確率", unit:"%", score:value => value/100},
     {key:"pick", label:"選字正確率", unit:"%", score:value => value/100},
-    {key:"reaction", label:"反應", unit:" 秒", score:value => (12-value)/9, lower:true},
+    {key:"reaction", label:"反應", unit:" 秒", score:value => switchReactionScore(value*1000)/100, lower:true},
     {key:"combo", label:"連擊", unit:"", score:value => value/30},
     {key:"shield", label:"生存", unit:"%", score:value => value/100}
   ];
@@ -3367,7 +3516,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       unit:game.unit ?? history?.unit,
       acc:game.acc ?? history?.acc,
       pick:game.pick ?? (picks ? 100*(game.pickCorrect || 0)/picks : null),
-      reaction:game.reaction,
+      reaction:Number.isFinite(game.reactionMs) ? game.reactionMs/1000 : null,
       combo:game.bestCombo ?? game.combo,
       shield:game.shieldLeft ?? game.shield,
       won:game.won
@@ -3843,10 +3992,10 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       tutorial:lessonIndex >= 0 && lessonIndex < 6, lessonIndex,
       topic:cleanTopic(checkpoint?.state?.topic ?? store.settings.topic),
       hanKeys:mission.endless && mission.kind === "raw" && mission.type !== "weak-keys",
-      bossKills:0, lastJudgment:"", lastDamageAt:null, hudAt:0, warningUntil:0, cruiserBudget:lessonIndex >= 3 && lessonIndex <= 6 ? .65 : .5, lastFrame:0, speed:1.55, slowUntil:0, debrisTime:0,
+      battleshipAt:12, bossKills:0, lastJudgment:"", lastDamageAt:null, hudAt:0, warningUntil:0, cruiserBudget:lessonIndex >= 3 && lessonIndex <= 6 ? .65 : .5, lastFrame:0, speed:1.55, slowUntil:0, debrisTime:0,
       boss:mission.kind === "boss", passage:["passage","boss"].includes(mission.kind),
       hp:100, score:0, combo:0, bestCombo:0, kills:0, errors:0, wrongPicks:0, consecutiveErrors:0,
-      killTimeSum:0, killTimeCount:0, correct:0, scoredUnits:0, completed:0, playedTime:0, wave:1,
+      lastKillAt:null, reactionKill:0, reactionSumMs:0, reactionCount:0, correct:0, scoredUnits:0, completed:0, playedTime:0, wave:1,
       maxWave:mission.endless || ["passage","boss"].includes(mission.kind) ? 1 : 2,
       bursts:[], lasers:[], damage:[], shake:0, shotSide:1, spawned:0, lastRawAt:0, dangerAt:0, lastImpactAt:null
     });
@@ -4101,6 +4250,15 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       });
     });
     document.addEventListener("keydown", event => {
+      if (flight.phase !== "ended" || $("flight-message").hidden || !["Enter"," "].includes(event.key)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (event.key === " " && !event.repeat && !event.ctrlKey && !event.altKey && !event.metaKey) {
+        const next = $("flight-next");
+        (next.matches(".btn-primary:not([hidden]):enabled") ? next : $("flight-start")).click();
+      }
+    },true);
+    document.addEventListener("keydown", event => {
       if (event.defaultPrevented || event.repeat || event.ctrlKey || event.altKey || event.metaKey) return;
       // Esc cancels an IME composition; it must not also pause the sortie.
       if (event.key === "Escape" && !event.isComposing && event.keyCode !== 229 &&
@@ -4143,6 +4301,10 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     const queuePreedit = event => {
       const value = event.data || input.value;
       flight.pendingPreedit = value;
+      if (value.replace(/[\s˙]/g,"")) {
+        const target = flight.lock || nearestEnemy(enemy => compositionPrefix(value,enemy) === value.length);
+        if (target) beginTargetInput(target);
+      }
       const syllables = (value.match(/[ㄅ-ㄩˊˇˋ˙\s]+|[^\s]/gu) || []).flatMap(part =>
         /^[ㄅ-ㄩˊˇˋ˙\s]+$/.test(part) ? splitReading(part) : [readingOf(part)]);
       if (syllables.some(Boolean)) {
@@ -4273,7 +4435,9 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     const {tag,word,passage,typing,hint,compose,dangerMarker} = nodes;
     tag.className = "flight-tag";
     tag.classList.toggle("topic-word",flight.mission?.type === "word");
-    tag.classList.toggle("long-text",text.length > 4 && flight.mission?.type === "sentence" && flight.mission?.endless);
+    tag.classList.toggle("battleship",type === "battleship");
+    tag.classList.toggle("long-text",type === "battleship" || text.length > 4 &&
+      ["word","sentence"].includes(flight.mission?.type));
     tag.removeAttribute("style");
     typing.hidden = true;
     typing.replaceChildren();
@@ -4297,7 +4461,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     const entryDuration = ENEMY_ENTRY_DURATION;
     $("flight-labels").append(dangerMarker);
     const enemy = {...nodes, variant, extra, text, readings:g.raw ? [] : contextReadings(text), x, y, z:startZ, startZ, holdZ:z, entry:0, entryDuration, type, slot,
-      spawnedAt:g.time, seed:Math.random()*6.28, scale:type === "cruiser" ? 1.5 : type === "boss" ? .94 : .91, progress:0, rawOffset:0, clean:true, flashUntil:0,
+      spawnedAt:g.time, seed:Math.random()*6.28, scale:type === "battleship" ? 2.25 : type === "cruiser" ? 1.5 : type === "boss" ? .94 : .91, progress:0, rawOffset:0, clean:true, flashUntil:0,
       arrived:-Infinity, escorts:!extra && slot !== null && type !== "rock" ? escortSides.map(side => ({
         side, type:side > 0 ? "drone" : "stealth", delay:side > 0 ? .16 : .07
       })) : [] };
@@ -4325,8 +4489,9 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     tag.classList.toggle("cruiser",Boolean(enemy.units));
     word.hidden = Boolean(enemy.line);
     passage.hidden = !enemy.line;
-    word.textContent = g.raw ? (enemy.codes || []).map(rawStepSymbol).join("") : enemy.text;
-    if (!g.raw && !enemy.line && enemy.progress) {
+    const battleship = enemy.type === "battleship";
+    word.textContent = g.raw && !battleship ? (enemy.codes || []).map(rawStepSymbol).join("") : enemy.text;
+    if ((!g.raw || battleship) && !enemy.line && enemy.progress) {
       const done = document.createElement("span");
       done.className = "cleared";
       done.textContent = enemy.text.slice(0,enemy.progress);
@@ -4337,8 +4502,9 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       renderArmor(enemy);
       steps = [];
     } else if (g.raw) {
-      steps = (enemy.codes || []).map(rawStepSymbol);
-      offset = enemy.rawOffset;
+      steps = battleship ? (enemy.codes || []).slice(enemy.rawOffset,enemy.rawOffset+1).map(rawStepSymbol) :
+        (enemy.codes || []).map(rawStepSymbol);
+      offset = battleship ? 0 : enemy.rawOffset;
     } else {
       const currentOnly = enemy.line || tag.classList.contains("long-text");
       nextReading(enemy);
@@ -4427,6 +4593,15 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     return next;
   }
 
+  function beginTargetInput(enemy) {
+    const g = flight;
+    enemy.firstInputAt ??= g.time;
+    if (!Number.isFinite(g.lastKillAt) || g.reactionKill === g.kills) return;
+    g.reactionKill = g.kills;
+    g.reactionSumMs += 1000*Math.max(0,enemy.firstInputAt-Math.max(g.lastKillAt,enemy.spawnedAt ?? g.time));
+    g.reactionCount++;
+  }
+
   function fireRaw(code) {
     const g = flight;
     if (g.phase !== "active" || !g.raw) return false;
@@ -4434,6 +4609,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     const enemy = matchFlightInput(target => code && target.codes[target.rawOffset] === code);
     const target = g.lock || nearestEnemy();
     if (!target) return false;
+    if (CODE_TO_ZHUYIN[code]) beginTargetInput(target);
     const expected = target.codes[target.rawOffset];
     const statCode = expected || code;
     const stats = CODE_TO_ZHUYIN[statCode] ?
@@ -4468,6 +4644,10 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     }
     g.scoredUnits++;
     if (enemy.units) enemy.progress++;
+    if (enemy.type === "battleship" && enemy.syllableEnds[enemy.progress] === enemy.rawOffset) {
+      enemy.progress++;
+      while (enemy.syllableEnds[enemy.progress] === null) enemy.progress++;
+    }
     $("flight-keyboard-note").dataset.empty = "";
     const destroy = enemy.rawOffset === enemy.codes.length;
     captureFlightTyped(enemy);
@@ -4620,6 +4800,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
           compareReadings(reading,nextReading(target)) === kind);
         const target = g.lock || matches("homophone") || matches("tone") || nearestEnemy();
         if (!target) break;
+        beginTargetInput(target);
         const expected = nextCharacter(target);
         const kind = wrongPickKind(ch,expected,reading,nextReading(target));
         if (kind) markWrongPick(target,ch,expected,kind);
@@ -4633,6 +4814,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
         }
         break;
       }
+      beginTargetInput(enemy);
       g.lastJudgment = `命中（${ch}）`;
       enemy.missMessage = "";
       g.correct++;
@@ -4730,14 +4912,11 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     g.consecutiveErrors = 0;
     g.bestCombo = Math.max(g.bestCombo,g.combo);
     const power = 1 + Math.min(2,Math.floor(g.combo/4)*.25);
-    const points = Math.round((destroy ? (g.boss ? 420 : enemy.units ? 240 : 100) : 15)*power);
+    const points = Math.round((destroy ? (g.boss ? 420 : enemy.type === "battleship" ? 500 : enemy.units ? 240 : 100) : 15)*power);
     g.score += points;
     if (destroy) {
       g.kills++;
-      if (Number.isFinite(enemy.spawnedAt)) {
-        g.killTimeSum += Math.max(0,g.time-enemy.spawnedAt);
-        g.killTimeCount++;
-      }
+      g.lastKillAt = g.time;
       if (!g.passage && !enemy.extra) g.completed++;
     }
     enemy.flashUntil = g.time + .16;
@@ -4749,7 +4928,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       updateFlightTag(enemy);
     }
     flashTarget("hit");
-    showToast(enemy.units && !destroy ? (enemy.variant === "shielded" ? "護盾已破" : "裝甲 −1") : "命中！");
+    showToast(destroy && enemy.type === "battleship" ? "大戰艦擊墜！" : enemy.units && !destroy ? (enemy.variant === "shielded" ? "護盾已破" : "裝甲 −1") : "命中！");
     if (!motionReduced.matches) {
       if (destroy) g.hitStop = g.boss ? .080 : .044;
       if (destroy || [5,10,15].includes(g.combo)) g.pulseUntil = g.time + FLIGHT_PULSE_DURATION;
@@ -4870,6 +5049,14 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     syncFlightNavigation();
   }
 
+  function switchReactionScore(ms) {
+    return Number.isFinite(ms) ? radarPercent((3000-ms)/2750*100) : 0;
+  }
+
+  function reactionDisplay(ms) {
+    return Number.isFinite(ms) ? (ms/1000).toFixed(2) + " 秒" : "無切換紀錄";
+  }
+
   function scoreSortieRadar(summary = {}) {
     const {raw, endless} = summary;
     const correctPicks = Math.max(0,radarNumber(summary.pickCorrect));
@@ -4880,13 +5067,13 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       (clamp(radarNumber(summary.lessonIndex),0,21)+1)/22;
     const survival = radarPercent(radarNumber(summary.hp))/100;
     // Normalize raw speed at 120 keys/min, IME at 60 chars/min, and combo at 30.
-    // Accuracy requires judged input. Reaction spans 12s (0) to 3s (100).
+    // Accuracy requires judged input. Switch reaction spans 3000 ms (0) to 250 ms (100).
     // Raw picks display 100 as N/A. Pressure weights difficulty by 20–100% based on shield.
     return {
       speed:radarPercent(radarNumber(summary.speed)/(raw ? 120 : 60)*100),
       accuracy:radarNumber(summary.attempts) > 0 ? radarPercent(radarNumber(summary.acc)) : 0,
       combo:radarPercent(radarNumber(summary.bestCombo)/30*100),
-      reaction:Number.isFinite(summary.reaction) ? radarPercent((12-summary.reaction)/9*100) : 0,
+      reaction:switchReactionScore(summary.reactionMs),
       pick:raw ? 100 : totalPicks ? correctPicks/totalPicks*100 : 0,
       pressure:empty ? 0 : radarPercent(100*(.3+.7*difficulty)*(.2+.8*survival))
     };
@@ -4935,23 +5122,44 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     const scores = scoreSortieRadar(summary);
     const key = g.mission.endless ? "endless" : "campaign:" + g.mission.id;
     const {overall,byKey} = store.pilot.radarBest;
-    const best = {...(byKey[key] ?? overall).axes};
+    const previous = byKey[key] ?? overall;
+    const previousFinal = previous.final;
     const final = sortieFinalScore(scores,g.raw);
-    const previousFinal = byKey[key]?.final ?? overall.final;
-    const improved = [];
+    const improved = recorded && final > (previousFinal ?? 0) && previousFinal !== undefined ?
+      Object.keys(SORTIE_AXES).filter(axis => (!g.raw || axis !== "pick") && scores[axis] > (previous.axes[axis] ?? 0)) : [];
     if (recorded) {
-      const local = byKey[key] ??= {axes:{}};
-      local.final = Math.max(local.final ?? 0,final);
-      overall.final = Math.max(overall.final ?? 0,final);
-      for (const axis of Object.keys(SORTIE_AXES)) {
-        if (g.raw && axis === "pick") continue;
-        const value = scores[axis];
-        if (value > (best[axis] ?? 0)) improved.push(axis);
-        local.axes[axis] = Math.max(local.axes[axis] ?? 0,value);
-        overall.axes[axis] = Math.max(overall.axes[axis] ?? 0,value);
-      }
+      if (byKey[key]?.final === undefined || final > byKey[key].final) byKey[key] = {final,axes:{...scores}};
+      if (overall.final === undefined || final > overall.final) store.pilot.radarBest.overall = {final,axes:{...scores}};
     }
+    const best = {...(byKey[key] ?? store.pilot.radarBest.overall).axes};
     return {scores,best,improved,final,previousFinal};
+  }
+
+  const SORTIE_TIPS = {
+    speed:"平均每分鐘打出的字數或鍵數。",
+    accuracy:"所有輸入裡，打對的比例。",
+    combo:"連續打對的最高次數。",
+    reaction:"擊破上一艘後，開始打下一艘的切換反應速度。",
+    pick:"用注音選字時，選對的比例。",
+    pressure:"在這個關卡或難度下，護盾保住多少。"
+  };
+
+  function bindSortieTips(raw) {
+    const chart = $("sortie-radar");
+    const tip = $("sortie-tip");
+    const showTip = event => {
+      const key = event.target.closest("[data-axis]")?.dataset.axis;
+      tip.hidden = !key;
+      if (key) tip.textContent = SORTIE_AXES[key] + "：" +
+        (raw && key === "pick" ? "鍵位模式不適用。" : SORTIE_TIPS[key]);
+    };
+    chart.addEventListener("pointerover",event => {
+      if (event.pointerType !== "touch") showTip(event);
+    });
+    chart.addEventListener("pointerleave",event => {
+      if (event.pointerType !== "touch") tip.hidden = true;
+    });
+    chart.addEventListener("click",showTip);
   }
 
   function renderSortieRadar({scores,best,improved,final,previousFinal}, raw) {
@@ -4986,26 +5194,28 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
           <span class="sortie-final-record">${sortieFinalRecord(final,previousFinal)}</span>
         </div>
       </figcaption>
-      <svg id="sortie-radar" class="${motionReduced.matches ? "" : "sortie-reveal"}" viewBox="0 0 312 222"
+      <div class="sortie-chart"><svg id="sortie-radar" class="${motionReduced.matches ? "" : "sortie-reveal"}" viewBox="0 0 312 222"
         role="img" aria-label="${esc(title + "。 最終綜合分數 " + final + " / 100。 " + description)}">
         <g class="sortie-grid">${spokes}${[.25,.5,.75,1].map(scale =>
           `<polygon points="${polygon(73*scale)}"/>`).join("")}</g>
         <path class="sortie-sweep" d="M156 106 L117 44 A73 73 0 0 1 156 33 Z"/>
         ${overlay ? `<g class="sortie-best">${overlay}</g>` : ""}
+        <g class="sortie-zones" aria-hidden="true">${axes.map(([key],i) =>
+          `<polygon data-axis="${key}" points="156,106 ${point(i-.5,76)} ${point(i,73)} ${point(i+.5,76)}"/>`).join("")}</g>
         <g class="sortie-scores"><polygon points="${current.join(" ")}"/>
           ${current.map((pos,i) => {
             const [x,y] = pos.split(",");
             const fresh = improved.includes(axes[i][0]);
-            return `<circle class="${fresh ? "sortie-new" : ""}" cx="${x}" cy="${y}" r="${fresh ? 4 : 2.6}"/>`;
+            return `<circle data-axis="${axes[i][0]}" class="${fresh ? "sortie-new" : ""}" cx="${x}" cy="${y}" r="${fresh ? 4 : 2.6}"/>`;
           }).join("")}</g>
         ${axes.map(([key,label],i) => {
           const [x,y] = labels[i];
           const value = raw && key === "pick" ? "不適用" : Math.round(scores[key]);
-          return `<text x="${x}" y="${y}">${label}<tspan class="sortie-score" x="${x}" dy="17">${value}</tspan>${
+          return `<text data-axis="${key}" x="${x}" y="${y}">${label}<tspan class="sortie-score" x="${x}" dy="17">${value}</tspan>${
             improved.includes(key) ? '<tspan class="sortie-new"> 新</tspan>' : ""}</text>`;
         }).join("")}
-      </svg>
-      ${overlay ? '<p class="sortie-legend">本場 <span>┄ 先前最佳</span></p>' : ""}
+      </svg><div id="sortie-tip" role="tooltip" hidden></div></div>
+      ${overlay ? '<p class="sortie-legend">本場 <span>┄ 最佳單局</span></p>' : ""}
     </figure>`;
   }
 
@@ -5040,22 +5250,27 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       raw:g.raw, endless:mission.endless, lessonIndex:g.lessonIndex, endlessDifficulty:g.endlessDifficulty,
       playedTime:g.playedTime, attempts:g.correct+g.errors, bestCombo:g.bestCombo,
       wrongPicks:g.wrongPicks, pickCorrect:g.scoredUnits,
-      reaction:g.killTimeCount ? g.killTimeSum/g.killTimeCount : null};
+      reactionMs:g.reactionCount ? g.reactionSumMs/g.reactionCount : null};
     summary.radar = sortieRadarSnapshot(g,{
       ...summary, speed:g.scoredUnits*60/Math.max(1,g.playedTime)
     },recorded);
+    summary.shareDate = new Date().toISOString();
+    summary.shareMode = sortieShareMode(g);
     if (recorded) {
       if (won) store.campaign.stars[mission.id] = Math.max(stars,store.campaign.stars[mission.id] || 0);
-      const at = new Date().toISOString();
+      const at = summary.shareDate;
       const lang = g.raw ? "zy" : "zh";
       const sortie = {
         at, speed, unit, acc, won, bestCombo:g.bestCombo, shieldLeft:g.hp,
         wrongPicks:g.raw ? null : g.wrongPicks, pickCorrect:g.raw ? null : g.scoredUnits,
-        reaction:summary.reaction
+        reactionMs:summary.reactionMs
       };
       if (mission.endless) sortie.endlessDifficulty = g.endlessDifficulty;
       store.games.push({...sortie, mode:mission.title, wave:g.wave, score:g.score, combo:g.bestCombo,
-        kills:g.kills, errors:g.errors, bossKills:g.bossKills || 0});
+        kills:g.kills, errors:g.errors, bossKills:g.bossKills || 0, raw:g.raw,
+        axes:summary.radar.scores, final:summary.radar.final, radarBest:summary.radar.best,
+        previousFinal:summary.radar.previousFinal, improved:summary.radar.improved,
+        shareMode:summary.shareMode, stars, completion});
       const pilot = store.pilot;
       pilot.recent = [...pilot.recent,sortie].slice(-10);
       pilot.pickWrongTotal += sortie.wrongPicks ?? 0;
@@ -5084,7 +5299,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     const {speed,unit,acc,completion,won,stars,hp,kills,errors} = g.result = summary;
     const details = [
       speed + " " + unit, "正確率 " + acc.toFixed(1) + "%", "錯字／鍵 " + errors,
-      "擊墜 " + kills + " 艘"
+      "擊墜 " + kills + " 艘", "切換反應 " + reactionDisplay(summary.reactionMs)
     ];
     if (mission.endless) details.push("難度 " + g.endlessDifficulty);
     if (!g.raw) details.push("選字錯誤 " + (summary.wrongPicks || 0) + " 次");
@@ -5099,6 +5314,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     },false);
     radar.final ??= sortieFinalScore(radar.scores,g.raw);
     result.innerHTML = renderSortieRadar(radar,g.raw);
+    bindSortieTips(g.raw);
     result.hidden = false;
     bindShareCard(g,summary,radar);
     if (!mission.endless) {
@@ -5115,10 +5331,10 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       nextButton.hidden = false;
       nextButton.disabled = !available;
       nextButton.title = available ? "" : "已是戰役最終關";
-      // Every level is open, but Enter should only jump ahead after a win; after a loss it retries.
+      // The primary action advances after a win and retries after a loss.
       const forward = available && won;
       nextButton.className = forward ? "btn-primary" : "btn-secondary";
-      nextButton.innerHTML = forward ? "下一關 <kbd>Enter</kbd>" : "下一關";
+      nextButton.innerHTML = forward ? "下一關 <kbd>Space</kbd>" : "下一關";
       if (forward) {
         $("flight-start").className = "btn-secondary";
         $("flight-start").textContent = "再玩一次";
@@ -5174,7 +5390,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     line([[902,1318],[982,1318],[1048,1252],[1048,1196]],cyan,4);
 
     label(SHARE_GAME,76,108,36,cyan,800);
-    const date = new Intl.DateTimeFormat("zh-TW",{timeZone:"Asia/Taipei",dateStyle:"medium"}).format(card.date);
+    const date = formatSortieTime(card.date);
     ctx.textAlign = "right";
     label(date,1004,108,28,muted);
     ctx.textAlign = "left";
@@ -5191,6 +5407,9 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     label(sortieFinalRecord(card.final,card.previousFinal),838,286,23,muted,650,298);
     ctx.textAlign = "left";
     label(card.flavour,80,304,33,white,600,560);
+    ctx.textAlign = "right";
+    label("切換反應 " + reactionDisplay(card.reactionMs),1004,337,24,muted);
+    ctx.textAlign = "left";
     label(card.mode,80,361,29,muted);
 
     const axes = Object.entries(SORTIE_AXES);
@@ -5243,7 +5462,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     legend(hasBest ? 432 : 565,cyan,"本場");
     if (hasBest) {
       ctx.setLineDash([9,7]);
-      legend(670,gold,"先前最佳");
+      legend(670,gold,"最佳單局");
     }
 
     ctx.fillStyle = "#09172a";
@@ -5263,21 +5482,28 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     return canvas;
   }
 
-  function bindShareCard(g,summary,radar) {
+  function sortieShareMode(g) {
     const {mission} = g;
     const {raw} = g;
-    const {title,flavour} = sortieTitle(radar.scores,raw);
     const topic = TOPIC_FIELDS[mission.type] && !raw ? " · 主題 " + topicData(g.topic).name : "";
     const drill = raw ? "注音鍵位" : mission.type === "sentence" ? "句子" : "詞語";
-    const mode = mission.endless ? mission.title + " · " + drill + topic + " · 難度 " + g.endlessDifficulty :
+    return mission.endless ? mission.title + " · " + drill + topic + " · 難度 " + g.endlessDifficulty :
       "戰役 · " + (raw ? "注音鍵位 · " : "") + mission.title + topic;
-    summary.shareDate ??= new Date().toISOString();
-    summary.shareMode ??= mode;
-    const card = {...summary,...radar,title,flavour,mode:summary.shareMode,date:new Date(summary.shareDate)};
+  }
+
+  function bindShareCard(g,summary,radar) {
+    bindShareActions({...summary,...radar,...sortieTitle(radar.scores,g.raw),raw:g.raw,
+      endless:g.mission.endless,mode:summary.shareMode ?? sortieShareMode(g),
+      date:new Date(summary.shareDate ?? Date.now())},$("flight-share"));
+  }
+
+  function bindShareActions(card, panel, preview) {
+    const {title,raw,endless} = card;
     const challengeText = () => "我在" + SHARE_GAME + "拿到『" + title + "』，每分鐘 " +
-      summary.speed + (raw ? " 鍵" : " 字") + (mission.endless ? "（無盡難度 " + card.endlessDifficulty + "）" : "") +
+      card.speed + (raw ? " 鍵" : " 字") + (endless ? "（無盡難度 " + card.endlessDifficulty + "）" : "") +
       "，綜合分數 " + card.final + "，來挑戰我：" + SHARE_URL;
     const canvas = Promise.resolve(document.fonts?.ready).then(() => drawShareCard(card));
+    if (preview) canvas.then(image => preview.replaceChildren(image));
     const png = canvas.then(image => new Promise(resolve => image.toBlob(resolve,"image/png")));
     const filename = "宇宙戰艦-" + title + ".png";
     let file;
@@ -5291,10 +5517,11 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       return blob;
     };
     if (flightDebug) window.__shareCard = {toBlob,toDataURL:async () => (await canvas).toDataURL("image/png"),challengeText};
-    const status = $("share-status");
-    const share = $("share-image");
+    const control = name => panel.querySelector("#" + (preview ? "history-" : "") + "share-" + name);
+    const status = control("status");
+    const share = control("image");
     const report = message => {
-      if (share.onclick === shareImage && !$("flight-share").hidden) status.textContent = message;
+      if (share.onclick === shareImage && panel.isConnected && !panel.hidden) status.textContent = message;
     };
     async function shareImage() {
       try {
@@ -5314,7 +5541,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     prepared.then(() => {
       if (share.onclick === shareImage) share.disabled = false;
     });
-    $("share-download").onclick = async () => {
+    control("download").onclick = async () => {
       try {
         const url = URL.createObjectURL(await toBlob());
         const link = document.createElement("a");
@@ -5327,7 +5554,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
         report("無法下載圖片，請再試一次。");
       }
     };
-    $("share-challenge").onclick = async () => {
+    control("challenge").onclick = async () => {
       try {
         await navigator.clipboard.writeText(challengeText());
         report("已複製挑戰文字");
@@ -5336,7 +5563,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       }
     };
     status.textContent = "";
-    $("flight-share").hidden = false;
+    panel.hidden = false;
   }
 
   function tempo() {
@@ -5379,6 +5606,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
   }
 
   function sampledArrival(enemy, g = flight, sample = Math.random()) {
+    if (enemy.type === "battleship") return Math.max(45,needTime(enemy,g)*1.4);
     const index = g.lessonIndex;
     const params = g.endlessParams;
     const [min,max] = params ? [params.arrivalMin,params.arrivalMax] :
@@ -5521,10 +5749,11 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
 
   function enemyScreenTarget(enemy, width, height, dt, reduced, player = playerScreenPoint()) {
     const slot = enemy.slot == null ? 0 : enemy.slot;
-    const spawnX = width*(SCREEN_SPAWN_X[slot] ?? .5);
+    const laneX = SCREEN_SPAWN_X[slot] ?? .5;
+    const spawnX = width*(enemy.type === "battleship" ? Math.max(.22,Math.min(.78,laneX)) : laneX);
     const spawnY = height*(slot >= 3 ? .42 : .34);
     const u = approachSteer(approachProgress(enemy));
-    const residual = (SCREEN_SPAWN_X[slot] ?? .5)-.5;
+    const residual = laneX-.5;
     const aim = enemy.aim ??= {};
     aim.baseX = spawnX+(player.x-spawnX)*u + residual*width*.035*(1-u);
     aim.baseY = spawnY+(player.y-spawnY)*u;
@@ -5701,6 +5930,42 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     const weights = lengths.map(length => bias**((length-min)*scale));
     let roll = Math.random()*weights.reduce((sum,weight) => sum+weight,0);
     return firstByLength.get(lengths.find((_,i) => (roll -= weights[i]) < 0) ?? min);
+  }
+
+  function spawnBattleship() {
+    const g = flight;
+    if (g.phase !== "active" || !g.mission.endless ||
+        g.enemies.some(enemy => enemy.type === "battleship")) return;
+    const room = spawnRoom();
+    if (room.load < 1 || room.slots < 1) return;
+    const slot = SCREEN_SPAWN_X.findIndex((_,lane) => !g.enemies.some(enemy => enemy.slot === lane));
+    if (slot < 0) return;
+    const reserved = reservedTokens();
+    const candidates = shuffle(topicSentences(g.topic)).filter(text =>
+      /^\p{Script=Han}[^。！？]{11,25}[。！？]$/u.test(text) &&
+      !g.enemies.some(enemy => enemy.text === text));
+    for (const text of candidates) {
+      const keys = g.raw ? contextReadings(text).filter(Boolean).map(reading =>
+        Array.from(/[ˊˇˋ˙]$/.test(reading) ? reading : reading+" ",symbol => ZHUYIN_TO_CODE[symbol])) : [];
+      const codes = keys.flat();
+      if ((g.raw ? codes : Array.from(text)).some(token => reserved.has(token))) continue;
+      g.spawned++;
+      const enemy = addEnemy(text,0,0,ENEMY_APPROACH_DEPTH,"battleship",slot);
+      enemy.spawned = g.spawned;
+      if (g.raw) {
+        enemy.codes = codes;
+        let end = 0;
+        const ends = keys.map(syllable => end += syllable.length);
+        enemy.syllableEnds = Array.from(text,ch => /\p{Script=Han}/u.test(ch) ? ends.shift() : null);
+      }
+      enemy.impactAt = scheduleImpact(enemy);
+      enemy.approachDuration = enemy.impactAt-g.time;
+      enemy.approachProgress = 0;
+      g.battleshipAt = g.playedTime+55;
+      g.spawnAt = g.time+g.endlessParams.spawnInterval;
+      updateFlightTag(enemy);
+      return enemy;
+    }
   }
 
   function spawnEnemy(forced) {
@@ -5964,8 +6229,9 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       }
     } else {
       g.capacity = flightCapacity();
-      if (g.unspawned && g.time >= g.spawnAt && enemyLoad() + 1 <= g.capacity) {
-        if (!spawnEnemy()) g.spawnAt = g.time+.25;
+      if (g.unspawned && enemyLoad() + 1 <= g.capacity) {
+        const battleship = g.mission.endless && g.playedTime >= g.battleshipAt && spawnBattleship();
+        if (!battleship && g.time >= g.spawnAt && !spawnEnemy()) g.spawnAt = g.time+.25;
       }
       for (let i = g.enemies.length-1; i >= 0; i--) {
         const enemy = g.enemies[i];
@@ -6841,7 +7107,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     const palettes = {
       player:[0x084e9a,0x1aceff], foe:[0x9e2546,0xff465d], gunship:[0x9a391a,0xff954e],
       drone:[0x493c9d,0x8d92ff], stealth:[0x793a93,0xdb7fff], elite:[0x9c5720,0xffc45d],
-      cruiser:[0x98432f,0xffa168], boss:[0x844297,0xff71b7], rock:[0x58556c,0x252137]
+      cruiser:[0x98432f,0xffa168], battleship:[0xaa563b,0xffce8c], boss:[0x844297,0xff71b7], rock:[0x58556c,0x252137]
     };
     let gpu, scene, camera, canvas, overlay, ink, rim, player, stars, streaks, scenery, rocks;
     let position, view, origin, destination, direction, glowTexture, geometry, materials;
@@ -7246,7 +7512,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       const boss = type === "boss";
       const heavy = destroy || shot.kind === "missile";
       spawnExplosion3d(shot.end,boss ? (destroy ? 3.9 : 1.1) :
-        destroy ? (type === "cruiser" ? 2.4 : 1.48) : heavy ? 1.27 : .63,0,heavy);
+        destroy ? (type === "battleship" ? 3 : type === "cruiser" ? 2.4 : 1.48) : heavy ? 1.27 : .63,0,heavy);
       if (ship && ships.get(shot.target) === ship && !ship.retired) {
         ship.hitAge = 0;
         ship.visibleProgress = Math.max(ship.visibleProgress,segment+1);
@@ -7599,7 +7865,8 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       } else {
         ship.rotor.rotation.z = g.motionTime*.21;
       }
-      let scale = (boss ? 5.4 : enemy.extra ? enemy.scale : enemy.units ? 1.2 : 1.25)*entrySize(enemy);
+      const battleship = enemy.type === "battleship";
+      let scale = (boss ? 5.4 : battleship ? 2.5 : enemy.extra ? enemy.scale : enemy.units ? 1.2 : 1.25)*entrySize(enemy);
       if (!boss) scale *= 1+.26*Math.min(1,approachProgress(enemy)/ENEMY_SPRINT_START);
       ship.root.scale.setScalar(scale);
       ship.hull.scale.z = reduced ? 1 : 1+arriving*.28;
@@ -7614,8 +7881,8 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       sampleHull(ship.hull);
       const center = hullCenter.copy(ship.root.position).applyMatrix4(camera.matrixWorldInverse);
       let hull = projectHull(center,1);
-      const heightLimit = Math.min(width,height)*(boss ? .40 : enemy.units ? .22 : .17);
-      const widthLimit = boss ? width*.42 : Infinity;
+      const heightLimit = Math.min(width,height)*(boss ? .40 : battleship ? .25 : enemy.units ? .22 : .17);
+      const widthLimit = boss ? width*.42 : battleship ? width*.34 : Infinity;
       const fits = box => box.bottom-box.top <= heightLimit && box.right-box.left <= widthLimit;
       const capped = !fits(hull);
       if (capped) {
@@ -8158,7 +8425,8 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
           escort.x,escort.y,escort.z,.43,yaw,-.18,escort.side*.22);
       }
       c.globalAlpha = locked ? 1 : .62;
-      const limit = Math.min(w,h)*(enemy.line ? .40 : enemy.units ? .22 : .17);
+      const battleship = enemy.type === "battleship";
+      const limit = Math.min(w,h)*(enemy.line ? .40 : battleship ? .25 : enemy.units ? .22 : .17);
       setDepthFont(enemy);
       const desiredSize = (enemy.line ? w*.48*enemy.holdZ/(g.focal*3.8) : enemy.scale)*entrySize(enemy)*(enemy.line ? 1 : 1+.26*Math.min(1,approachProgress(enemy)/ENEMY_SPRINT_START));
       const hull = ENEMY_HULLS[enemy.type];
@@ -8167,7 +8435,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       const roll = enemy.aim?.roll ?? 0;
       if (flightDebug) enemy.roll = roll;
       const hullSize = drawMesh(c,hull,palette,enemy.drawX,enemy.drawY,enemy.z,
-        desiredSize,yaw,-.18,roll,[(enemy.line ? w*.42 : Infinity)/zoom,limit/zoom],thrust);
+        desiredSize,yaw,-.18,roll,[(enemy.line ? w*.42 : battleship ? w*.34 : Infinity)/zoom,limit/zoom],thrust);
       if (locked) lockBounds = projectedHullBounds(hull.projected);
       const danger = updateDangerTag(enemy,closest);
       const prominent = danger && enemy === closest;
@@ -8776,8 +9044,8 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
   const FLIGHT_CHECKPOINT_KEY = "typing-trainer:flight-checkpoint";
   const CHECKPOINT_FIELDS = [
     "time","motionTime","hp","score","combo","bestCombo","kills","bossKills","errors","wrongPicks",
-    "killTimeSum","killTimeCount","consecutiveErrors","correct","scoredUnits","completed","required","playedTime","wave",
-    "topic","queue","cruiserQueue","usedExtras","cruiserBudget","unspawned","spawned","openingLeft","spawnAt","nextWaveAt","warningUntil",
+    "lastKillAt","reactionKill","reactionSumMs","reactionCount","consecutiveErrors","correct","scoredUnits","completed","required","playedTime","wave",
+    "topic","queue","cruiserQueue","usedExtras","cruiserBudget","battleshipAt","unspawned","spawned","openingLeft","spawnAt","nextWaveAt","warningUntil",
     "speed","slowUntil","lastImpactAt","shotSide","pulseAt","frenzyUntil","dangerAt"
   ];
 
