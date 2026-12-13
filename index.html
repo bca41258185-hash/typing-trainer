@@ -180,7 +180,9 @@ button { cursor:pointer; }
 }
 .flight-tag.passage { --tag-scale:1; width:min(92%,440px); max-width:none; background:#020611; }
 .flight-tag .cleared { color:#83fff0; }
-.flight-tag.squad-hud .target-typing { display:none; }
+.flight-tag.squad-hud .target-typing { display:grid; font-size:22px; margin-top:2px; }
+.flight-tag.squad-hud .typed-goal-row { display:none; }
+.flight-tag.squad-hud .typed-input-row { min-height:1.5em; padding:1px 8px; border-radius:6px; background:#0b2233cc; }
 .flight-tag .target-steps { display:flex; flex-wrap:wrap; justify-content:center; gap:2px; max-width:100%; }
 .flight-tag .target-step {
   display:grid; place-items:center; align-content:center; min-width:19px; min-height:26px;
@@ -9529,6 +9531,9 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
       tag.style.visibility="";
       enemy.plate={x:left+w/2,y:top+h/2,left,right:left+w,top,bottom:top+h};
       enemy.hudBox=enemy.plate;
+      // t212u: the hidden IME input was laid out before the HUD moved to the top; re-anchor it on
+      // the visible "你打的" row so the system candidate window opens next to it.
+      if (flight.phase === "active" && flight.typedTarget === enemy) layoutFlightInput(true);
     }
   }
 

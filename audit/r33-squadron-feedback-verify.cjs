@@ -100,5 +100,67 @@ const {start,finish}=require('./r33-test.cjs');
       console.log('PASS',quality,'single fixed HUD shows whole sentence',checks.map(c=>c.text+' ['+c.hint+']'));
       await finish(page);
     }
+    // t212u: inside the single fixed HUD the player must see what they typed ("你打的") and the
+    // live IME composition (zhuyin / candidate) while choosing characters.
+    for(const quality of ['high','2d']){
+      const page=await start(browser,quality,true,'ime');
+      const res=await page.evaluate(()=>{
+        clearField();
+        const e=__spawnBattleship();
+        stepFlight(1.6);
+        a.setFlightLock(e); stepFlight(.3);
+        const input=document.querySelector('#flight-input');
+        const vis=el=>{ if(!el) return false; const cs=getComputedStyle(el); const r=el.getBoundingClientRect();
+          for(let n=el;n&&n!==document.body;n=n.parentElement){const c=getComputedStyle(n); if(c.display==='none'||c.visibility==='hidden'||Number(c.opacity)===0) return false;}
+          return cs.display!=='none' && r.width>0 && r.height>0; };
+        const inside=(outer,inner)=>inner.left>=outer.left-1&&inner.right<=outer.right+1&&inner.top>=outer.top-1&&inner.bottom<=outer.bottom+1;
+        const snap=()=>{
+          const typing=e.typing, row=typing.querySelector('.typed-input-row');
+          const box=e.tag.getBoundingClientRect(), stage=document.getElementById('flight-stage').getBoundingClientRect();
+          const ir=input.getBoundingClientRect();
+          const cells=row?[...row.querySelectorAll('.typed-ch')]:[];
+          return {typingVisible:vis(typing),rowVisible:vis(row),
+            label:row?.querySelector('.typed-k')?.textContent||'',
+            typed:cells.map(c=>c.textContent).join(''),
+            ok:cells.filter(c=>c.classList.contains('ok')).map(c=>c.textContent).join(''),
+            composing:cells.filter(c=>c.classList.contains('composing')).map(c=>c.textContent).join(''),
+            wrong:cells.filter(c=>c.matches('.wrong,.homophone')).map(c=>c.textContent).join(''),
+            rowInHud:row?inside(box,row.getBoundingClientRect()):false,
+            inputOverRow:row?(Math.abs(ir.top-row.getBoundingClientRect().top)<=2&&Math.abs(ir.left-row.getBoundingClientRect().left)<=2):false,
+            inputInStage:ir.top>=stage.top&&ir.bottom<=stage.bottom&&ir.left>=stage.left&&ir.right<=stage.right,
+            goalVisible:vis(typing.querySelector('.typed-goal-row'))};
+        };
+        const out={};
+        send(e,e.text.slice(0,3)); stepFlight(.2);
+        out.typed=snap(); out.typed.expected=e.text.slice(0,3);
+        const compose=(type,data)=>input.dispatchEvent(new CompositionEvent(type,{data,bubbles:true}));
+        compose('compositionstart','');
+        compose('compositionupdate','ㄇ');
+        compose('compositionupdate','ㄇㄚ');
+        compose('compositionupdate','ㄇㄚˊ');
+        stepFlight(.05);
+        out.zhuyin=snap();
+        compose('compositionupdate','麻');
+        stepFlight(.05);
+        out.candidate=snap();
+        compose('compositionupdate','');
+        compose('compositionend','');
+        stepFlight(.1);
+        return out;
+      });
+      for(const [k,c] of Object.entries(res)){
+        assert.ok(c.typingVisible&&c.rowVisible,quality+' '+k+': 你打的 row not visible in HUD '+JSON.stringify(c));
+        assert.equal(c.label,'你打的',quality+' '+k+': missing 你打的 label');
+        assert.ok(c.rowInHud,quality+' '+k+': input row outside the HUD box');
+        assert.ok(!c.goalVisible,quality+' '+k+': duplicate 目標 row visible');
+        assert.ok(c.inputInStage,quality+' '+k+': IME input outside the stage');
+      }
+      assert.ok(res.typed.ok.length>0 && res.typed.expected.endsWith(res.typed.ok),quality+' typed characters not shown: '+JSON.stringify(res.typed));
+      assert.ok(res.zhuyin.composing.includes('ㄇㄚˊ'),quality+' zhuyin composition not shown: '+JSON.stringify(res.zhuyin));
+      assert.ok(res.candidate.composing.includes('麻'),quality+' candidate character not shown: '+JSON.stringify(res.candidate));
+      assert.ok(res.zhuyin.inputOverRow||res.candidate.inputOverRow,quality+' IME input not anchored on the visible input row '+JSON.stringify(res.zhuyin));
+      console.log('PASS',quality,'HUD shows typed text and IME composition',JSON.stringify({typed:res.typed.typed,zhuyin:res.zhuyin.composing,candidate:res.candidate.composing,inputOverRow:res.zhuyin.inputOverRow}));
+      await finish(page);
+    }
   }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
