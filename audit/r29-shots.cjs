@@ -3,6 +3,22 @@ const path = require('node:path');
 const {launch,open} = require('./lib.cjs');
 
 async function capture(browser) {
+  for (const phone of [false,true]) {
+    const home = await open(browser,'','',phone ? {width:390,height:844} : {width:1440,height:900},
+      {hijack:false,ctx:{isMobile:phone,hasTouch:phone}});
+    const snapshot = async name => {
+      await home.waitForTimeout(550);
+      await home.screenshot({path:path.join(__dirname,'../review/r29-ui-'+name+'.png')});
+    };
+    await snapshot(phone ? 'home-phone' : 'home');
+    if (!phone) {
+      await home.click('.bridge-links [data-route=endless]');
+      await home.selectOption('#endless-topic','daily_spoken');
+      await snapshot('endless');
+    }
+    assert.deepEqual(home.logs.filter(line => /^(error:|PAGEERROR:)/.test(line)),[]);
+    await home.close();
+  }
   const page = await open(browser,'?debug=1&variants=none','#endless',{width:1440,height:900},{
     init: () => {
       let seed = 29;

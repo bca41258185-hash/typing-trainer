@@ -1,0 +1,9 @@
+R30 整體 UI 與導覽重設計（基準：本機 commit 11ecc54，已通過全部驗證）。使用者原話：「整體 UI 也重新設計過不要讓人迷路，並且也要能讓人知道有什麼功能、功能在哪裡。」
+
+嚴格守則：絕對不動 <script id="three-lib">；維持單一離線 index.html、零外部網路請求；不要 git commit/push；完整保留所有 R28／R29 功能（無上限綜合分數、星級前綴戰艦稱號、? 門檻提示、結算頁 Space/Enter 不跳下一場、離開結算頁二次確認 #leave-confirm、句子艦降頻、困難敵艦高分與基準分角標／擊破飄字、3D 特效與 ?renderer=2d 降級、飛行員紀錄歷史與單局詳情、戰艦分級浮層、16 主題）。既有 DOM id/class 盡量保留；若必須改，同步更新驗證腳本但不可放寬原有斷言。
+
+1. 不迷路的導覽：頂部導覽列清楚標示目前位置與主要入口「首頁總覽／戰役星圖／無盡模式／飛行員紀錄／設定」，目前頁面高亮（aria-current="page"）。返回按鈕與麵包屑語意一致，按鈕文字明確寫出目的地（例如「返回首頁」「返回戰役星圖」「返回無盡模式設定」）。戰鬥中導覽保持精簡、不干擾打字。結算頁點頂部導覽或返回一樣要經過 #leave-confirm 二次確認。
+2. 功能一覽（Feature Discovery）：首頁做成乾淨的科幻艦橋主控台，四張卡片＋一句短說明，各有明確進入按鈕：戰役闖關（分階段星圖、一至三星評等與戰艦稱號）、無盡模式（16 大主題含日常口語、熱門台股美股、傳說對決、展場企劃等，可調速度難度、挑戰大戰艦長句）、飛行員紀錄（六軸雷達、24 小時制趨勢折線圖、歷史成績回看、1080×1350 分享戰績卡）、輸入模式與設定（中文輸入法／注音鍵位切換、音效開關、畫質／2D 降級等常用設定直接可見）。清爽不塞大段文字；桌機 1440×900 與手機 390×844 都不跑版、無橫向捲軸。
+3. 驗證：新增 audit/r30-ui-nav-verify.cjs，確認首頁可直達戰役／無盡／紀錄／設定、各頁導覽高亮與返回目的地正確、結算頁點導覽或返回會跳 #leave-confirm（留在＝不離開、確定＝離開）、桌機與 390×844 無橫向溢出（scrollWidth<=clientWidth）、WebGL 與 2D 無 console error/pageerror。重跑全部並須 PASS：node --check（非 three-lib script）、python3 validate_arch_content.py、python3 audit/content/verify_content.py、audit/r25-preedit-verify.cjs、r26-endless-difficulty-verify.cjs、r27-radar-verify.cjs、r28-features-verify.cjs、r28-final-score-verify.cjs、r28-phase1-verify.cjs、r28-history-verify.cjs、r29-sentence-pacing-verify.cjs、r29-result-guard-verify.cjs、r29-scoring-verify.cjs、r30-ui-nav-verify.cjs。
+4. 截圖：擴充 audit/r29-shots.cjs（或新增 audit/r30-shots.cjs）並執行，存到 review/：r29-ui-home.png（桌機首頁）、r29-ui-home-phone.png（390×844 首頁）、r29-ui-endless.png（無盡模式與主題選擇），並重拍 r29-battle-3d.png、r29-combat-fx.png、r29-battleship-fx.png、r29-result-check.png、r29-leave-confirm.png。逐張檢查無破圖、無重疊、文字清楚。
+5. 結果寫入 audit/codex-r30-ui.md，最後輸出精簡中文報告（新資訊架構、各腳本結果）。
