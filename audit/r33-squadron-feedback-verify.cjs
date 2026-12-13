@@ -58,5 +58,47 @@ const {start,finish}=require('./r33-test.cjs');
       console.log('PASS',raw?'raw':'IME',text,stages,result.points,result.shots);
       await finish(page);
     }
+    // t206u/t209u/t211u: the whole sentence is shown once in a single fixed HUD box; no formation ship
+    // (including the one under attack) carries a floating word/zhuyin card.
+    for(const quality of ['high','2d']){
+      const page=await start(browser,quality,true,'ime');
+      const checks=await page.evaluate(()=>{
+        clearField();
+        const e=__spawnBattleship();
+        stepFlight(1.6);
+        const out=[];
+        const shown=t=>!t.hidden && getComputedStyle(t).display!=='none' && t.style.visibility!=='hidden';
+        const visibleReserves=()=>[...document.querySelectorAll('#flight-labels .flight-tag.reserve')].filter(shown).map(t=>t.textContent);
+        for(let s=0;s<e.squad.parts.length;s++){
+          if(s>0){ send(e,e.text.slice(e.progress,e.squad.parts[s-1].end)); stepFlight(.3); }
+          const segs=[...e.word.querySelectorAll('.squad-seg')];
+          const stage=document.getElementById('flight-stage').getBoundingClientRect(), box=e.tag.getBoundingClientRect();
+          out.push({stage:s+1,current:e.squad.current,hud:e.tag.classList.contains('squad-hud'),
+            text:segs.map(x=>x.textContent).join(''),full:e.text,
+            done:segs.filter(x=>x.classList.contains('seg-done')).length,
+            active:segs.map((x,i)=>x.classList.contains('seg-active')?i:-1).filter(i=>i>=0),
+            next:segs.filter(x=>x.classList.contains('seg-next')).length,
+            currentChar:e.word.querySelectorAll('.ch-current').length,
+            hint:e.hint.hidden?'':e.hint.textContent,
+            top:Math.round(box.top-stage.top),cx:Math.round((box.left+box.right)/2-stage.left),mid:Math.round(stage.width/2),
+            reserve:visibleReserves()});
+        }
+        return out;
+      });
+      for(const c of checks){
+        assert.equal(c.current,c.stage-1,quality+' stage did not advance');
+        assert.ok(c.hud,quality+' sentence box is not the unified HUD');
+        assert.equal(c.text,c.full,quality+' HUD does not show the whole sentence: '+c.text);
+        assert.equal(c.done,c.current,quality+' done segments mismatch');
+        assert.deepEqual(c.active,[c.current],quality+' active segment mismatch');
+        assert.equal(c.currentChar,1,quality+' current character not highlighted');
+        assert.ok(c.top>=0 && c.top<=12 && Math.abs(c.cx-c.mid)<=3,quality+' HUD not fixed at top centre '+c.top+' '+c.cx+'/'+c.mid);
+        assert.deepEqual(c.reserve,[],quality+' formation ships still show word cards: '+c.reserve.join('/'));
+      }
+      const tops=new Set(checks.map(c=>c.top));
+      assert.equal(tops.size,1,quality+' HUD moved between stages');
+      console.log('PASS',quality,'single fixed HUD shows whole sentence',checks.map(c=>c.text+' ['+c.hint+']'));
+      await finish(page);
+    }
   }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
