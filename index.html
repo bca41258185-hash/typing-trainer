@@ -923,7 +923,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
 #view-game #sound-toggle { color:#bde9f3; border-radius:22px; border:1px solid #37566a; background:#0b2033; font-size:14px; padding-inline:14px }
 #view-game #flight-back { color:var(--ice) }
 #view-game[data-home=true] #flight-panel {
-  background:radial-gradient(ellipse at 68% 26%,#16557799,transparent 40%),linear-gradient(140deg,#081325ed,#09182cc9 60%,#060d1df5);
+  background:linear-gradient(95deg,#061025df,transparent 66%),linear-gradient(0deg,#060d1dfa 5%,#09182cde 32%,#07122540 65%,#08132570);
   padding:32px 5vw;
 }
 #view-game #flight-panel .bridge-card { position:relative; width:min(100%,1216px); padding:0; background:none; border:0; box-shadow:none; animation:none }
@@ -7031,30 +7031,34 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     return flight.phase === "ready" ? .93 : 1.13;
   }
 
+  const spaceHash = (x,y) => {
+    let hash = Math.imul(x,374761393) + Math.imul(y,668265263) | 0;
+    hash = Math.imul(hash ^ (hash >>> 13),1274126177);
+    return ((hash ^ (hash >>> 16)) >>> 0) / 4294967296;
+  };
+  function spaceNoise(x,y) {
+    const random = spaceHash;
+    const i = Math.floor(x), j = Math.floor(y);
+    let u = x-i, v = y-j;
+    u *= u*(3-2*u);
+    v *= v*(3-2*v);
+    const a = random(i,j), b = random(i,j+1);
+    return (a+(random(i+1,j)-a)*u)*(1-v) + (b+(random(i+1,j+1)-b)*u)*v;
+  }
+
   function buildBackdrop(w=flight.width,h=flight.height,low=flight.low,skyOnly=false) {
-    const random = (x,y) => {
-      let hash = Math.imul(x,374761393) + Math.imul(y,668265263) | 0;
-      hash = Math.imul(hash ^ (hash >>> 13),1274126177);
-      return ((hash ^ (hash >>> 16)) >>> 0) / 4294967296;
-    };
-    function noise(x,y) {
-      const i = Math.floor(x), j = Math.floor(y);
-      let u = x-i, v = y-j;
-      u *= u*(3-2*u);
-      v *= v*(3-2*v);
-      const a = random(i,j), b = random(i,j+1);
-      return (a+(random(i+1,j)-a)*u)*(1-v) + (b+(random(i+1,j+1)-b)*u)*v;
-    }
+    const noise = spaceNoise, random = spaceHash;
     function canvas(width,height) {
       const layer = document.createElement("canvas");
       layer.width = Math.ceil(width);
       layer.height = Math.ceil(height);
       return layer;
     }
+    const richSky = skyOnly || flight.panel === "bridge";
     const base = canvas(w,h);
     const c = base.getContext("2d");
     // Sample the continuous clouds at reduced resolution. Stars are painted at full size below.
-    const clouds = canvas(Math.min(low ? 220 : 480,w),Math.min(low ? 140 : 320,h));
+    const clouds = canvas(Math.min(skyOnly ? (low ? 384 : 960) : low ? 220 : 480,w),Math.min(skyOnly ? (low ? 216 : 540) : low ? 140 : 320,h));
     const ctx = clouds.getContext("2d");
     const pixels = ctx.createImageData(clouds.width,clouds.height);
     for (let y = 0; y < clouds.height; y++) {
@@ -7076,6 +7080,16 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
         pixels.data[p] = 3+mist*(.24+violet*1.18)+warm+grain;
         pixels.data[p+1] = 6+mist*(1.52-violet*.94)+cool+grain;
         pixels.data[p+2] = 19+mist*2.95+warm+cool+grain;
+        if (richSky) {
+          const turbulence = noise(19*u+3*broad,17*v+detail)+.56*noise(95*u+3*detail,72*v+filaments)+.3*noise(325*u,193*v);
+          const ridge = distance+.17*(broad-.5)+.08*(turbulence-.9);
+          const wisps = Math.pow(turbulence,3)*Math.exp(-Math.abs(ridge)*9)*(1-.94*Math.exp(-Math.abs(ridge)*58));
+          const gold = Math.exp(-((u-.25)**2+(v-.37)**2)*34)*turbulence**3;
+          const blue = .5+.5*Math.sin(u*14+2*broad);
+          pixels.data[p] += (46-42*blue)*wisps+74*gold;
+          pixels.data[p+1] += (8+61*blue)*wisps+32*gold;
+          pixels.data[p+2] += 65*wisps+8*gold;
+        }
         pixels.data[p+3] = 255;
       }
     }
@@ -7876,17 +7890,147 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       }
       const blade = new T.BufferGeometry();
       blade.setAttribute("position",new T.Float32BufferAttribute(triangles,3));
+      const uv = [];
+      for (let i=0;i<triangles.length;i+=3) uv.push(triangles[i],triangles[i+2]/1.28+.5);
+      blade.setAttribute("uv",new T.Float32BufferAttribute(uv,2));
       blade.computeVertexNormals();
       return blade;
     }
     const clamp = (n,lo,hi) => Math.max(lo,Math.min(hi,n));
 
+    // Renderer-owned maps. Keep data channels linear and decode only colour maps.
+    let armor, environment, star, planet, keyLight;
+    const maps = [], flashes = [], extraLayers = [];
+    function texture(w,h,draw,srgb=true,temporary=false) {
+      const surface = document.createElement("canvas");
+      surface.width = w;
+      surface.height = h;
+      draw(surface.getContext("2d"),w,h);
+      const map = new T.CanvasTexture(surface);
+      if (srgb) map.encoding = T.sRGBEncoding;
+      if (!temporary) maps.push(map);
+      return map;
+    }
+
+    function armorMaps() {
+      const size = low ? 128 : 512;
+      function channel(kind) {
+        return texture(size,size,c => {
+          c.scale(size/256,size/256);
+          const light = kind === "emission", bump = kind === "height";
+          c.fillStyle = light ? "#000" : "#141823";
+          c.fillRect(0,0,256,256);
+          let seed = 317;
+          const rand = () => (seed = seed*16807%2147483647)/2147483647;
+          for (let row=0;row<4;row++) {
+            for (let x=0;x<256;) {
+              const y = row*64, w = Math.min(256-x,32*(1+Math.floor(rand()*3)));
+              const value = Math.floor(kind === "rough" ? 65+rand()*180 : 148+rand()*103);
+              if (light) {
+                if ((row+x/32)%3 === 0) {
+                  c.fillStyle = "#fff";
+                  c.fillRect(x+4,y+6,2,37);
+                  for (let j=0;j<3;j++) c.fillRect(x+9+j*6,y+8,4,3);
+                }
+              } else {
+                c.fillStyle = bump ? "#bbb" : 'rgb('+[value,value,value].join()+')';
+                c.fillRect(x+1,y+1,w-2,62);
+                c.fillStyle = "#ffffff80";
+                c.fillRect(x+1,y+1,w-2,1);
+                c.fillStyle = "#101420";
+                for (const dx of [4,w-6]) for (const dy of [4,58]) c.fillRect(x+dx,y+dy,2,2);
+                for (let j=0;j<5;j++) c.fillRect(x+w-15,y+37+j*3,10,1.5);
+              }
+              x += w;
+            }
+          }
+          if (kind === "paint") {
+            for (let i=0;i<4400;i++) {
+              c.fillStyle = i%3 ? "#08122121" : "#fff5";
+              c.fillRect(rand()*256,rand()*256,.7,rand()*6);
+            }
+          }
+        },kind === "paint" || kind === "emission");
+      }
+      armor = {map:channel("paint"),roughnessMap:channel("rough"),emissiveMap:channel("emission")};
+      if (!low) Object.assign(armor,{bumpMap:channel("height"),bumpScale:.018});
+    }
+
+    function reflections() {
+      const size = low ? 256 : 512;
+      const env = texture(size,size/2,(c,w,h) => {
+        c.drawImage(skyMap.image,0,0,w,h);
+        c.scale(w,h);
+        c.globalCompositeOperation = "lighter";
+        // Equirectangular lights, with a broad strip of reflected nebula over the hull.
+        for (const [x,y,r,color] of [[.12,.40,.15,"#ffdc9a"],[.56,.26,.25,"#5bdfff"],[.86,.59,.23,"#b353ff"]]) {
+          const g = c.createRadialGradient(x,y,0,x,y,r);
+          g.addColorStop(0,"white");
+          g.addColorStop(.33,color);
+          g.addColorStop(1,"transparent");
+          c.fillStyle = g;
+          c.fillRect(0,0,1,1);
+        }
+        c.fillStyle = "#c2eaff";
+        c.fillRect(.35,.18,.5,.044);
+        c.fillRect(.57,.63,.21,.022);
+      },true,true);
+      env.mapping = T.EquirectangularReflectionMapping;
+      const generator = new T.PMREMGenerator(gpu);
+      try {
+        environment = generator.fromEquirectangular(env);
+        scene.environment = environment.texture;
+      } finally {
+        generator.dispose();
+        env.dispose();
+      }
+    }
+
     function material(color, emissive = 0, intensity = 0) {
       const key = [color,emissive,intensity].join("/");
-      if (!materials.has(key)) materials.set(key,new T.MeshStandardMaterial({
-        color, emissive, emissiveIntensity:intensity, roughness:.72, metalness:.28, flatShading:true
-      }));
+      if (!materials.has(key)) {
+        const plated = intensity < .4 && color !== palettes.rock[0];
+        materials.set(key,new T.MeshStandardMaterial({
+          color,emissive,emissiveIntensity:plated ? 1.55 : intensity,
+          ...(plated ? armor : {}),metalness:plated ? .73 : .42,roughness:plated ? .62 : .33,
+          envMapIntensity:1.38,flatShading:true
+        }));
+      }
       return materials.get(key);
+    }
+
+    const shellVertex = `
+      varying vec3 n,eye;
+      varying vec2 coord;
+      void main(){
+        coord=uv;
+        vec4 p=modelViewMatrix*vec4(position,1.);
+        eye=-p.xyz;
+        n=normalMatrix*normal;
+        gl_Position=projectionMatrix*p;
+      }`;
+    function shell(fragment,uniforms) {
+      return new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+        uniforms,vertexShader:shellVertex,fragmentShader:`
+          varying vec3 n,eye;
+          varying vec2 coord;
+          ${fragment}`});
+    }
+
+    function hexShield() {
+      return shell(`
+        uniform float time,age;
+        void main(){
+          vec2 p=coord*vec2(36.,14.)+vec2(time*.24,0.);
+          vec2 grid=vec2(1.,1.73205);
+          vec2 a=mod(p,grid)-grid*.5,b=mod(p+grid*.5,grid)-grid*.5;
+          vec2 q=abs(dot(a,a)<dot(b,b)?a:b);
+          float edge=max(q.x,dot(q,vec2(.5,.866)));
+          float line=smoothstep(.41,.49,edge);
+          float rim=pow(1.-abs(dot(normalize(n),normalize(eye))),2.);
+          float wave=(1.-smoothstep(.0,.13,abs(length(normalize(eye)-normalize(n))-age*2.6)))*(1.-smoothstep(.2,.65,age));
+          gl_FragColor=vec4(.24+.55*wave,.76,1.,(.05+.28*line+.7*rim+.45*wave)*(.85+.15*sin(time*3.)));
+        }`,{time:{value:0},age:{value:1}});
     }
 
     function part(group, shape, paint, x,y,z, w,h,d, rx=0,ry=0,rz=0) {
@@ -7930,6 +8074,8 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
           p("blade",ally ? material(0x92c9eb,0x356ee4,.23) : skin,0,.035,0,
             side*span,capital ? .54 : .19,chord,0,0,side*.08);
           const angle = Math.atan2(span,1.28*chord)*side;
+          if (!low) p("box",dark,side*span*.63,capital ? .24 : .10,chord*.17,
+            capital ? .17 : .09,.04,Math.hypot(span,chord*1.28)*.57,0,angle);
           p("box",circuit,side*span*.63,capital ? .26 : .119,chord*.17,
             capital ? .048 : .028,.034,Math.hypot(span,chord*1.28)*.53,0,angle);
           p("diamond",dark,side*span*.72,.10,chord*.31,.19,capital ? .66 : .23,chord*.65);
@@ -7938,7 +8084,12 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       }
       function engine(x,y,z,size) {
         p("tube",dark,x,y,z,size,size*1.8,size,Math.PI/2);
-        p("tube",trim,x,y,z+size*.85,size*.67,size*.14,size*.67,Math.PI/2);
+        if (!low) {
+          p("ring",skin,x,y,z+size*.87,size,size,size);
+          p("tube",dark,x,y,z-size*.94,size*.74,size*.14,size*.74,Math.PI/2);
+          p("ring",trim,x,y,z-size,size*.78,size,size);
+        }
+        p("tube",circuit,x,y,z+size*.85,size*.67,size*.14,size*.67,Math.PI/2);
         const flame = p("cone",ally ? additive(light) : circuit,x,y,z+size,size*.46,size*1.8,size*.46,Math.PI/2);
         jets.push({flame,halo:glow(hull,light,x,y,z+size,size*2.9),size,z});
       }
@@ -7961,7 +8112,10 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
         }
         p("cone",skin,0,0,-.32,.98,2.75,.67,-Math.PI/2,Math.PI/4);
         p("diamond",skin,0,.02,.18,1.03,.60,2.3);
-        p("diamond",trim,0,.21,-.29,.37,.31,.96);
+        if (!materials.has("glass")) materials.set("glass",new T.MeshPhysicalMaterial({
+          color:0x051630,metalness:.52,roughness:.13,clearcoat:1,clearcoatRoughness:.08,envMapIntensity:2.3
+        }));
+        p("sphere",materials.get("glass"),0,.28,-.33,.42,.36,.97);
         for (const side of [-1,1]) {
           wing(side,.62,-.05,.16,1.58,.15,1.26,.5);
           wing(side,1.01,-.045,.29,.64,.10,.81,.48,dark);
@@ -8011,6 +8165,8 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
           wing(side,1.51,-.02,.3,2.36,.55,3.41,.53);
           plating.push(p("box",dark,side*1.5,0,.68,.78,.57,2.83));
           p("box",trim,side*1.9,.13,.25,.055,.11,1.81);
+          if (!low) for (let j=0;j<4;j++)
+            plating.push(p("box",skin,side*1.49,.31,j*.69-.38,.69,.22,.61,0,0,side*-.17));
           turret(side*.91,.41,-.75,.48);
           turret(side*1.48,.31,.90,.4);
           for (let i=0;i<4;i++) p("box",trim,side*(.76+i*.21),.34,.17,.10,.05,.17);
@@ -8019,7 +8175,8 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
         }
         hull.rotation.set(.42,.37,0);
         if (capital) {
-          aegis = part(root,"shock",additive(light,.6),0,0,0,6.8,2.9,1,0,0,-.12);
+          aegis = part(root,low ? "shock" : "globe",low ? additive(light,.6) : hexShield(),0,0,0,6.8,2.9,1,0,0,-.12);
+          aegis.name = "aegis";
           const halo = glow(root,light,0,0,0,7.3,3.4);
           halo.material.map = ringTexture;
           halo.material.opacity = .53;
@@ -8083,11 +8240,99 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       scene.add(stars,streaks);
     }
 
+    function distantWorlds() {
+      star = new T.Group();
+      star.name = "primary-star";
+      scenery.add(star);
+      for (const [w,h,color,opacity] of [
+        [82,82,0xff6922,.37],[34,34,0xffae4d,.73],[13,13,0xffeec1,1],
+        [6,6,0xffffff,1],[80,1.1,0xffbe73,.84],[1,37,0xffdfae,.72],
+        [108,3,0xff8942,.27],[3,3,0xffffff,1]
+      ]) {
+        const ray = glow(star,color,0,0,0,w,h);
+        Object.assign(ray.material,{fog:false,opacity,toneMapped:false});
+        ray.renderOrder = -4;
+        if (w>90) extraLayers.push(ray);
+      }
+      if (!low) for (const [x,s] of [[.27,4],[.4,2],[.65,10],[1.28,15]]) {
+        const lens = glow(star,x<.5 ? 0xffbc69 : 0x6acfff,92*x,-37*x,0,s);
+        lens.material.opacity = .12;
+        lens.material.fog = false;
+        extraLayers.push(lens);
+      }
+
+      planet = new T.Group();
+      planet.rotation.set(-.26,.18,-.33);
+      scenery.add(planet);
+      const size = low ? 384 : 1024;
+      const bands = texture(size,size/2,(c,w,h) => {
+        const data = c.createImageData(w,h);
+        for (let y=0;y<h;y++) for (let x=0;x<w;x++) {
+          const u = x/w, v = y/h;
+          const eddy = spaceNoise(u*14,v*18);
+          const lat = v*45+eddy*.83+.31*Math.sin(25*u+v*12)+.17*spaceNoise(u*64,v*95);
+          const cloud = spaceNoise(u*5,lat*2)+.42*spaceNoise(u*42,lat*7)+.17*spaceNoise(x,y);
+          const warm = Math.max(0,Math.sin(lat*1.3)+.4*eddy);
+          const p = (y*w+x)*4;
+          data.data[p] = 26+cloud*97+warm*73;
+          data.data[p+1] = 61+cloud*119+warm*25;
+          data.data[p+2] = 112+cloud*114-warm*52;
+          data.data[p+3] = 255;
+        }
+        c.putImageData(data,0,0);
+      });
+      // The cockpit fill and impact lights are local to the fleet. Only sunlight
+      // reaches the planet, with a faint blue night side past the terminator.
+      const sunDir = {value:new T.Vector3()};
+      const globe = new T.ShaderMaterial({
+        uniforms:{surface:{value:bands},sunDir},vertexShader:shellVertex,
+        fragmentShader:`
+          varying vec3 n,eye;
+          varying vec2 coord;
+          uniform sampler2D surface;
+          uniform vec3 sunDir;
+          void main(){
+            vec3 N=normalize(n);
+            float sunlight=dot(N,sunDir);
+            float day=smoothstep(-.18,.86,sunlight);
+            vec3 cloud=texture2D(surface,coord).rgb;
+            vec3 night=vec3(.002,.005,.025)+cloud*vec3(.01,.018,.05);
+            gl_FragColor=vec4(mix(night,cloud*vec3(1.23,1.04,.98),day),1.);
+            #include <tonemapping_fragment>
+            #include <encodings_fragment>
+          }`
+      });
+      part(planet,"globe",globe,0,0,0,35,35,35);
+      const air = shell(`
+        uniform vec3 sunDir;
+        void main(){
+          vec3 N=normalize(n);
+          float edge=1.-abs(dot(N,normalize(eye)));
+          float day=smoothstep(-.65,.5,dot(N,sunDir));
+          float halo=pow(edge,3.)*(.32+day);
+          gl_FragColor=vec4(mix(vec3(.06,.26,1.),vec3(.45,.93,1.),day),halo);
+        }`,{sunDir});
+      planet.userData.sun = sunDir;
+      part(planet,"globe",air,0,0,0,35.55,35.55,35.55).name = "atmosphere";
+      const haze = glow(planet,0x398bff,0,0,-7,63);
+      haze.material.opacity = .58;
+      const rings = [[52,.34,0xbbcbff],[61,.48,0xffce9a],[69,.19,0xafa9ff]];
+      if (!low) rings.push([57,.19,0xffcaab],[63,.14,0x87caff]);
+      for (const [diameter,opacity,color] of rings) {
+        const ring = part(planet,"orbit",new T.MeshBasicMaterial({color,side:T.DoubleSide,
+          transparent:true,depthWrite:false,opacity,fog:false}),0,0,0,diameter,diameter,diameter);
+        if (diameter === 69 || diameter === 57 || diameter === 63) extraLayers.push(ring);
+      }
+    }
+
     function backdrop() {
       // Bake the noisy star band once. Only transforms and tint change each frame.
-      skyMap = new T.CanvasTexture(buildBackdrop(1536,864,low,true));
+      skyMap = new T.CanvasTexture(buildBackdrop(low ? 960 : 1920,low ? 540 : 1080,low,true));
       skyMap.encoding = T.sRGBEncoding;
       sky = new T.Mesh(new T.PlaneGeometry(),new T.MeshBasicMaterial({map:skyMap,fog:false,depthWrite:false}));
+      sky.name = "nebula";
+      sky.material.toneMapped = false;
+      reflections();
       sky.renderOrder = -10;
       sky.position.z = -184;
       scene.add(sky);
@@ -8097,17 +8342,9 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       scenery = new T.Group();
       scenery.position.z = -84;
       scene.add(scenery);
-      const planet = new T.Group();
-      planet.position.set(48,22,0);
-      planet.rotation.set(.34,.18,-.24);
-      scenery.add(planet);
-      part(planet,"sphere",material(0x171638,0x1e2056,.14),0,0,0,28,28,28);
-      part(planet,"orbit",material(0x9e85b8,0x8665d5,.68),0,0,0,45,45,45);
-      part(planet,"orbit",material(0x333e70,0x5678dc,.55),0,0,0,53,53,53);
-      glow(planet,0x558fff,0,0,-6,67);
-      part(planet,"shock",additive(0x87bfff,.68),0,0,0,28.45,28.45,1);
+      distantWorlds();
       const station = new T.Group();
-      station.position.set(-35,15,-10);
+      station.position.set(-40,-4,-10);
       station.rotation.set(.54,.32,-.22);
       scenery.add(station);
       const metal = material(0x546881,0x273959,.23);
@@ -8181,6 +8418,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
         scene.add(root);
         const beam = part(root,"box",additive(laserColor),0,0,0,1,1,1);
         const tail = part(root,"box",additive(laserColor,.32),0,0,0,1,1,1);
+        tail.material.toneMapped = false;
         const body = part(root,"tube",material(0xaa7660,0xfe631d,.44),0,0,0,.17,.52,.17,Math.PI/2);
         const flame = glow(root,0xff8b42,0,0,-.30,.91);
         shots.push({root,beam,tail,body,flame,start:new T.Vector3(),end:new T.Vector3(),
@@ -8314,6 +8552,10 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
 
     function strike(shot) {
       const {type,destroy,ship,segment} = shot;
+      const light = flashes.reduce((a,b) => a.intensity < b.intensity ? a : b);
+      light.position.copy(shot.end);
+      light.position.z += 1.6;
+      light.intensity = motionReduced.matches ? 1 : destroy ? 12 : 6;
       const boss = type === "boss";
       const capital = boss || type === "battleship";
       if (destroy && !motionReduced.matches) shake = capital ? .092 : .048;
@@ -8383,12 +8625,12 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
         body.visible = missile;
         flame.visible = !tracer;
         beam.visible = tail.visible = true;
-        beam.material.color.setHex(tracer ? 0xff783e : 0xfaffff);
+        beam.material.color.setHex(tracer ? 0xff783e : 0xfaffff).multiplyScalar(2.4);
         tail.material.color.set(tracer ? 0xff783e : COMBO_COLORS[tier]);
-        beam.scale.set(thickness,thickness,length);
-        tail.scale.set(thickness*3.4,thickness*3.4,length);
+        beam.scale.set(thickness*.72,thickness*.72,length);
+        tail.scale.set(thickness*3,thickness*3,length);
         beam.position.z = tail.position.z = -length*.5;
-        tail.material.opacity = tracer ? .32 : .45+.17*Math.sin(Math.PI*progress);
+        tail.material.opacity = tracer ? .24 : .19+.1*Math.sin(Math.PI*progress);
         flame.material.color.copy(tail.material.color);
         flame.scale.setScalar(1.12+tier*.34);
         if (missile && !low && shot.age >= shot.smokeAt) {
@@ -8401,6 +8643,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     }
 
     function updateEffects(dt) {
+      for (const light of flashes) light.intensity *= Math.exp(-dt*17);
       updateShots(dt);
       for (const mesh of chips) mesh.count = 0;
       for (const burst of bursts) {
@@ -8411,6 +8654,8 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
         const fade = 1-t;
         const radius = burst.size*(.85+t*(burst.heavy ? 3.9 : 2.5));
         burst.flash.material.opacity = fade**2*(burst.heavy ? 1 : .67);
+        burst.flash.material.color.lerpColors(flameStart,flameEnd,Math.min(1,t*2.5));
+        burst.wave.material.color.setHex(0x51cfff);
         burst.flash.scale.set(radius*1.45,radius*1.45,1);
         burst.core.material.opacity = fade**5*.69;
         burst.core.scale.setScalar(radius*.66);
@@ -8507,8 +8752,8 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
         canvas.addEventListener("webglcontextlost",contextLost);
         gpu.outputEncoding = T.sRGBEncoding;
         gpu.setClearColor(0x020511);
-        gpu.toneMapping = T.LinearToneMapping;
-        gpu.toneMappingExposure = .82;
+        gpu.toneMapping = T.ACESFilmicToneMapping;
+        gpu.toneMappingExposure = 1.04;
         automaticLow = false;
         scene = new T.Scene();
         scene.fog = new T.FogExp2(0x070d23,.007);
@@ -8519,13 +8764,15 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
         destination = new T.Vector3();
         direction = new T.Vector3();
         geometry = {
+          globe:new T.SphereGeometry(.5,low ? 32 : 64,low ? 20 : 40),
           blade:bladeGeometry(), box:new T.BoxGeometry(), cone:new T.ConeGeometry(.5,1,5), tube:new T.CylinderGeometry(.5,.5,1,8),
           diamond:new T.OctahedronGeometry(.5), sphere:new T.SphereGeometry(.5,16,10),
-          ring:new T.TorusGeometry(.5,.041,5,24), orbit:new T.RingGeometry(.40,.50,40),
+          ring:new T.TorusGeometry(.5,.041,5,24), orbit:new T.RingGeometry(.466,.50,96),
           rock:new T.IcosahedronGeometry(.5), chip:new T.TetrahedronGeometry(.5),
           shock:new T.RingGeometry(.488,.50,80)
         };
-        geometry.orbit.rotateX(-Math.PI*.43);
+        geometry.orbit.rotateX(-Math.PI*.415);
+        armorMaps();
         materials = new Map();
         const texture = document.createElement("canvas");
         texture.width = texture.height = 64;
@@ -8542,15 +8789,22 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
         cornersTexture = markerTexture(true);
         flameStart = new T.Color(0xfff3bd);
         flameEnd = new T.Color(0xf13a18);
-        const sun = new T.DirectionalLight(0xffbd87,1.52);
+        const sun = keyLight = new T.DirectionalLight(0xffdfae,3.35);
         sun.position.set(-3,5,4);
-        violetLight = new T.DirectionalLight(0xab54ff,1.22);
-        violetLight.position.set(-4,2,-5);
+        violetLight = new T.DirectionalLight(0xae50ff,1.53);
+        violetLight.position.set(3,1,-4);
         scene.add(violetLight);
-        rim = new T.DirectionalLight(0x42e4ff,1.94);
-        rim.position.set(2,-2,-5);
-        rim.visible = !low;
-        scene.add(new T.AmbientLight(0x9dbcf7,.28),sun,rim);
+        rim = new T.DirectionalLight(0x57cfff,.83);
+        rim.position.set(2,2,4);
+        scene.add(new T.AmbientLight(0x9dbcf7,.32),sun,rim);
+        for (let i=0;i<(low ? 1 : 3);i++) {
+          const flash = new T.PointLight(0xff9e51,0,8,2);
+          flashes.push(flash);
+          scene.add(flash);
+        }
+        const bounce = new T.DirectionalLight(0xffc3a2,1.2);
+        bounce.position.set(-2,-3,4);
+        scene.add(bounce);
         player = makeShip("player");
         player.hull.rotation.x = .40;
         player.hull.add(player.flash);
@@ -8768,7 +9022,12 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       if (ship.aegis) {
         ship.aegis.visible = ship.aegis.userData.halo.visible = true;
         ship.aegis.material.opacity = .53+pulse*3+recoil*.29;
-        ship.aegis.scale.set(6.8+recoil,2.9+recoil,1);
+        const uniforms = ship.aegis.material.uniforms;
+        if (uniforms) {
+          uniforms.time.value = reduced ? 0 : g.motionTime;
+          uniforms.age.value = reduced ? 1 : ship.hitAge;
+        }
+        ship.aegis.scale.set(7.2+recoil,3.45+recoil,uniforms ? 5 : 1);
         ship.aegis.rotation.z = -.12+(reduced ? 0 : .12*Math.sin(g.motionTime*1.7));
       }
       ship.flash.visible = recoil > 0;
@@ -8839,7 +9098,14 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       const lines = streaks.geometry.attributes.position;
       const tier = comboTier(g.combo || 0);
       const drift = reduced ? 0 : Math.sin(g.motionTime*.14);
-      const extent = 410;
+      const extent = 302;
+      const spread = Math.min(1,camera.aspect/1.68);
+      scenery.position.set(drift*4-yaw*10,drift*1.5,-107+drift*8);
+      star.position.set(-92*spread,37,0);
+      planet.position.set(65*spread,18,0);
+      planet.scale.setScalar(Math.max(.55,spread));
+      keyLight.position.copy(star.position).add(scenery.position);
+      planet.userData.sun.value.subVectors(star.position,planet.position).transformDirection(camera.matrixWorldInverse);
       sky.scale.set(extent*Math.max(1.4,camera.aspect),extent,1);
       sky.position.x = drift*13-yaw*19;
       sky.position.y = drift*5;
@@ -8864,7 +9130,6 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       stars.geometry.setDrawRange(0,count);
       streaks.geometry.setDrawRange(0,segments*2);
       streaks.material.opacity = clamp(.12+g.speed*.045+pulse*.27,.12,.65);
-      scenery.position.set(drift*4-yaw*10,drift*1.5,-107+drift*8);
       rocks.forEach((rock,i) => {
         rock.visible = !reduced && (!low || i<4);
         rock.position.z += advance*(.63+i%3*.1);
@@ -8941,7 +9206,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
         if (++perfFrames === 60) {
           if (perfSum/60 > .024) {
             low = automaticLow = true;
-            rim.visible = false;
+            for (const layer of extraLayers) layer.visible = false;
             syncFlightQuality();
           }
           perfSum = perfFrames = 0;
@@ -9069,6 +9334,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     }
 
     function pause() {
+      for (const light of flashes) light.intensity = 0;
       shake = recoil = 0;
       damageAge = 1;
       ripple.visible = shield.visible = false;
@@ -9102,6 +9368,10 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       for (const pool of pools.values()) for (const ship of pool) ship.root.traverse(collect);
       for (const geo of geometries) geo.dispose();
       for (const paint of paints) paint.dispose();
+      for (const map of maps) map.dispose();
+      maps.length = flashes.length = extraLayers.length = 0;
+      environment?.dispose();
+      environment = armor = keyLight = star = planet = null;
       skyMap?.dispose();
       skyMap = sky = aurora = violetLight = ripple = null;
       glowTexture?.dispose();
@@ -9143,6 +9413,20 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       }
       return true;
     }
+
+    if (flightDebug) Object.defineProperty(window,"__r31",{get() {
+      if (!gpu) return null;
+      function hullInfo(ship) {
+        const paint = ship.hull.children.map(m => m.userData.paint || m.material).find(m => m?.roughnessMap);
+        return {type:ship.type,material:paint?.type,map:!!paint?.map,roughness:!!paint?.roughnessMap,
+          emission:!!paint?.emissiveMap,bump:!!paint?.bumpMap,size:paint?.map?.image.width,
+          shield:ship.aegis?.material.type};
+      }
+      return {tone:gpu.toneMapping,encoding:gpu.outputEncoding,environment:!!scene.environment?.isTexture,
+        memory:{...gpu.info.memory},low,lights:flashes.length,flash:flashes.some(l=>l.intensity>.1),
+        objects:["primary-star","atmosphere","nebula"].filter(name=>scene.getObjectByName(name)),
+        player:hullInfo(player),enemies:Array.from(ships.values(),hullInfo)};
+    }});
 
     return {init,restart,resize,syncEnemies,update,render,dispose,reset,pause,remove,miss,impact,spawnLaser3d,
       spawnExplosion3d,spawnDebris3d, get automaticLow() { return automaticLow; },
