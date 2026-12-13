@@ -112,6 +112,19 @@ button { cursor:pointer; }
   transform-origin:top left;
   transform:translate3d(var(--x,0px),var(--y,0px),0) scale(var(--tag-scale,1));
 }
+.enemy-base-score {
+  justify-self:end; padding:1px 5px; border-radius:5px; background:#493916;
+  color:#ffe599; font:800 13px/1.1 system-ui; letter-spacing:.02em;
+}
+#leave-confirm {
+  box-sizing:border-box; width:min(390px,94vw); max-height:92dvh; padding:20px;
+  border:1px solid #66e9fc; border-radius:16px; color:#e4faff; text-align:center;
+  background:linear-gradient(145deg,#10344f,#061326 75%); box-shadow:0 0 32px #23bbff55;
+}
+#leave-confirm::backdrop { background:#010716c9; }
+#leave-confirm h2 { margin:0 0 18px; font-size:22px; }
+#leave-confirm .flight-actions { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(132px,100%),1fr)); gap:10px; }
+#view-game #leave-confirm button { min-height:48px; margin:0; padding:10px 6px; font-size:16px; }
 .flight-tag strong {
   font-size:24px; overflow-wrap:anywhere; paint-order:stroke fill;
   -webkit-text-stroke:3px #051020; text-shadow:0 0 10px #6bdcff99;
@@ -2591,6 +2604,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
 
   let audio;
   const warningVoices = new Set();
+  const activeVoices = new Set();
   function prepareAudio() {
     if (store.muted) return;
     const Audio = window.AudioContext || window.webkitAudioContext;
@@ -2603,21 +2617,27 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
 
   function sound(effect) {
     if (store.muted || !audio || audio.state !== "running" || document.hidden) return;
+    const combo = flight?.combo || 0;
+    const note = 392 * 2**(([0,2,3,4,5,7,8,9,10,11][combo%10]+comboTier(combo)*12)/12);
+    const laser = [[1780,230,.115,.055,"triangle"],[880,96,.14,.039,"sine",.012],
+      [note*.5,note*.5,.16,.032,"sine",.025]];
     const patterns = {
       ui: [[710,1030,.065,.027,"sine"]],
       select: [[490,810,.09,.035,"triangle"], [910,1160,.09,.023,"sine",.07]],
       lock: [[820,820,.07,.038,"sine"], [1240,1240,.115,.047,"triangle",.07]],
       warp: [[94,890,.36,.038,"triangle"], [220,1900,.39,.025,"sine",.05], [680,128,.22,.028,"sine",.35]],
-      shot: [[1380,185,.12,.065,"triangle"], [540,140,.09,.047,"sawtooth"]],
-      burst: [[1480,170,.12,.069,"sawtooth"], [180,38,.25,.12,"triangle"]],
+      shot: laser,
+      burst: [...laser,[430,58,.16,.061,"sawtooth",.07],[155,36,.36,.19,"sine",.08]],
+      flagship: [...laser,[225,37,.43,.13,"sawtooth",.08],[121,30,.64,.21,"sine",.1],
+        [330,55,.29,.09,"triangle",.23],[165,28,.58,.17,"triangle",.43],[784,196,.65,.056,"sine",.45]],
       miss: [[145,65,.085,.11,"square"]],
       impact: [[123,34,.38,.24,"sawtooth"],[66,26,.44,.22,"triangle"]],
       alarm: [[260,520,.22,.16,"triangle"], [250,630,.28,.16,"triangle",.29]],
       danger: [[450,720,.08,.08,"triangle"], [450,720,.1,.08,"triangle",.12]],
       urgent: [[620,920,.07,.09,"triangle"], [620,920,.07,.09,"triangle",.09], [620,1020,.08,.09,"triangle",.18]],
-      boss: [[150,28,.56,.22,"sawtooth"], [72,22,.7,.21,"triangle"]],
+      boss: [...laser,[150,28,.56,.22,"sawtooth"], [72,22,.7,.21,"triangle"]],
       pulse: [[88,43,.13,.045,"triangle"]],
-      overdrive: [[220,440,.18,.05,"triangle"],[330,660,.25,.04,"sine",.1]],
+      overdrive: [1,1.25,1.5,2].map((ratio,i) => [note*ratio/4,note*ratio/4,.23,.064,"triangle",i*.052]),
       reward: [[392,392,.19,.12,"triangle"], [523,523,.2,.12,"triangle",.1], [659,784,.33,.14,"triangle",.2]]
     };
     for (const [from,to,duration,volume,type,delay = 0] of patterns[effect]) {
@@ -2631,10 +2651,20 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       gain.gain.exponentialRampToValueAtTime(volume, at + .012);
       gain.gain.exponentialRampToValueAtTime(.001, at + duration);
       voice.connect(gain).connect(audio.destination);
-      if (["danger","urgent","alarm","pulse"].includes(effect)) {
-        warningVoices.add(voice);
-        voice.onended = () => warningVoices.delete(voice);
+      // Limit overlapping voices on multi-character IME commits.
+      if (activeVoices.size >= 32) {
+        const oldest = activeVoices.values().next().value;
+        oldest.stop();
+        activeVoices.delete(oldest);
       }
+      activeVoices.add(voice);
+      if (["danger","urgent","alarm","pulse"].includes(effect)) warningVoices.add(voice);
+      voice.onended = () => {
+        activeVoices.delete(voice);
+        warningVoices.delete(voice);
+        voice.disconnect();
+        gain.disconnect();
+      };
       voice.start(at);
       voice.stop(at + duration);
     }
@@ -3045,6 +3075,13 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
           </div>
           <button class="btn-primary" id="flight-settings-done">完成 <kbd>Enter</kbd></button>
         </section>
+        <dialog id="leave-confirm" aria-labelledby="leave-title">
+          <h2 id="leave-title">要離開結算頁嗎？</h2>
+          <div class="flight-actions">
+            <button id="leave-stay" class="btn-primary" autofocus>留在結算頁</button>
+            <button id="leave-go" class="btn-secondary">確定離開</button>
+          </div>
+        </dialog>
         <div class="flight-debrief">
           <output id="reward-toast" role="status" hidden></output>
           <div class="flight-message" id="flight-message" hidden>
@@ -3073,7 +3110,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       window.__flightDebug = flight;
       window.__spawnBattleship = spawnBattleship;
       window.__endlessParams = endlessParams;
-      window.__radarAudit = {score:scoreSortieRadar, title:sortieTitle, axes:SORTIE_AXES, finish:finishFlight,
+      window.__radarAudit = {score:scoreSortieRadar, title:sortieTitle, axes:SORTIE_AXES, finish:(_keepImpact,abandoned) => finishFlight(abandoned),
         finalScore:sortieFinalScore, totalScore:sortieTotalScore, bests:() => cleanRadarBest(store.pilot.radarBest)};
       window.__setTopic = setTopic;
       window.__contentAudit = {
@@ -3081,7 +3118,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
         contextReadings, homophones:HOMOPHONE_GROUPS, commonHan:COMMON_HAN, passageOrder
       };
       flight.movementAudit = {missions:MISSIONS, profiles:PROFILES, needTime, rawEnemyCodes,
-        missionPool, scheduleImpact, addEnemy, removeEnemy, setFlightLock};
+        missionPool, scheduleImpact, enemyBaseScore, addEnemy, removeEnemy, setFlightLock};
       window.__spawnVariant = forceVariant;
       bindFlightDebug();
     }
@@ -3133,7 +3170,11 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       store.muted = !store.muted;
       refreshSoundButton();
       saveStore();
-      if (store.muted) audio?.suspend().catch(() => {});
+      if (store.muted) {
+        for (const voice of activeVoices) voice.stop();
+        activeVoices.clear();
+        audio?.suspend().catch(() => {});
+      }
       else Promise.resolve(prepareAudio()).then(() => sound("ui"));
       focusFlightInput();
     };
@@ -3145,6 +3186,11 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     $("flight-next").onclick = () => {
       const next = MISSIONS.indexOf(flight.mission) + 1;
       if (MISSIONS[next]) startFlight(MISSIONS[next]);
+    };
+    $("leave-stay").onclick = () => $("leave-confirm").close();
+    $("leave-go").onclick = () => {
+      $("leave-confirm").close();
+      navigateFlight(flight.returnPanel);
     };
     $("flight-back").onclick = backFlight;
     $("flight-return").onclick = () => {
@@ -3197,7 +3243,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       g.settingsFrom = /^(bridge|map|endless|records|brief\/\d+)$/.test(previous) ? previous : "bridge";
     }
     g.settingsOverlay = false;
-    if (["active","paused"].includes(g.phase)) finishFlight(false,true);
+    if (["active","paused"].includes(g.phase)) finishFlight(true);
     const brief = /^brief\/(\d+)$/.exec(panel);
     if (brief && MISSIONS[Number(brief[1])]) {
       flightHash(panel);
@@ -3220,7 +3266,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     } else if (g.phase === "active") pauseFlight("航道已凍結。繼續出擊，或放棄並返回。");
     else if (g.phase === "briefing") navigateFlight("map");
     else if (g.phase === "paused") resumeFlight();
-    else if (g.phase === "ended") navigateFlight(g.returnPanel);
+    else if (g.phase === "ended") $("leave-confirm").showModal();
     else if (g.panel === "settings") navigateFlight(g.settingsFrom || "bridge");
     else if (g.panel !== "bridge") navigateFlight("bridge");
   }
@@ -3460,6 +3506,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
 
   function showFlightPanel(panel, scrollToMission = true) {
     cancelMapMotion();
+    $("leave-confirm").close();
     const g = flight;
     g.phase = "ready";
     g.warpAt = null;
@@ -3472,7 +3519,6 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       g.width = g.height = 0;
     } else clearFlightTargets();
     clearFlightFeedback();
-    g.damage.length = g.bursts.length = g.lasers.length = 0;
     $("view-game").classList.remove("in-flight");
     $("view-game").dataset.panel = panel;
     syncFlightDifficulty();
@@ -3897,15 +3943,22 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
 
   function flightStatus(text) { $("flight-status").textContent = text; }
 
+  function clearBattleEffects() {
+    const g = flight;
+    g.lasers.length = g.damage.length = g.bursts.length = 0;
+    g.warningAt = -Infinity;
+    g.hitStop = g.impactUntil = g.pulseUntil = g.frenzyUntil = g.shake = 0;
+    paintDamageVignette();
+  }
+
   function clearFlightFeedback() {
     const g = flight;
     for (const key of ["comboAnimation","toastAnimation","lossAnimation"]) g[key]?.cancel();
     for (const id of ["flight-toast","flight-loss"]) $(id).textContent = "";
     $("flight-message").hidden = $("flight-keyboard-note").hidden = true;
     hideFlightLockHint();
-    g.hitStop = g.impactUntil = g.pulseUntil = g.shake = g.bank = 0;
-    paintDamageVignette();
-    g.combo = g.frenzyUntil = 0;
+    clearBattleEffects();
+    g.combo = g.bank = 0;
     flightStatus("");
     paintNextKey();
   }
@@ -4288,7 +4341,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     g.nextWaveAt = null;
     g.lastImpactAt = null;
     g.unspawned = g.mission.endless ? Infinity : g.passage ? 0 : 6;
-    g.spawnAt = g.time;
+    g.sentenceSpawnAt = g.spawnAt = g.time;
     g.openingLeft = g.passage || g.mission.endless ? 0 : Math.min(3,g.capacity);
     if (g.passage) {
       const { subject, type } = g.mission;
@@ -4463,16 +4516,16 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     });
     document.addEventListener("keydown", event => {
       if (flight.phase !== "ended" || $("flight-message").hidden || !["Enter"," "].includes(event.key)) return;
+      // Suppress native activation even when a replay/next button still has focus.
+      if ($("leave-confirm").open) return;
       if (event.key === " " && event.target.closest(".title-tier-trigger,.title-tier-popover,.sortie-trend")) return;
       event.preventDefault();
       event.stopPropagation();
-      if (event.key === " " && !event.repeat && !event.ctrlKey && !event.altKey && !event.metaKey) {
-        const next = $("flight-next");
-        (next.matches(".btn-primary:not([hidden]):enabled") ? next : $("flight-start")).click();
-      }
     },true);
     document.addEventListener("keydown", event => {
       if (event.defaultPrevented || event.repeat || event.ctrlKey || event.altKey || event.metaKey) return;
+      // Let the modal handle Escape (cancel) and its own focused buttons.
+      if ($("leave-confirm").open) return;
       // Esc cancels an IME composition; it must not also pause the sortie.
       if (event.key === "Escape" && !event.isComposing && closeTitleTier()) {
         event.preventDefault();
@@ -4631,6 +4684,9 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
   function createEnemyPlate() {
     const tag = document.createElement("div");
     tag.className = "flight-tag";
+    const score = document.createElement("small");
+    score.className = "enemy-base-score";
+    tag.append(score);
     const word = document.createElement("strong");
     const hint = document.createElement("span");
     hint.className = "target-steps";
@@ -4693,6 +4749,9 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     const left = enemy.line ? enemy.line[enemy.progress] || "" : enemy.text.slice(enemy.progress);
     const locked = enemy === g.lock;
     const {word,hint,compose,passage,tag,badge} = enemy;
+    const score = tag.querySelector(".enemy-base-score");
+    score.hidden = g.phase === "ready";
+    if (!score.hidden) score.textContent = "+" + enemyBaseScore(enemy,g);
     if (badge) {
       tag.dataset.variant = enemy.variant;
       badge.textContent = VARIANT_BADGES[enemy.variant];
@@ -4854,6 +4913,8 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     enemy.rawOffset++;
     if (enemy.units && enemy.rawOffset < enemy.units[enemy.progress].end) {
       enemy.inputGraceUntil = g.time + 2.5;
+      fireVisualShot(enemy,false,1,true);
+      sound("shot");
       captureFlightTyped(enemy);
       updateFlightTag(enemy);
       paintNextKey();
@@ -4985,6 +5046,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     setFlightLock(enemy);
     enemy.missMessage = "";
     g.wrongPicks++;
+    shieldWarning();
     noteHanMiss(expected);
     g.wrongPick = {enemy,ch,expected,at:g.time,kind,reading:nextReading(enemy)};
     g.ignoreInputUntil = 0;
@@ -5048,11 +5110,16 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     }
   }
 
+  function shieldWarning() {
+    flight.warningAt = flight.time;
+    flightEffect("miss");
+  }
+
   function missFlight(expected, message = "未命中，請再輸入目前目標。", typed = "") {
     const g = flight;
     if (typed || expected) g.lastMiss = {enemy:g.lock, ch:typed || "", expected, at:g.time};
     resetFlightInput("miss");
-    flightEffect("miss");
+    shieldWarning();
     g.combo = 0;
     g.slowUntil = g.time + .45;
     g.errors++;
@@ -5090,9 +5157,10 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
   function paintDamageVignette() {
     const remaining = Math.max(0,flight.impactUntil-flight.time);
     $("flight-shield").toggleAttribute("data-impact",remaining > .24);
-    $("flight-damage-vignette").style.opacity = motionReduced.matches ?
+    const warning = Math.max(0,1-(flight.time-flight.warningAt)/.32) || 0;
+    $("flight-damage-vignette").style.opacity = Math.max(.36*warning,motionReduced.matches ?
       (remaining > IMPACT_FLASH_DURATION-.18 ? .38 : 0) :
-      .55*Math.min(1,remaining/IMPACT_FLASH_DURATION);
+      .55*Math.min(1,remaining/IMPACT_FLASH_DURATION));
   }
 
   function flashTarget(kind) {
@@ -5122,14 +5190,48 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     }
   }
 
+  function fireVisualShot(enemy,destroy,power,partial=false,bonus=0) {
+    const g = flight;
+    if (partial) enemy.shieldAt = g.time;
+    g.shotSide *= -1;
+    flightEffect("spawnLaser3d",enemy,destroy,partial);
+    const hit = {x:enemy.drawX ?? enemy.x, y:enemy.drawY ?? enemy.y, z:enemy.z, age:0, power,
+      side:g.shotSide, tier:comboTier(g.combo)};
+    if (!partial) g.damage.push({...hit,bonus,amount:g.passage ? Math.round(1000/g.required)/10 : 1});
+    if (g.damage.length > 12) g.damage.shift();
+    if (g.use3d) return;
+    g.lasers.push(hit);
+    if (g.lasers.length > 10) g.lasers.shift();
+    createBurst(enemy,destroy,power);
+    if (destroy && enemy.type === "battleship" && !motionReduced.matches) {
+      for (let i=0;i<3;i++) createBurst({...hit,x:hit.x+(i-1)*2,y:hit.y+(i%2 ? -.7 : .6)},true,1,.12+i*.13);
+    }
+  }
+
+  // Per-hull starting values plus a length premium. Difficulty is included
+  // in the displayed base exactly once (campaign preset or endless slider).
+  function enemyBaseScore(enemy,g) {
+    const length = (enemy.line || enemy.text).length;
+    const [start,perChar] = isSentenceEnemy(g,enemy) || enemy.type === "boss" ? [500,30] :
+      enemy.type === "cruiser" || enemy.units ? [240,25] : [100,15];
+    const difficulty = g.mission.endless ? g.endlessDifficulty/100 :
+      g.difficulty === DIFFICULTIES.rapid ? 1 : g.difficulty === DIFFICULTIES.casual ? 0 : .5;
+    return Math.round((start + perChar*Math.max(0,length-1))*(1+difficulty*.5));
+  }
+
+  // Every four hits add 25%, capped at 3×. Partial hits retain the old 15 points.
+  function flightHitScore(enemy,g,destroy) {
+    const power = 1 + Math.min(2,Math.floor(g.combo/4)*.25);
+    return {power,points:Math.round((destroy ? enemyBaseScore(enemy,g) : 15)*power)};
+  }
+
   function hitFlight(enemy, destroy) {
     const g = flight;
     if (g.warningUntil) dismissBossWarning();
     g.combo++;
     g.consecutiveErrors = 0;
     g.bestCombo = Math.max(g.bestCombo,g.combo);
-    const power = 1 + Math.min(2,Math.floor(g.combo/4)*.25);
-    const points = Math.round((destroy ? (g.boss ? 420 : enemy.type === "battleship" ? 500 : enemy.units ? 240 : 100) : 15)*power);
+    const {power,points} = flightHitScore(enemy,g,destroy);
     g.score += points;
     if (destroy) {
       g.kills++;
@@ -5155,23 +5257,19 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       g.pulseAt = g.time;
       sound("overdrive");
     }
-    g.shotSide *= -1;
-    flightEffect("spawnLaser3d",enemy,destroy);
-    const hit = {x:enemy.drawX ?? enemy.x, y:enemy.drawY ?? enemy.y, z:enemy.z, age:0, power,
-      side:g.shotSide, tier:comboTier(g.combo)};
-    g.lasers.push(hit);
-    g.damage.push({...hit, amount:g.passage ? Math.round(1000/g.required)/10 : 1});
-    if (g.lasers.length > 10) g.lasers.shift();
-    if (g.damage.length > 12) g.damage.shift();
-    createBurst(enemy,destroy,power);
+    const flagship = destroy && enemy.type === "battleship";
+    fireVisualShot(enemy,destroy,power,false,destroy ? points : 0);
     g.shake = destroy ? (g.boss ? 10 : 4) : 1.5;
-    sound(destroy ? (g.boss ? "boss" : "burst") : "shot");
+    sound(flagship ? "flagship" : destroy ? (g.boss ? "boss" : "burst") : "shot");
     if (g.combo >= 2) {
       const chain = $("flight-combo");
       g.comboAnimation?.cancel();
       g.comboAnimation = chain.animate(motionReduced.matches ?
         [{color:"#fff591"},{color:""}] :
-        [{color:"#fff591",transform:"scale(1.12)"},{color:"",transform:"none"}],{duration:470});
+        [{color:"#ffffff",transform:"scale(1.05)"},
+         {color:COMBO_COLORS[comboTier(g.combo)],transform:g.combo%10 ? "scale(1.18)" : "scale(1.42)",offset:.18},
+         {transform:"scale(.94)",offset:.47},{transform:"scale(1.06)",offset:.7},{transform:"none"}],
+        {duration:390,easing:"ease-out"});
     }
     if (destroy) {
       for (const escort of enemy.escorts) {
@@ -5187,12 +5285,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
         if (g.boss) store.campaign.lines[g.mission.id] = (store.campaign.lines[g.mission.id] || 0) + 1;
         if (g.mission.subject === LAW_SUBJECT && enemy.clean) store.lawClears[enemy.line.join("")] = true;
         g.bossKills = Number(g.boss);
-        finishFlight(true);
-        if (g.boss && !motionReduced.matches) {
-          g.hitStop = .080;
-          g.pulseUntil = g.time + FLIGHT_PULSE_DURATION;
-          g.shake = 10;
-        }
+        finishFlight();
         return;
       }
       if (!enemy.extra) queueReplacement();
@@ -5207,8 +5300,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     g.phase = "paused";
     hideFlightLockHint();
     flightEffect("pause");
-    g.lasers.length = g.damage.length = g.bursts.length = 0;
-    g.hitStop = g.impactUntil = g.pulseUntil = g.frenzyUntil = g.shake = 0;
+    clearBattleEffects();
     g.warpAt = null;
     g.pulseAt = g.time + .48;
     for (const key of ["comboAnimation","toastAnimation","lossAnimation"]) g[key]?.cancel();
@@ -5219,6 +5311,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     warningVoices.clear();
     $("reward-toast").hidden = $("flight-warning").hidden = true;
     for (const enemy of g.enemies) {
+      enemy.shotAt = null;
       enemy.shieldAt = undefined;
       enemy.flashUntil = 0;
       enemy.tag.classList.remove("hit","miss","danger","closest","threat","urgent");
@@ -5228,6 +5321,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     resetFlightInput("pause");
     $("flight-input").disabled = true;
     paintNextKey();
+    drawFlightFrame(0);
     flightMessage("出擊暫停",message,"繼續出擊");
   }
 
@@ -5256,7 +5350,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     $("flight-message").classList.toggle("result",result);
     const start = $("flight-start");
     start.className = "btn-primary";
-    start.innerHTML = action + (result ? " <kbd>Space</kbd>" : " <kbd>Enter</kbd>");
+    start.innerHTML = action + (result ? "" : " <kbd>Enter</kbd>");
     const back = $("flight-return");
     back.className = paused || result ? "btn-secondary" : "btn-ghost";
     back.innerHTML = paused ? "放棄並返回" : (g.phase === "briefing" ? "返回星圖" :
@@ -5570,11 +5664,11 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     </figure>`;
   }
 
-  function finishFlight(keepImpact = false, abandoned = false) {
+  function finishFlight(abandoned = false) {
     const g = flight;
     if (!["active","paused"].includes(g.phase)) return;
     g.phase = "ended";
-    if (!keepImpact) flightEffect("pause");
+    flightEffect("pause");
     $("flight-input").disabled = true;
     syncFlightDifficulty();
     resetFlightInput("finish");
@@ -5641,6 +5735,8 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
           combo20:g.bestCombo >= 20, flawless:won && !g.errors && !g.wrongPicks && g.hp === 100});
       saveStore();
     }
+    // Replace the last combat frame before showing the translucent panel.
+    drawFlightFrame(0);
     renderFlightResult(summary);
   }
 
@@ -5699,7 +5795,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       // The primary action advances after a win and retries after a loss.
       const forward = available && won;
       nextButton.className = forward ? "btn-primary" : "btn-secondary";
-      nextButton.innerHTML = forward ? "下一關 <kbd>Space</kbd>" : "下一關";
+      nextButton.textContent = "下一關";
       if (forward) {
         $("flight-start").className = "btn-secondary";
         $("flight-start").textContent = "再玩一次";
@@ -5957,9 +6053,35 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     return g.difficulty.capacity;
   }
 
+  // Count target characters, not Zhuyin keystrokes. Extras share the escort cap.
+  const SENTENCE_LENGTH = 6;
+  const SENTENCE_INTERVAL_FACTOR = 2.2;
+  const SENTENCE_ESCORT_LIMIT = 2;
+
+  function isSentenceEnemy(g, enemy) {
+    return !enemy.extra && (enemy.type === "battleship" || g.mission.type === "sentence" ||
+      (enemy.line || enemy.text).length >= SENTENCE_LENGTH);
+  }
+
+  function hasSentenceEnemy(g) {
+    return g.enemies.some(enemy => isSentenceEnemy(g,enemy));
+  }
+
+  function escortCount(g) {
+    return g.enemies.filter(enemy => !isSentenceEnemy(g,enemy)).length;
+  }
+
+  // Keep the normal deadline intact so the last sentence's departure restores it immediately.
+  function scheduleSpawn(g, interval, replacement = false) {
+    const deadline = g.time+interval;
+    const slowed = g.time+interval*SENTENCE_INTERVAL_FACTOR;
+    g.spawnAt = replacement ? Math.min(g.spawnAt,deadline) : deadline;
+    g.sentenceSpawnAt = replacement ? Math.min(g.sentenceSpawnAt ?? deadline,slowed) : slowed;
+  }
+
   function queueReplacement() {
     const g = flight;
-    if (!g.openingLeft) g.spawnAt = Math.min(g.spawnAt,g.time+(g.endlessParams?.replacementInterval ?? .25));
+    if (!g.openingLeft) scheduleSpawn(g,g.endlessParams?.replacementInterval ?? .25,true);
   }
 
   function easeFlight(progress) {
@@ -6127,7 +6249,8 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     const slot = enemy.slot == null ? 0 : enemy.slot;
     const laneX = SCREEN_SPAWN_X[slot] ?? .5;
     const spawnX = width*(enemy.type === "battleship" ? Math.max(.22,Math.min(.78,laneX)) : laneX);
-    const spawnY = height*(slot >= 3 ? .42 : .34);
+    // Leave room above the flagship for its full sentence and IME comparison.
+    const spawnY = height*(enemy.type === "battleship" ? .51 : slot >= 3 ? .42 : .34);
     const u = approachSteer(approachProgress(enemy));
     const residual = laneX-.5;
     const aim = enemy.aim ??= {};
@@ -6311,7 +6434,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
   function spawnBattleship() {
     const g = flight;
     if (g.phase !== "active" || !g.mission.endless ||
-        g.enemies.some(enemy => enemy.type === "battleship")) return;
+        escortCount(g) > SENTENCE_ESCORT_LIMIT || g.enemies.some(enemy => enemy.type === "battleship")) return;
     const room = spawnRoom();
     if (room.load < 1 || room.slots < 1) return;
     const slot = SCREEN_SPAWN_X.findIndex((_,lane) => !g.enemies.some(enemy => enemy.slot === lane));
@@ -6338,7 +6461,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       enemy.approachDuration = enemy.impactAt-g.time;
       enemy.approachProgress = 0;
       g.battleshipAt = g.playedTime+55;
-      g.spawnAt = g.time+g.endlessParams.spawnInterval;
+      scheduleSpawn(g,g.endlessParams.spawnInterval);
       updateFlightTag(enemy);
       return enemy;
     }
@@ -6348,6 +6471,9 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     const g = flight;
     const room = spawnRoom();
     if (room.load < 1 || room.slots < 1 || !g.unspawned) return;
+    const escorts = escortCount(g);
+    const canSpawn = text => isSentenceEnemy(g,{text}) ? escorts <= SENTENCE_ESCORT_LIMIT :
+      !hasSentenceEnemy(g) || escorts < SENTENCE_ESCORT_LIMIT;
     let variant = forced || chooseVariant(g,room);
     const strictVariant = forced || (variantMode === "all" && variantsEnabled(g));
     if (strictVariant && !variant) return;
@@ -6399,6 +6525,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     let text, type, splitTokens, launcherToken, codes, word;
     if (units) {
       text = units.map(unit => unit.text).join("");
+      if (!canSpawn(text)) return;
       if (cruiserIndex >= 0) {
         [word] = cruiserQueue.splice(cruiserIndex,1);
         if (g.mission.endless) cruiserQueue.push(word);
@@ -6446,6 +6573,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
           variant = undefined;
         }
       }
+      if (!canSpawn(text)) return;
       if (next >= 0) {
         [word] = g.queue.splice(next,1);
         if (g.mission.endless) g.queue.push(word);
@@ -6475,12 +6603,13 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     updateFlightTag(enemy);
     g.unspawned--;
     if (g.openingLeft) g.openingLeft--;
-    g.spawnAt = g.time + (g.endlessParams?.spawnInterval ?? (g.openingLeft ? .8 : .25));
+    scheduleSpawn(g,g.endlessParams?.spawnInterval ?? (g.openingLeft ? .8 : .25));
     return enemy;
   }
 
   function spawnExtra(kind, token, source, splitSide = 0) {
     const g = flight;
+    if (hasSentenceEnemy(g) && escortCount(g) >= SENTENCE_ESCORT_LIMIT) return;
     const missile = kind === "missile";
     const lifetime = (g.raw ? 6 : 7)+Number(!missile);
     const text = g.raw ? rawStepSymbol(token) : token;
@@ -6606,8 +6735,13 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     } else {
       g.capacity = flightCapacity();
       if (g.unspawned && enemyLoad() + 1 <= g.capacity) {
-        const battleship = g.mission.endless && g.playedTime >= g.battleshipAt && spawnBattleship();
-        if (!battleship && g.time >= g.spawnAt && !spawnEnemy()) g.spawnAt = g.time+.25;
+        const due = g.mission.endless && g.playedTime >= g.battleshipAt &&
+          !g.enemies.some(enemy => enemy.type === "battleship");
+        // Let existing escorts leave before admitting a flagship. Never despawn live targets.
+        const crowded = due && escortCount(g) > SENTENCE_ESCORT_LIMIT;
+        const battleship = due && !crowded && spawnBattleship();
+        const nextSpawn = hasSentenceEnemy(g) ? g.sentenceSpawnAt ?? g.spawnAt : g.spawnAt;
+        if (!crowded && !battleship && g.time >= nextSpawn && !spawnEnemy()) scheduleSpawn(g,.25);
       }
       for (let i = g.enemies.length-1; i >= 0; i--) {
         const enemy = g.enemies[i];
@@ -6695,7 +6829,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     flight.slowUntil = flight.time + .58;
     flight.comboAnimation?.cancel();
     sound("impact");
-    if (!g.hp) finishFlight(true);
+    if (!g.hp) return finishFlight();
     showToast("敵艦撞擊","impact",target);
     flightStatus(amount ? "護盾遭到撞擊，剩餘 " + flight.hp + "。" : "敵艦通過航道。");
     paintFlightHud();
@@ -6722,8 +6856,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     return flight.phase === "ready" ? .93 : 1.13;
   }
 
-  function buildBackdrop() {
-    const {width:w, height:h, low} = flight;
+  function buildBackdrop(w=flight.width,h=flight.height,low=flight.low,skyOnly=false) {
     const random = (x,y) => {
       let hash = Math.imul(x,374761393) + Math.imul(y,668265263) | 0;
       hash = Math.imul(hash ^ (hash >>> 13),1274126177);
@@ -6754,7 +6887,8 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
         const u = x/clouds.width, v = y/clouds.height;
         const broad = noise(u*7+11,v*6);
         const detail = noise(u*42,v*28+26);
-        const distance = v-.79+u*.56+.045*Math.sin(u*9);
+        const filaments = noise(u*85+detail,v*63+broad);
+        const distance = v-.79+u*.56+.045*Math.sin(u*9)+.026*(detail-.5)+.009*(filaments-.5);
         const dust = Math.exp(-Math.pow((distance+(broad-.5)*.19+(detail-.5)*.056)/.045,2));
         const band = Math.exp(-Math.pow(distance/(.087+broad*.12),2));
         const glow = 34*band*(.30+.48*broad+.22*detail)*(1-.85*dust);
@@ -6762,9 +6896,11 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
         const cool = Math.exp(-(((u-.73)/.20)**2+((v-.26)/.16)**2))*detail*10;
         const grain = random(x,y)*2;
         const p = 4*(y*clouds.width+x);
-        pixels.data[p] = 3+glow+warm+cool*.35+grain;
-        pixels.data[p+1] = 5+glow*.96+warm*.74+cool*.65+grain;
-        pixels.data[p+2] = 10+glow+warm*.49+cool+grain;
+        const mist = glow*(.6+detail*.9+filaments*.5);
+        const violet = .5+.5*Math.sin(11*u+broad*3);
+        pixels.data[p] = 3+mist*(.24+violet*1.18)+warm+grain;
+        pixels.data[p+1] = 6+mist*(1.52-violet*.94)+cool+grain;
+        pixels.data[p+2] = 19+mist*2.95+warm+cool+grain;
         pixels.data[p+3] = 255;
       }
     }
@@ -6798,7 +6934,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       c.arc(x,y,radius,0,Math.PI*2);
       c.fill();
     }
-    return {base,planet:buildBackdropPlanet(noise)};
+    return skyOnly ? base : {base,planet:buildBackdropPlanet(noise)};
   }
 
   function buildBackdropPlanet(noise) {
@@ -7063,7 +7199,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       const plume = (flight.low || motionReduced.matches ? .43 : .92+Math.sin(flight.motionTime*31+engine[0]*10)*.28)*(bossEngine ? .32 : 1);
       const tail = project(...transform([engine[0]*1.11,engine[1]+.18,engine[2]-plume-thrust]));
       const tier = palette === FLIGHT_PALETTES.ally && flight.phase === "active" ? comboTier(flight.combo) : 0;
-      const color = tier ? `hsl(${(flight.motionTime*280 + engine[0]*170)%360} 100% 69%)` : palette.engine;
+      const color = tier ? COMBO_COLORS[tier] : palette.engine;
       const width = Math.max(1.5,projectedSize*.095)*(bossEngine ? .42 : 1);
       drawBeam(c,at,tail,color,width,(bossEngine ? .28 : .68)*c.globalAlpha);
       if (tier && !flight.low) {
@@ -7106,7 +7242,13 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     }
   }
 
+  const sparkPool = [];
+  function recycleBurst(burst) {
+    for (const particle of burst.particles) if (sparkPool.length < 256) sparkPool.push(particle);
+  }
+
   function createBurst(enemy, large, power = 1, delay = 0) {
+    if (flight.use3d) return;
     const g = flight;
     const cruiser = enemy.type === "cruiser";
     const count = delay ? (g.low ? 6 : 12) : large ?
@@ -7116,13 +7258,61 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     const particles = Array.from({length:count}, (_,i) => {
       const angle = Math.random() * Math.PI * 2;
       const speed = (.45 + Math.random()*2.6) * span;
-      return { vx:Math.cos(angle)*speed, vy:Math.sin(angle)*speed, vz:(Math.random()-.5)*3.3,
-        spin:(Math.random()-.5)*16, size:.017 + Math.random()*.047,
-        shard:(large || cruiser) && i%3 === 0, color:large ? i%5 ? "#ff9b58" : "#fff2ac" : color };
+      const p = sparkPool.pop() || {};
+      p.vx = Math.cos(angle)*speed;
+      p.vy = Math.sin(angle)*speed;
+      p.vz = (Math.random()-.5)*3.3;
+      p.spin = (Math.random()-.5)*16;
+      p.size = .017 + Math.random()*.047;
+      p.shard = (large || cruiser) && i%3 === 0;
+      p.color = large ? i%5 ? "#ff9b58" : "#fff2ac" : color;
+      return p;
     });
     g.bursts.push({ x:enemy.drawX ?? enemy.x, y:enemy.drawY ?? enemy.y, z:enemy.z, particles, age:-delay, span, color, wreck:large ? enemy : null });
     let total = g.bursts.reduce((sum,burst) => sum+burst.particles.length,0);
-    while (g.bursts.length > 9 || total > (g.low ? 84 : 205)) total -= g.bursts.shift().particles.length;
+    while (g.bursts.length > 9 || total > (g.low ? 84 : 205)) {
+      const expired = g.bursts.shift();
+      total -= expired.particles.length;
+      recycleBurst(expired);
+    }
+  }
+
+  function drawDamageText(c,effect,x,y) {
+    if (!effect.bonus) {
+      c.fillText("−"+effect.amount,x+7,y-14-effect.age*42);
+      return;
+    }
+    c.save();
+    c.font = "900 26px system-ui";
+    c.textAlign = "center";
+    c.globalAlpha = Math.min(1,(1.15-effect.age)*2);
+    c.strokeStyle = "#311832";
+    c.lineWidth = 5;
+    c.fillStyle = "#ffe587";
+    const top = Math.min(flight.height-12,y+78)-(motionReduced.matches ? 0 : effect.age*38);
+    x = Math.max(51,Math.min(flight.width-51,x));
+    c.strokeText("+"+effect.bonus,x,top);
+    c.fillText("+"+effect.bonus,x,top);
+    c.restore();
+  }
+
+  function drawEnergyEdge(c,w,h) {
+    const g = flight;
+    const age = g.time-g.frenzyUntil+1.35;
+    if (!(g.combo >= 10 && g.frenzyUntil > g.time && age >= 0 && age < .82)) return;
+    c.save();
+    const color = COMBO_COLORS[comboTier(g.combo)];
+    c.globalAlpha = motionReduced.matches ? .22 : (.48+.29*Math.sin(age*18))*(1-age/.82);
+    const size = Math.min(w,h)*.112;
+    for (const x of [0,w]) {
+      const edge = c.createLinearGradient(x,0,x ? w-size : size,0);
+      edge.addColorStop(0,color);
+      edge.addColorStop(.16,color+"62");
+      edge.addColorStop(1,color+"00");
+      c.fillStyle = edge;
+      c.fillRect(x ? w-size : 0,0,size,h);
+    }
+    c.restore();
   }
 
   function drawEffects(c) {
@@ -7137,7 +7327,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       const color = COMBO_COLORS[laser.tier];
       const reach = motionReduced.matches ? 1 : charge;
       const tip = [from[0]+(to[0]-from[0])*reach,from[1]+(to[1]-from[1])*reach];
-      drawBeam(c,from,tip,color,(2.5+laser.power*1.8)*(.45+charge*.55),alpha);
+      drawBeam(c,from,tip,color,(2.5+laser.power*1.8+laser.tier*.7)*(.45+charge*.55),alpha);
       const radius = (10+charge*22)*alpha;
       if (radius > 1) {
         c.drawImage(g.hitGlow,from[0]-radius,from[1]-radius,radius*2,radius*2);
@@ -7163,13 +7353,13 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       if (age < 0) continue;
       const center = project(x,y,z);
       const alpha = Math.max(0,1-age/(.42+span*.65));
-      if (burst.wreck && age < .42) {
+      if (burst.wreck?.type && age < .42) {
         const {type,scale,seed = 0} = burst.wreck;
         c.globalAlpha = Math.max(0,1-age/.42)*.78;
         drawMesh(c,ENEMY_HULLS[type],
           FLIGHT_PALETTES[type],x+age*.35,y+age*.55,z+age,scale,Math.PI+age*2,-.24,seed*.1+age*2);
       }
-      if (burst.wreck && age < .37) {
+      if (burst.wreck?.type && age < .37) {
         drawShield(c,center[0],center[1],Math.max(13,center[2]*burst.wreck.scale*1.52),age);
       }
       if (burst.wreck && age < .72) {
@@ -7498,7 +7688,22 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     const hullCenter = T && new T.Vector3();
     const hullSamples = [];
     let hullSampleCount = 0;
+    const engineColors = [0x17eaff,0x3772ff,0xeb32ff,0xffac18];
     const laserColor = 0x70efff;
+    let sky, skyMap, aurora, violetLight, ripple;
+    // A single faceted swept wing, mirrored at the fuselage.
+    function bladeGeometry() {
+      const vertices = [[0,0,-.64],[1,0,.64],[.38,0,.39],[0,0,.49],[.28,.5,.08],[.28,-.5,.08]];
+      const triangles = [];
+      for (let i=0;i<4;i++) {
+        const j = (i+1)%4;
+        triangles.push(...vertices[i],...vertices[4],...vertices[j],...vertices[j],...vertices[5],...vertices[i]);
+      }
+      const blade = new T.BufferGeometry();
+      blade.setAttribute("position",new T.Float32BufferAttribute(triangles,3));
+      blade.computeVertexNormals();
+      return blade;
+    }
     const clamp = (n,lo,hi) => Math.max(lo,Math.min(hi,n));
 
     function material(color, emissive = 0, intensity = 0) {
@@ -7539,11 +7744,27 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       const trim = material(light,light,.48);
       const p = (shape,paint,x,y,z,w,h,d,rx,ry,rz) => part(hull,shape,paint,x,y,z,w,h,d,rx,ry,rz);
       const jets = [], pods = [], turrets = [], plating = [];
-      let rotor;
+      let rotor, aegis;
+      const ally = type === "player";
+      const capital = type === "boss" || type === "battleship";
+      const circuit = material(light,light,1.35);
+      if (type !== "rock") {
+        const span = capital ? 2.95 : type === "drone" ? .98 : ally ? 1.68 : 1.38;
+        const chord = capital ? 3.3 : type === "drone" ? 1 : 1.54;
+        for (const side of [-1,1]) {
+          p("blade",ally ? material(0x92c9eb,0x356ee4,.23) : skin,0,.035,0,
+            side*span,capital ? .54 : .19,chord,0,0,side*.08);
+          const angle = Math.atan2(span,1.28*chord)*side;
+          p("box",circuit,side*span*.63,capital ? .26 : .119,chord*.17,
+            capital ? .048 : .028,.034,Math.hypot(span,chord*1.28)*.53,0,angle);
+          p("diamond",dark,side*span*.72,.10,chord*.31,.19,capital ? .66 : .23,chord*.65);
+          p("box",circuit,side*span*.72,capital ? .39 : .20,chord*.31,.045,.04,chord*.28);
+        }
+      }
       function engine(x,y,z,size) {
         p("tube",dark,x,y,z,size,size*1.8,size,Math.PI/2);
         p("tube",trim,x,y,z+size*.85,size*.67,size*.14,size*.67,Math.PI/2);
-        const flame = p("cone",trim,x,y,z+size,size*.46,size*1.8,size*.46,Math.PI/2);
+        const flame = p("cone",ally ? additive(light) : circuit,x,y,z+size,size*.46,size*1.8,size*.46,Math.PI/2);
         jets.push({flame,halo:glow(hull,light,x,y,z+size,size*2.9),size,z});
       }
       function wing(side,x,y,z,w,h,d,sweep,paint=skin) {
@@ -7559,7 +7780,10 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
 
       }
       if (type === "player" || type === "foe" || type === "elite") {
-        const ally = type === "player";
+        if (ally) {
+          p("diamond",dark,0,.12,-.64,.55,.46,2.65);
+          p("diamond",circuit,0,.29,-.70,.18,.23,1.54);
+        }
         p("cone",skin,0,0,-.32,.98,2.75,.67,-Math.PI/2,Math.PI/4);
         p("diamond",skin,0,.02,.18,1.03,.60,2.3);
         p("diamond",trim,0,.21,-.29,.37,.31,.96);
@@ -7619,6 +7843,17 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
           engine(side*.55,-.07,2.62,.43);
         }
         hull.rotation.set(.42,.37,0);
+        if (capital) {
+          aegis = part(root,"shock",additive(light,.6),0,0,0,6.8,2.9,1,0,0,-.12);
+          const halo = glow(root,light,0,0,0,7.3,3.4);
+          halo.material.map = ringTexture;
+          halo.material.opacity = .53;
+          aegis.userData.halo = halo;
+          for (const side of [-1,1]) {
+            p("diamond",dark,side*2.05,.05,-.72,.81,.91,3.95);
+            p("diamond",circuit,side*2.05,.28,-1.25,.24,.24,2.69);
+          }
+        }
       }
       const beacon = glow(root,light,0,.13,0,type === "boss" ? 1.5 : 1.85);
       const arrival = glow(root,light,0,0,0,2.5,.65);
@@ -7633,7 +7868,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       const reticle = glow(root,0x52ffef,0,0,.4,2.7,1.7);
       reticle.material.map = cornersTexture;
       const flash = glow(root,0xffffff,0,0,.25,1.9);
-      return {type,root,hull,jets,pods,turrets,plating,rotor,beacon,arrival,warpBar,warpStreaks,dangerRing,reticle,flash,
+      return {type,root,hull,jets,pods,turrets,plating,rotor,aegis,beacon,arrival,warpBar,warpStreaks,dangerRing,reticle,flash,
         x:0,y:0,flashing:false,wreckCount:0,anchor:{},
         screen:{x:0,y:0,radius:0,danger:false,tetherX:0,tetherY:0}};
     }
@@ -7659,12 +7894,12 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       const colors = new Float32Array(STAR_COUNT*3);
       for (let i=0; i<colors.length; i+=3) {
         const light = .35+Math.random()*.65;
-        colors[i] = light*.70;
-        colors[i+1] = light*.85;
+        colors[i] = light*(i%15 ? .70 : 1);
+        colors[i+1] = light*(i%9 ? .85 : .67);
         colors[i+2] = light;
       }
       starGeometry.setAttribute("color",new T.BufferAttribute(colors,3));
-      stars = new T.Points(starGeometry,new T.PointsMaterial({vertexColors:true,size:.16,
+      stars = new T.Points(starGeometry,new T.PointsMaterial({map:glowTexture,vertexColors:true,size:.29,
         transparent:true,opacity:.92,blending:T.AdditiveBlending,depthWrite:false}));
       streaks = new T.LineSegments(buffer(STAR_COUNT*2),new T.LineBasicMaterial({color:0x72aeff,
         transparent:true,opacity:.35,blending:T.AdditiveBlending,depthWrite:false}));
@@ -7674,17 +7909,28 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     }
 
     function backdrop() {
+      // Bake the noisy star band once. Only transforms and tint change each frame.
+      skyMap = new T.CanvasTexture(buildBackdrop(1536,864,low,true));
+      skyMap.encoding = T.sRGBEncoding;
+      sky = new T.Mesh(new T.PlaneGeometry(),new T.MeshBasicMaterial({map:skyMap,fog:false,depthWrite:false}));
+      sky.renderOrder = -10;
+      sky.position.z = -184;
+      scene.add(sky);
+      aurora = glow(scene,0x7251ff,0,0,-150,180,19);
+      aurora.material.fog = false;
+      aurora.material.rotation = .31;
       scenery = new T.Group();
       scenery.position.z = -84;
       scene.add(scenery);
       const planet = new T.Group();
-      planet.position.set(34,15,0);
+      planet.position.set(48,22,0);
       planet.rotation.set(.34,.18,-.24);
       scenery.add(planet);
-      part(planet,"sphere",material(0x354467,0x283c7e,.14),0,0,0,16,16,16);
-      part(planet,"orbit",material(0x8b78a3,0x544775,.38),0,0,0,22,22,22);
-      part(planet,"orbit",material(0x333e70,0x544775,.26),0,0,0,26,26,26);
-      glow(planet,0x537dfb,0,0,-3,25);
+      part(planet,"sphere",material(0x171638,0x1e2056,.14),0,0,0,28,28,28);
+      part(planet,"orbit",material(0x9e85b8,0x8665d5,.68),0,0,0,45,45,45);
+      part(planet,"orbit",material(0x333e70,0x5678dc,.55),0,0,0,53,53,53);
+      glow(planet,0x558fff,0,0,-6,67);
+      part(planet,"shock",additive(0x87bfff,.68),0,0,0,28.45,28.45,1);
       const station = new T.Group();
       station.position.set(-35,15,-10);
       station.rotation.set(.54,.32,-.22);
@@ -7763,7 +8009,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
         const body = part(root,"tube",material(0xaa7660,0xfe631d,.44),0,0,0,.17,.52,.17,Math.PI/2);
         const flame = glow(root,0xff8b42,0,0,-.30,.91);
         shots.push({root,beam,tail,body,flame,start:new T.Vector3(),end:new T.Vector3(),
-          previous:new T.Vector3(),age:0,life:0});
+          age:0,life:0});
       }
       for (let i=0;i<BURST_COUNT;i++) {
         const root = new T.Group();
@@ -7771,11 +8017,15 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
         const flash = glow(root,0xff8444,0,0,0,1);
         const core = part(root,"sphere",additive(0xffc789),0,0,0,1,1,1);
         const ring = part(root,"shock",additive(0xff9b5c),0,0,0,1,1,1);
-        const sparks = particleCloud(SPARKS_PER_BURST,.42,T.AdditiveBlending);
+        const wave = part(root,"shock",additive(0x66eaff),0,0,0,1,1,1,0,0,-.18);
+        const flare = glow(root,0xffd691,0,0,.07,1);
+        // The luminous surface faces the viewer even while the wreck is opaque.
+        flare.material.depthTest = flash.material.depthTest = false;
+        const sparks = particleCloud(SPARKS_PER_BURST,.62,T.AdditiveBlending);
         const velocity = new Float32Array(SPARKS_PER_BURST*3);
         root.add(sparks);
         scene.add(root);
-        bursts.push({root,flash,core,ring,sparks,velocity,age:0,life:0,size:1});
+        bursts.push({root,flash,core,ring,wave,flare,sparks,velocity,age:0,life:0,size:1});
       }
       chipPose = new T.Object3D();
       chipColor = new T.Color();
@@ -7797,6 +8047,8 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       scene.add(smokeCloud);
       for (let i=0;i<SMOKE_COUNT;i++) smoke.push({age:1,position:new T.Vector3()});
       shield = part(scene,"sphere",additive(0x44bfff),0,0,0,1,1,1);
+      ripple = part(scene,"shock",additive(0xff5174),0,0,0,1,1,1);
+      ripple.visible = false;
       shield.material.wireframe = true;
       shield.visible = false;
       enemyBeam = part(scene,"box",additive(0xff1537,.86),0,0,0,1,1,1);
@@ -7816,17 +8068,18 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       shot.kind = kind;
       shot.root.name = kind;
       shot.start.copy(start);
-      shot.previous.copy(start);
       shot.end.copy(end);
       shot.target = target;
       shot.age = 0;
-      shot.life = kind === "missile" ? .30 : kind === "laser" ? .115 : .95;
+      shot.life = kind === "missile" ? .155 : kind === "laser" ? .125 : .95;
       shot.smokeAt = 0;
       return shot;
     }
 
     function spawnExplosion3d(pos,size,delay=0,heavy=false) {
-      const burst = activeSlot(bursts);
+      const burst = bursts.find(b => b.age >= b.life) ||
+        bursts.find(b => !b.heavy) || bursts.reduce((a,b) => a.age > b.age ? a : b);
+      burst.ring.material.color.setHex(heavy ? 0xff9854 : 0x69efff);
       burst.root.position.copy(pos);
       burst.size = size;
       burst.age = -delay;
@@ -7863,7 +8116,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       wreck.ship = ship;
       ship.wreckCount++;
       wreck.age = 0;
-      wreck.life = fromHull ? .72 : ship.type === "boss" ? .92 : .34;
+      wreck.life = fromHull ? .72 : ["boss","battleship"].includes(ship.type) ? .92 : .34;
       wreck.parent = fromHull ? mesh.parent : null;
       (wreck.localPosition ??= new T.Vector3()).copy(mesh.position);
       (wreck.localRotation ??= new T.Quaternion()).copy(mesh.quaternion);
@@ -7874,10 +8127,11 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       else hideShipMarkers(ship);
       mesh.visible = true;
       wreck.velocity.set(fromHull ? Math.sign(mesh.position.x || 1)*2.6 : mesh.position.x > 0 ? 4 : -4,
-        fromHull ? 1.9 : -.5,fromHull ? 2.5 : ship.type === "boss" ? -1 : 14);
+        fromHull ? 1.9 : -.5,fromHull ? 2.5 : ["boss","battleship"].includes(ship.type) ? -1 : 14);
     }
 
     function hideShipMarkers(ship) {
+      if (ship.aegis) ship.aegis.visible = ship.aegis.userData.halo.visible = false;
       ship.reticle.visible = ship.dangerRing.visible = false;
       ship.arrival.visible = ship.warpBar.visible = ship.flash.visible = false;
       if (ship.warpStreaks) for (const bar of ship.warpStreaks) bar.visible = false;
@@ -7886,9 +8140,11 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     function strike(shot) {
       const {type,destroy,ship,segment} = shot;
       const boss = type === "boss";
-      const heavy = destroy || shot.kind === "missile";
+      const capital = boss || type === "battleship";
+      if (destroy && !motionReduced.matches) shake = capital ? .092 : .048;
+      const heavy = destroy;
       spawnExplosion3d(shot.end,boss ? (destroy ? 3.9 : 1.1) :
-        destroy ? (type === "battleship" ? 3 : type === "cruiser" ? 2.4 : 1.48) : heavy ? 1.27 : .63,0,heavy);
+        destroy ? (type === "battleship" ? 4.2 : type === "cruiser" ? 2.4 : 1.48) : .77,0,heavy);
       if (ship && ships.get(shot.target) === ship && !ship.retired) {
         ship.hitAge = 0;
         ship.visibleProgress = Math.max(ship.visibleProgress,segment+1);
@@ -7898,7 +8154,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
         releaseShipEffect(ship);
         shot.armor = null;
       }
-      if (boss && destroy) {
+      if (capital && destroy && !motionReduced.matches) {
         for (let i=0;i<4;i++) {
           destination.copy(shot.end);
           destination.x += (i-1.5)*2.25;
@@ -7908,7 +8164,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       }
       if (shot.wreck) {
         const wreckShip = shot.wreck;
-        if (boss) {
+        if (capital) {
           for (const plate of wreckShip.plating) spawnDebris3d(wreckShip,plate,true);
           spawnDebris3d(wreckShip,wreckShip.root,false);
         } else {
@@ -7928,7 +8184,8 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
           destination.copy(ships.get(target).root.position).add(shot.offset);
           shot.end.lerp(destination,Math.min(1,dt*18));
         }
-        shot.age += dt;
+        // Ensure a visible beam even after a slow frame.
+        shot.age += shot.age === 0 ? Math.min(dt,.08) : dt;
         if (shot.age >= shot.life) {
           root.visible = false;
           if (kind !== "tracer") strike(shot);
@@ -7937,33 +8194,33 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
         }
         const progress = shot.age/shot.life;
         root.visible = true;
-        root.position.lerpVectors(shot.start,shot.end,progress);
-        if (missile) {
-          root.position.x += shot.side*Math.sin(progress*Math.PI)*1.75;
-          root.position.y += Math.sin(progress*Math.PI)*1.05;
+        if (kind !== "tracer") {
+          shot.start.set(.83*shot.side,-.02,-.86);
+          player.hull.localToWorld(shot.start);
         }
-        direction.subVectors(root.position,shot.previous);
+        root.position.lerpVectors(shot.start,shot.end,progress);
+        direction.subVectors(root.position,shot.start);
         if (direction.lengthSq() > 1e-6) root.lookAt(destination.copy(root.position).add(direction));
-        shot.previous.copy(root.position);
-        body.visible = flame.visible = missile;
-        beam.visible = tail.visible = !missile;
-        if (missile) {
-          flame.material.opacity = .82;
-          if (shot.age >= shot.smokeAt) {
-            for (let i=0;i<(low ? 2 : 5);i++) {
-              const puff = smoke[smokeCursor++ % SMOKE_COUNT];
-              puff.position.copy(root.position).addScaledVector(direction,-i*.18);
-              puff.age = 0;
-            }
-            shot.smokeAt = shot.age+.025;
-          }
-        } else {
-          const tracer = kind === "tracer";
-          beam.material.color.setHex(tracer ? 0xff783e : laserColor);
-          tail.material.color.copy(beam.material.color);
-          beam.scale.set(tracer ? .035 : .062,tracer ? .035 : .062,tracer ? .75 : 2.25);
-          tail.scale.set(.091,.091,tracer ? 1.15 : 3.65);
-          tail.position.z = -tail.scale.z*.54;
+        const tracer = kind === "tracer";
+        const tier = tracer ? 0 : shot.tier;
+        const thickness = tracer ? .035 : .042+tier*.016;
+        const length = tracer ? .75 : shot.start.distanceTo(root.position);
+        body.visible = missile;
+        flame.visible = !tracer;
+        beam.visible = tail.visible = true;
+        beam.material.color.setHex(tracer ? 0xff783e : 0xfaffff);
+        tail.material.color.set(tracer ? 0xff783e : COMBO_COLORS[tier]);
+        beam.scale.set(thickness,thickness,length);
+        tail.scale.set(thickness*3.4,thickness*3.4,length);
+        beam.position.z = tail.position.z = -length*.5;
+        tail.material.opacity = tracer ? .32 : .45+.17*Math.sin(Math.PI*progress);
+        flame.material.color.copy(tail.material.color);
+        flame.scale.setScalar(1.12+tier*.34);
+        if (missile && !low && shot.age >= shot.smokeAt) {
+          const puff = smoke[smokeCursor++ % SMOKE_COUNT];
+          puff.position.copy(root.position);
+          puff.age = 0;
+          shot.smokeAt = shot.age+.025;
         }
       }
     }
@@ -7977,14 +8234,19 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
         if (!burst.root.visible) continue;
         const t = burst.age/burst.life;
         const fade = 1-t;
-        const radius = burst.size*(.75+t*2.5);
-        burst.flash.material.opacity = fade**2*.75;
+        const radius = burst.size*(.85+t*(burst.heavy ? 3.9 : 2.5));
+        burst.flash.material.opacity = fade**2*(burst.heavy ? 1 : .67);
         burst.flash.scale.set(radius*1.45,radius*1.45,1);
         burst.core.material.opacity = fade**5*.69;
         burst.core.scale.setScalar(radius*.66);
         burst.ring.quaternion.copy(camera.quaternion);
         burst.ring.scale.setScalar(radius);
         burst.ring.material.opacity = fade**2*.67;
+        burst.wave.visible = burst.heavy && !low;
+        burst.wave.scale.set(radius*1.84,radius*.67,1);
+        burst.wave.material.opacity = .74*fade**3;
+        burst.flare.scale.set(radius*(burst.heavy ? 3.8 : 2.6),radius*.18,1);
+        burst.flare.material.opacity = fade**3;
         burst.sparks.material.opacity = fade;
         const points = burst.sparks.geometry.attributes.position;
         const colors = burst.sparks.geometry.attributes.color;
@@ -7994,6 +8256,10 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
           const k = i*3;
           const speed = burst.age*burst.size*(burst.heavy ? 5.1 : 6.3);
           points.setXYZ(i,burst.velocity[k]*speed,burst.velocity[k+1]*speed,burst.velocity[k+2]*speed);
+          if (i%4 === 0) {
+            colors.setXYZ(i,.26,.87,1);
+            continue;
+          }
           const warmth = Math.min(1,t+i/count*.54);
           colors.setXYZ(i,flameStart.r+(flameEnd.r-flameStart.r)*warmth,
             flameStart.g+(flameEnd.g-flameStart.g)*warmth,flameStart.b+(flameEnd.b-flameStart.b)*warmth);
@@ -8041,12 +8307,16 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       points.needsUpdate = colors.needsUpdate = true;
       smokeCloud.geometry.setDrawRange(0,count);
       damageAge += dt;
-      shield.visible = damageAge < .31;
+      ripple.visible = shield.visible = damageAge < .31;
       if (shield.visible) {
         shield.position.copy(player.root.position);
         shield.position.z -= .68;
         shield.scale.set(2.55+damageAge*2.2,1.54+damageAge,1.18);
-        shield.material.opacity = .51*(1-damageAge/.31);
+        shield.material.opacity = .36*(1-damageAge/.31);
+        ripple.position.copy(player.root.position);
+        ripple.position.z += .33;
+        ripple.scale.set(1.55+damageAge*6,.62+damageAge*3,1);
+        ripple.material.opacity = .93*(1-damageAge/.31);
       }
     }
 
@@ -8074,11 +8344,11 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
         destination = new T.Vector3();
         direction = new T.Vector3();
         geometry = {
-          box:new T.BoxGeometry(), cone:new T.ConeGeometry(.5,1,5), tube:new T.CylinderGeometry(.5,.5,1,8),
+          blade:bladeGeometry(), box:new T.BoxGeometry(), cone:new T.ConeGeometry(.5,1,5), tube:new T.CylinderGeometry(.5,.5,1,8),
           diamond:new T.OctahedronGeometry(.5), sphere:new T.SphereGeometry(.5,16,10),
           ring:new T.TorusGeometry(.5,.041,5,24), orbit:new T.RingGeometry(.40,.50,40),
           rock:new T.IcosahedronGeometry(.5), chip:new T.TetrahedronGeometry(.5),
-          shock:new T.RingGeometry(.46,.50,32)
+          shock:new T.RingGeometry(.488,.50,80)
         };
         geometry.orbit.rotateX(-Math.PI*.43);
         materials = new Map();
@@ -8097,9 +8367,12 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
         cornersTexture = markerTexture(true);
         flameStart = new T.Color(0xfff3bd);
         flameEnd = new T.Color(0xf13a18);
-        const sun = new T.DirectionalLight(0xffe4d2,1.01);
+        const sun = new T.DirectionalLight(0xffbd87,1.52);
         sun.position.set(-3,5,4);
-        rim = new T.DirectionalLight(0x659dff,.48);
+        violetLight = new T.DirectionalLight(0xab54ff,1.22);
+        violetLight.position.set(-4,2,-5);
+        scene.add(violetLight);
+        rim = new T.DirectionalLight(0x42e4ff,1.94);
         rim.position.set(2,-2,-5);
         rim.visible = !low;
         scene.add(new T.AmbientLight(0x9dbcf7,.28),sun,rim);
@@ -8231,7 +8504,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       const arriving = 1-enemy.entry;
       ship.hitAge += dt;
       const recoil = Math.max(0,1-ship.hitAge/.18);
-      ship.root.position.set(x,y,-depth-recoil*.44);
+      ship.root.position.set(x,y,-depth-(reduced ? 0 : recoil*.44));
       if (enemy.slot != null) ship.root.position.applyMatrix4(camera.matrixWorld);
       if (!boss) {
         ship.root.rotation.y += (Math.PI+.035*velocityX-ship.root.rotation.y)*(enemy.entry < 1 ? 1 : damping);
@@ -8317,6 +8590,12 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       const contraction = 1+clamp(1-(g.time-g.lockAt)/.25,0,1)*.18;
       ship.reticle.scale.set((boss ? 4.25 : 2.25)*contraction,(boss ? 1.65 : 1.4)*contraction,1);
       ship.reticle.material.opacity = .91;
+      if (ship.aegis) {
+        ship.aegis.visible = ship.aegis.userData.halo.visible = true;
+        ship.aegis.material.opacity = .53+pulse*3+recoil*.29;
+        ship.aegis.scale.set(6.8+recoil,2.9+recoil,1);
+        ship.aegis.rotation.z = -.12+(reduced ? 0 : .12*Math.sin(g.motionTime*1.7));
+      }
       ship.flash.visible = recoil > 0;
       ship.flash.material.opacity = recoil*.50;
       if (ship.flashing !== ship.flash.visible) {
@@ -8383,8 +8662,16 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       const count = low ? STAR_COUNT/2 : STAR_COUNT;
       const points = stars.geometry.attributes.position;
       const lines = streaks.geometry.attributes.position;
-      const advance = dt*(reduced ? 3 : 12+g.speed*15+pulse*52);
-      const length = reduced ? 0 : 3.8+g.speed*4+pulse*17;
+      const tier = comboTier(g.combo || 0);
+      const drift = reduced ? 0 : Math.sin(g.motionTime*.14);
+      const extent = 410;
+      sky.scale.set(extent*Math.max(1.4,camera.aspect),extent,1);
+      sky.position.x = drift*13-yaw*19;
+      sky.position.y = drift*5;
+      aurora.position.set(-46+drift*38,-12+drift*11,-150);
+      aurora.material.opacity = .19+.12*drift+pulse*.16;
+      const advance = dt*(reduced ? 3 : 12+g.speed*15+pulse*52+tier*5);
+      const length = reduced ? 0 : 1.4+g.speed*1.6+pulse*10+tier*1.25;
       if (flightDebug) g.streakLength = length;
       let segments = 0;
       for (let i=0; i<count*3; i+=3) {
@@ -8401,8 +8688,8 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       points.needsUpdate = lines.needsUpdate = true;
       stars.geometry.setDrawRange(0,count);
       streaks.geometry.setDrawRange(0,segments*2);
-      streaks.material.opacity = clamp(.32+g.speed*.10+pulse*.35,.32,.87);
-      scenery.position.z = -122+(g.debrisTime*2.1)%25;
+      streaks.material.opacity = clamp(.12+g.speed*.045+pulse*.27,.12,.65);
+      scenery.position.set(drift*4-yaw*10,drift*1.5,-107+drift*8);
       rocks.forEach((rock,i) => {
         rock.visible = !reduced && (!low || i<4);
         rock.position.z += advance*(.63+i%3*.1);
@@ -8419,7 +8706,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       bank += (-aim*.65-bank)*damping;
       recoil *= Math.exp(-dt*18);
       shake *= Math.exp(-dt*19);
-      const vibration = reduced || g.passage ? 0 : shake;
+      const vibration = reduced ? 0 : shake*(g.passage ? .42 : 1);
       if (flightDebug) g.cameraShake = vibration;
       fov = reduced ? 65 : fov+((65+(g.passage ? warp : pulse)*5.4)-fov)*damping;
       camera.fov = fov;
@@ -8429,9 +8716,9 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       camera.updateMatrixWorld();
       const depth = 3.55;
       const heightAtShip = depth*Math.tan(fov*Math.PI/360);
-      const shipScale = .66;
+      const shipScale = Math.min(.52,camera.aspect*.65);
       player.root.scale.setScalar(shipScale);
-      player.root.position.set(yaw*.69,-heightAtShip*.645,-depth+recoil);
+      player.root.position.set(yaw*.69,-heightAtShip*.55,-depth+recoil);
       player.root.rotation.set(0,-yaw,bank);
       player.arrival.visible = player.warpBar.visible = player.reticle.visible = player.dangerRing.visible = false;
       player.beacon.visible = !low;
@@ -8441,12 +8728,17 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       player.flash.scale.set(.83,.83,1);
       player.flash.material.opacity = clamp(recoil*7,0,1);
       for (const jet of player.jets) {
-        const length = .68+g.speed*.46+pulse*1.24;
+        const tier = comboTier(g.combo || 0);
+        const length = .48+g.speed*.19+pulse*.55+tier*.17+(reduced ? 0 : .07*Math.sin(g.motionTime*35));
+        jet.halo.material.color.setHex(engineColors[tier]);
+        jet.flame.material.color.copy(jet.halo.material.color);
+        jet.flame.scale.x = jet.flame.scale.z = jet.size*(.52+tier*.13);
         jet.flame.scale.y = length;
         jet.flame.position.z = jet.z+jet.size*.85+length*.49;
-        jet.halo.visible = !low;
-        jet.halo.material.opacity = .8;
-        jet.halo.scale.set(jet.size*3.8,length*1.46,1);
+        jet.halo.visible = true;
+        jet.halo.material.opacity = .69+.10*tier;
+        jet.halo.position.z = jet.z+jet.size+.15*length;
+        jet.halo.scale.set(jet.size*(3.1+tier*.21),length*1.42,1);
       }
     }
 
@@ -8511,13 +8803,14 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       drawTagTethers(ink,ordered);
       drawSprintStreaks(ink,ordered);
 
+      drawEnergyEdge(ink,width,height);
       ink.font = "bold 18px system-ui";
       ink.fillStyle = "#fff9bc";
       for (const effect of g.damage) {
         destination.set(effect.x,-effect.y,-effect.z*Z_SCALE);
         if (!projectToScreen(destination,damageScreen)) continue;
         ink.globalAlpha = Math.max(0,1-effect.age*2);
-        ink.fillText("−"+effect.amount,damageScreen.x+7,damageScreen.y-14-effect.age*42);
+        drawDamageText(ink,effect,damageScreen.x,damageScreen.y);
       }
       ink.globalAlpha = 1;
       return true;
@@ -8527,13 +8820,13 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       gpu.render(scene,camera);
     }
 
-    function spawnLaser3d(enemy,destroy) {
+    function spawnLaser3d(enemy,destroy,partial=false) {
       const ship = ships.get(enemy);
       if (!ship) return;
       muzzleSide = flight.shotSide;
       origin.set(.83*muzzleSide,-.02,-.86);
       player.hull.localToWorld(origin);
-      const segment = enemy.progress-1;
+      const segment = partial ? enemy.progress : enemy.progress-1;
       const pod = ship.pods[segment];
       if (pod?.parent === ship.hull) pod.getWorldPosition(destination);
       else {
@@ -8550,8 +8843,9 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       shot.type = enemy.type;
       shot.destroy = destroy;
       shot.ship = ship;
-      shot.segment = segment;
-      if (!destroy && pod?.parent === ship.hull) {
+      shot.tier = comboTier(flight.combo);
+      shot.segment = partial ? -1 : segment;
+      if (!partial && !destroy && pod?.parent === ship.hull) {
         ship.wreckCount++;
         shot.armor = pod;
       }
@@ -8571,6 +8865,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     }
 
     function miss() {
+      damageAge = 0;
       muzzleSide = flight.shotSide;
       recoil = .04;
     }
@@ -8601,7 +8896,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     function pause() {
       shake = recoil = 0;
       damageAge = 1;
-      shield.visible = false;
+      ripple.visible = shield.visible = false;
       for (const shot of shots) clearShot(shot);
       for (const burst of bursts) {
         burst.age = burst.life;
@@ -8623,6 +8918,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       function collect(node) {
         if (node.geometry && !node.isSprite) geometries.add(node.geometry);
         if (node.material) paints.add(node.material);
+        if (node.userData.paint) paints.add(node.userData.paint);
       }
       if (gpu && shield) pause();
       if (chips) for (const mesh of chips) mesh.dispose();
@@ -8631,6 +8927,8 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       for (const pool of pools.values()) for (const ship of pool) ship.root.traverse(collect);
       for (const geo of geometries) geo.dispose();
       for (const paint of paints) paint.dispose();
+      skyMap?.dispose();
+      skyMap = sky = aurora = violetLight = ripple = null;
       glowTexture?.dispose();
       ringTexture?.dispose();
       cornersTexture?.dispose();
@@ -8742,7 +9040,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     g.smoke ||= radialSprite("#201c31df","#42354978");
     g.nebula ||= radialSprite("#7e4eaf24","#465bad16");
     const c = g.ctx;
-    const shake = motionReduced.matches || g.passage ? 0 : g.shake;
+    const shake = motionReduced.matches ? 0 : g.shake*(g.passage ? .42 : 1);
     const sway = motionReduced.matches || g.passage ? 0 : .7+g.speed*.8;
     const jx = Math.sin(g.time*137)*shake + Math.sin(g.motionTime*1.28)*sway;
     const jy = Math.cos(g.time*113)*shake*.58 + Math.cos(g.motionTime*.96)*sway*.6;
@@ -8806,12 +9104,21 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       setDepthFont(enemy);
       const desiredSize = (enemy.line ? w*.48*enemy.holdZ/(g.focal*3.8) : enemy.scale)*entrySize(enemy)*(enemy.line ? 1 : 1+.26*Math.min(1,approachProgress(enemy)/ENEMY_SPRINT_START));
       const hull = ENEMY_HULLS[enemy.type];
-      const palette = enemy.units && g.time-enemy.shieldAt < .16 && !reduced ?
+      const palette = enemy.shieldAt != null && g.time-enemy.shieldAt < .13 && !reduced ?
         CRUISER_HIT_PALETTE : FLIGHT_PALETTES[enemy.type];
       const roll = enemy.aim?.roll ?? 0;
       if (flightDebug) enemy.roll = roll;
       const hullSize = drawMesh(c,hull,palette,enemy.drawX,enemy.drawY,enemy.z,
         desiredSize,yaw,-.18,roll,[(enemy.line ? w*.42 : battleship ? w*.34 : Infinity)/zoom,limit/zoom],thrust);
+      if (battleship) {
+        c.save();
+        c.strokeStyle = "#ffd486";
+        c.lineWidth = 1.6;
+        c.beginPath();
+        c.ellipse(px,py,scale*hullSize*2.35,scale*hullSize*.86,.13*Math.sin(time),0,Math.PI*2);
+        c.stroke();
+        c.restore();
+      }
       if (locked) lockBounds = projectedHullBounds(hull.projected);
       const danger = updateDangerTag(enemy,closest);
       const prominent = danger && enemy === closest;
@@ -8889,6 +9196,8 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     const [playerX,playerY,playerScale] = project(...player);
     drawBlastLight(c,playerX,playerY,playerScale*size);
     drawOverdrive(c,player,size,time);
+    const shieldAge = Math.min(g.time-g.warningAt,g.time-g.impactUntil+IMPACT_FLASH_DURATION);
+    if (shieldAge >= 0 && shieldAge < .32) drawShield(c,playerX,playerY,playerScale*size*1.5,shieldAge);
     drawEffects(c);
     c.restore();
     compositeBloom(c,w,h);
@@ -8897,14 +9206,15 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     drawWarp(c,w,h);
     drawTagTethers(c,ordered);
     drawSprintStreaks(c,ordered);
+    drawEnergyEdge(c,w,h);
     c.save();
     c.setTransform(camera);
     c.font = "bold 18px system-ui";
     c.fillStyle = "#fff9bc";
     for (const effect of g.damage) {
       const [x,y] = project(effect.x,effect.y,effect.z);
-      c.globalAlpha = 1-effect.age*2;
-      c.fillText("−"+effect.amount,x+7,y-14-effect.age*42);
+      c.globalAlpha = Math.max(0,1-effect.age*2);
+      drawDamageText(c,effect,x,y);
     }
     c.globalAlpha = 1;
     if (lockBounds) drawTargetLock(c,lockBounds);
@@ -9351,7 +9661,10 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     for (let i = effects.length - 1; i >= 0; i--) {
       const effect = effects[i];
       effect.age += dt;
-      if (effect.age >= lifetime(effect)) effects.splice(i,1);
+      if (effect.age >= lifetime(effect)) {
+        if (effect.particles) recycleBurst(effect);
+        effects.splice(i,1);
+      }
     }
   }
 
@@ -9372,7 +9685,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       if (g.shake < .015) g.shake = 0;
       ageEffects(g.lasers,dt,() => .23);
       ageEffects(g.bursts,dt,burst => .42+burst.span*.65);
-      ageEffects(g.damage,dt,() => .5);
+      ageEffects(g.damage,dt,effect => effect.bonus ? 1.15 : .5);
       if (g.phase === "active") {
         // Both gameplay clocks advance by the same clamped step. Hit-stop only slows movement.
         tickFlight(dt-freeze,dt);
@@ -9421,7 +9734,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
   const CHECKPOINT_FIELDS = [
     "time","motionTime","hp","score","combo","bestCombo","kills","bossKills","errors","wrongPicks",
     "lastKillAt","reactionKill","reactionSumMs","reactionCount","consecutiveErrors","correct","scoredUnits","completed","required","playedTime","wave",
-    "topic","queue","cruiserQueue","usedExtras","cruiserBudget","battleshipAt","unspawned","spawned","openingLeft","spawnAt","nextWaveAt","warningUntil",
+    "topic","queue","cruiserQueue","usedExtras","cruiserBudget","battleshipAt","unspawned","spawned","openingLeft","spawnAt","sentenceSpawnAt","nextWaveAt","warningUntil",
     "speed","slowUntil","lastImpactAt","shotSide","pulseAt","frenzyUntil","dangerAt"
   ];
 

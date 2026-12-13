@@ -66,7 +66,7 @@ const finish = (page, extra = {}) => page.evaluate(extra => {
     await p0.keyboard.press('Escape');
     assert.equal(await p0.locator('#sortie-progress-tip').isHidden(), true);
     assert.equal(await p0.evaluate(() => __flightDebug.phase), 'ended');
-    // Enter inert, Space advances
+    // Enter and Space inert, click advances
     await p0.keyboard.press('Enter');
     assert.equal(await p0.evaluate(() => __flightDebug.phase), 'ended');
     await p0.evaluate(() => document.activeElement?.blur());
@@ -78,6 +78,8 @@ const finish = (page, extra = {}) => page.evaluate(extra => {
     assert.match(challenge, /綜合分數 [\d,]{4,}/);
     assert.match(challenge, /三星|二星|一星/);
     await p0.keyboard.press('Space');
+    assert.equal(await p0.evaluate(() => __flightDebug.phase), 'ended');
+    await p0.locator('#flight-next').click();
     await p0.waitForFunction(() => __flightDebug.phase === 'active');
     assert.deepEqual(p0.logs, []);
     // best-run stored with total, legacy compatibility

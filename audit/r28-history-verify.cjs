@@ -189,6 +189,8 @@ async function result(browser, phone) {
   assert.equal(await page.evaluate(() => __flightDebug.phase),'ended');
   await page.evaluate(() => document.activeElement.blur());
   await page.keyboard.press('Space');
+  assert.equal(await page.evaluate(() => __flightDebug.phase), 'ended');
+  await page.locator('#flight-next').click();
   await page.waitForFunction(() => __flightDebug.phase === 'active');
   assert.deepEqual(page.errors,[]);
   await page.close();

@@ -80,7 +80,7 @@ async function results(browser) {
   await page.keyboard.up('Enter');
   assert.equal(await phase(page), 'ended');
   await enterGuard(page, '#flight-next');
-  assert.match(await page.locator('#flight-next').textContent(), /Space/);
+  assert.doesNotMatch(await page.locator('#flight-next').textContent(), /Space/);
   await page.locator('text[data-axis=speed]').hover();
   await checkTip(page, /每分鐘/);
   await page.locator('.sortie-zones [data-axis=accuracy]').hover();
@@ -89,6 +89,8 @@ async function results(browser) {
   await checkTip(page, /切換反應速度/);
   await shot(page, 'radar-tooltip');
   await page.keyboard.press('Space');
+  assert.equal(await page.evaluate(() => __flightDebug.phase), 'ended');
+  await page.locator('#flight-next').click();
   assert.equal(await phase(page), 'active');
   assert.equal(await page.evaluate(() => __flightDebug.lessonIndex), 14);
   await finish(page);
@@ -105,6 +107,8 @@ async function results(browser) {
   await phone.locator('text[data-axis=pick]').tap();
   await checkTip(phone, /鍵位模式不適用/);
   await phone.keyboard.press('Space');
+  assert.equal(await phone.evaluate(() => __flightDebug.phase), 'ended');
+  await phone.locator('#flight-start').click();
   assert.equal(await phase(phone), 'active');
   await finish(phone);
   await phone.locator('#flight-start').click();
