@@ -108,7 +108,7 @@ button { cursor:pointer; }
   box-sizing:border-box; min-width:56px; max-width:calc(100cqw - 16px);
   padding:3px 7px; border:3px solid #38c8e0; border-radius:8px;
   background:#030916; z-index:1; color:#fff; text-align:center; line-height:1.15;
-  box-shadow:0 0 11px #10b7ff80;
+  box-shadow:0 0 11px #10b7ff80,0 0 16px 7px #02040a99;
   transform-origin:top left;
   transform:translate3d(var(--x,0px),var(--y,0px),0) scale(var(--tag-scale,1));
 }
@@ -130,7 +130,7 @@ button { cursor:pointer; }
   -webkit-text-stroke:3px #051020; text-shadow:0 0 10px #6bdcff99;
 }
 .flight-tag.locked {
-  --tag-scale:1.25; z-index:2; border-color:#fff196; box-shadow:0 0 16px #ffd950a0;
+  --tag-scale:1.25; z-index:2; border-color:#fff196; box-shadow:0 0 16px #ffd950a0,0 0 19px 9px #02040aac;
   max-width:calc((100cqw - 16px) / 1.25);
 }
 .flight-tag.locked strong { font-size:30px; }
@@ -961,6 +961,8 @@ html,body { margin:0; background:#030818; color:#edfaff; }
 }
 #view-game :is(.settings-fields,#flight-panel[data-view=endless]) :is(select,#endless-goal,#flight-difficulty-control) { flex:1; min-width:0; border-radius:6px; max-width:100% }
 #flight-difficulty { width:100% }
+.endless-long { grid-column:1/-1; cursor:pointer; min-height:32px }
+#endless-long-sentences { width:21px; height:21px; margin:0; accent-color:var(--ice); cursor:pointer }
 .endless-difficulty { grid-column:1/-1; border-radius:8px }
 #view-game #flight-panel[data-view=endless] .flight-actions:last-of-type { background:none; box-shadow:none; padding:0; border:none }
 #view-game :is(#flight-panel[data-view=endless],#flight-settings) button { border-radius:8px }
@@ -2452,7 +2454,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
         topic: "mix",
         hideKeyboard: false,
         flightDifficulty: "standard",
-        endlessDifficulty: 50,
+        endlessDifficulty: 50, endlessLongSentences:true,
         hideFeedback: false,
         hideZhuyin: false,
         showKeyboardPosition: false,
@@ -3686,6 +3688,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
             <option value="sentence">中文輸入法 · 句子</option>
           </select></label>
           ${topicPicker("endless-topic")}
+          <label class="endless-long"><input type="checkbox" id="endless-long-sentences">加入長句子（大戰艦）</label>
           <label class="endless-difficulty"><span>無盡難度</span>
             <output id="endless-difficulty-value" for="endless-difficulty" aria-live="off"></output>
             <input id="endless-difficulty" type="range" min="1" max="100" step="1"
@@ -3702,6 +3705,19 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
         <p>常見錯字的鍵位練習會採用內建注音字表中的字。</p>`;
       const input = $("endless-input");
       input.value = ["raw","sentence"].includes(store.settings.endlessInput) ? store.settings.endlessInput : "ime";
+      const sentences = $("endless-long-sentences");
+      sentences.checked = store.settings.endlessLongSentences !== false;
+      const syncSentences = () => {
+        if (!sentences.checked && input.value === "sentence") input.value = "ime";
+        input.querySelector('[value="sentence"]').disabled = !sentences.checked;
+      };
+      syncSentences();
+      sentences.onchange = () => {
+        syncSentences();
+        store.settings.endlessLongSentences = sentences.checked;
+        store.settings.endlessInput = input.value;
+        saveStore();
+      };
       const picker = $("endless-topic");
       picker.parentElement.hidden = input.value === "raw";
       picker.onchange = () => setTopic(picker.value);
@@ -4447,7 +4463,9 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     showFlightRenderer(renderer3d.init($("flight-stage")));
     flightEffect("reset");
     resetFlightInput("start");
+    g.longSentences = mission.endless && store.settings.endlessLongSentences !== false;
     g.pool = missionPool(mission,g.topic);
+    if (mission.endless && !g.longSentences) g.pool = g.pool.filter(text => text.length < SENTENCE_LENGTH);
     g.queue = nextFlightQueue(g);
     const maxLength = lessonIndex === 12 ? 2 : g.hanKeys ? 3 : 4;
     g.cruiserPool = topicWords(mission.type === "word" ? g.topic : "mix").filter(word =>
@@ -6608,7 +6626,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
 
   function spawnBattleship() {
     const g = flight;
-    if (g.phase !== "active" || !g.mission.endless ||
+    if (g.phase !== "active" || !g.longSentences ||
         escortCount(g) > SENTENCE_ESCORT_LIMIT || g.enemies.some(enemy => enemy.type === "battleship")) return;
     const room = spawnRoom();
     if (room.load < 1 || room.slots < 1) return;
@@ -6910,7 +6928,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     } else {
       g.capacity = flightCapacity();
       if (g.unspawned && enemyLoad() + 1 <= g.capacity) {
-        const due = g.mission.endless && g.playedTime >= g.battleshipAt &&
+        const due = g.longSentences && g.playedTime >= g.battleshipAt &&
           !g.enemies.some(enemy => enemy.type === "battleship");
         // Let existing escorts leave before admitting a flagship. Never despawn live targets.
         const crowded = due && escortCount(g) > SENTENCE_ESCORT_LIMIT;
@@ -7027,8 +7045,8 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
   }
 
   function playerSize() {
-    if (flight.width >= 540) return 1.23;
-    return flight.phase === "ready" ? .93 : 1.13;
+    // Leave room for both engine nozzles and their wakes below the aiming point.
+    return Math.min(.78,.49*flight.height/flight.focal);
   }
 
   const spaceHash = (x,y) => {
@@ -7046,84 +7064,187 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     return (a+(random(i+1,j)-a)*u)*(1-v) + (b+(random(i+1,j+1)-b)*u)*v;
   }
 
-  function buildBackdrop(w=flight.width,h=flight.height,low=flight.low,skyOnly=false) {
-    const noise = spaceNoise, random = spaceHash;
-    function canvas(width,height) {
-      const layer = document.createElement("canvas");
-      layer.width = Math.ceil(width);
-      layer.height = Math.ceil(height);
-      return layer;
-    }
-    const richSky = skyOnly || flight.panel === "bridge";
-    const base = canvas(w,h);
-    const c = base.getContext("2d");
-    // Sample the continuous clouds at reduced resolution. Stars are painted at full size below.
-    const clouds = canvas(Math.min(skyOnly ? (low ? 384 : 960) : low ? 220 : 480,w),Math.min(skyOnly ? (low ? 216 : 540) : low ? 140 : 320,h));
-    const ctx = clouds.getContext("2d");
-    const pixels = ctx.createImageData(clouds.width,clouds.height);
-    for (let y = 0; y < clouds.height; y++) {
-      for (let x = 0; x < clouds.width; x++) {
-        const u = x/clouds.width, v = y/clouds.height;
-        const broad = noise(u*7+11,v*6);
-        const detail = noise(u*42,v*28+26);
-        const filaments = noise(u*85+detail,v*63+broad);
-        const distance = v-.79+u*.56+.045*Math.sin(u*9)+.026*(detail-.5)+.009*(filaments-.5);
-        const dust = Math.exp(-Math.pow((distance+(broad-.5)*.19+(detail-.5)*.056)/.045,2));
-        const band = Math.exp(-Math.pow(distance/(.087+broad*.12),2));
-        const glow = 34*band*(.30+.48*broad+.22*detail)*(1-.85*dust);
-        const warm = Math.exp(-(((u-.24)/.19)**2+((v-.57)/.19)**2))*broad*12;
-        const cool = Math.exp(-(((u-.73)/.20)**2+((v-.26)/.16)**2))*detail*10;
-        const grain = random(x,y)*2;
-        const p = 4*(y*clouds.width+x);
-        const mist = glow*(.6+detail*.9+filaments*.5);
-        const violet = .5+.5*Math.sin(11*u+broad*3);
-        pixels.data[p] = 3+mist*(.24+violet*1.18)+warm+grain;
-        pixels.data[p+1] = 6+mist*(1.52-violet*.94)+cool+grain;
-        pixels.data[p+2] = 19+mist*2.95+warm+cool+grain;
-        if (richSky) {
-          const turbulence = noise(19*u+3*broad,17*v+detail)+.56*noise(95*u+3*detail,72*v+filaments)+.3*noise(325*u,193*v);
-          const ridge = distance+.17*(broad-.5)+.08*(turbulence-.9);
-          const wisps = Math.pow(turbulence,3)*Math.exp(-Math.abs(ridge)*9)*(1-.94*Math.exp(-Math.abs(ridge)*58));
-          const gold = Math.exp(-((u-.25)**2+(v-.37)**2)*34)*turbulence**3;
-          const blue = .5+.5*Math.sin(u*14+2*broad);
-          pixels.data[p] += (46-42*blue)*wisps+74*gold;
-          pixels.data[p+1] += (8+61*blue)*wisps+32*gold;
-          pixels.data[p+2] += 65*wisps+8*gold;
+  // Periodic six-octave fBm. Cache the scalar field, not a full-size copy of each sky.
+  let skyNoiseTile;
+  function skyFbm(x,y) {
+    if (!skyNoiseTile) {
+      skyNoiseTile = new Float32Array(512*512);
+      for (let n=8;n<=256;n*=2) {
+        const grid = new Float32Array(n*n);
+        for (let i=0;i<grid.length;i++) grid[i] = (spaceHash(i,n)-.5)*8/n;
+        for (let j=0;j<512;j++) {
+          const row = j*n/512, a = Math.floor(row)*n, b = (a+n)%grid.length;
+          let v = row%1;
+          v *= v*(3-2*v);
+          for (let i=0;i<512;i++) {
+            const col = i*n/512, l = Math.floor(col), r = (l+1)%n;
+            let u = col%1;
+            u *= u*(3-2*u);
+            skyNoiseTile[j*512+i] += (grid[a+l]*(1-u)+grid[a+r]*u)*(1-v)+(grid[b+l]*(1-u)+grid[b+r]*u)*v;
+          }
         }
-        pixels.data[p+3] = 255;
       }
+    }
+    x *= 64; y *= 64;
+    const i = Math.floor(x), j = Math.floor(y), u = x-i, v = y-j;
+    const a = (j&511)*512, b = ((j+1)&511)*512, l = i&511, r = (i+1)&511;
+    const f = skyNoiseTile;
+    return (f[a+l]*(1-u)+f[a+r]*u)*(1-v)+(f[b+l]*(1-u)+f[b+r]*u)*v;
+  }
+
+  const stellarColors = [
+    [.08,0x9bb0ff,0xaabfff],[.30,0xcad7ff,0xf8f7ff],[.60,0xfff4ea,0xffe8c8],
+    [.88,0xffd2a1,0xffc488],[1,0xffb56c,0xffcc6f]
+  ];
+  function skyLobe(x,y) { return Math.exp(-x*x-y*y); }
+  function galaxy(u,v) { return skyLobe((v-.81+.66*u)/.18,0); }
+  function skyShade(u,v) {
+    const radius = Math.hypot(u-.5,v-.5)*2;
+    const t = Math.min(1,Math.max(0,(radius-.6)/.81));
+    return (1-.60*t*t*(3-2*t))*(1-.48*skyLobe((u-.5)/.26,(v-.45)/.32));
+  }
+
+  const lowSkyCount = 1100;
+  function skyCatalog(count,low,extinction,w,h) {
+    const catalog = [], rand = spaceHash;
+    for (let i=1;catalog.length<count;i++) {
+      const u = rand(i,71), v = rand(i,72);
+      const voids = 1-.8*Math.max(skyLobe((u-.25)/.18,(v-.12)/.17),skyLobe((u-.74)/.16,(v-.84)/.19));
+      const density = (1+4.5*galaxy(u,v))*voids*(.78+.76*skyFbm(u*4,v*3));
+      if (rand(i,73)*8 > density) continue;
+      const k = catalog.length, rank = k%100;
+      const tier = rank===0 ? 2 : rank<10 ? 1 : 0;
+      const spike = !low && (k%500===0 || k%500===200) ? (k%1000===200 ? 4 : 8) : 0;
+      if (spike && (u<.035 || u>.965 || v<.06 || v>.94 || Math.abs(u-.5)<.15)) continue;
+      const temp = rand(i,74)*(spike ? .30 : 1);
+      const type = stellarColors.findIndex(row=>temp<row[0]);
+      const [,a,b] = stellarColors[type], t = rand(i,75);
+      const rgb = [16,8,0].map(s=>Math.round(((a>>s)&255)*(1-t)+((b>>s)&255)*t));
+      const mag = spike ? .85+.15*rand(i,76) : rand(i,76)**3;
+      const size = tier===2 ? 2.2+1.8*mag : tier ? 1.2+mag : .83+.37*mag;
+      const opacity = tier===2 ? .8+.2*mag : tier ? .4+.35*mag : .23+.17*mag;
+      const transmission = extinction[Math.floor(v*h)*w+Math.floor(u*w)]/255;
+      catalog.push({u,v,tier,type,rgb,spike,size,alpha:opacity*transmission*skyShade(u,v)});
+    }
+    return catalog;
+  }
+
+  function paintSkyStars(c,catalog,w,h) {
+    c.save();
+    c.globalCompositeOperation = "lighter";
+    for (const {u,v,size,rgb,alpha,spike,tier} of catalog) {
+      const x = u*w, y = v*h, r = size*.5, color = "rgb("+rgb.join(",")+")";
+      if (tier) {
+        const radius = size*(tier===2 ? 5 : 2);
+        const glow = c.createRadialGradient(x,y,0,x,y,radius);
+        glow.addColorStop(0,color);
+        glow.addColorStop(1,"transparent");
+        c.globalAlpha = alpha*.36;
+        c.fillStyle = glow;
+        c.fillRect(x-radius,y-radius,2*radius,2*radius);
+      }
+      if (spike) {
+        c.globalAlpha = alpha*.83;
+        for (let j=0;j<spike;j++) {
+          const angle = spike===4 ? j*Math.PI/2 : j<6 ? Math.PI/2+j*Math.PI/3 : (j-6)*Math.PI;
+          const length = r*(j<6 ? 10 : 4);
+          const dx = Math.cos(angle)*length, dy = Math.sin(angle)*length;
+          const ray = c.createLinearGradient(x,y,x+dx,y+dy);
+          ray.addColorStop(0,color);
+          ray.addColorStop(1,"transparent");
+          c.strokeStyle = ray;
+          c.beginPath(); c.moveTo(x,y); c.lineTo(x+dx,y+dy); c.stroke();
+        }
+      }
+      c.fillStyle = color;
+      c.globalAlpha = alpha;
+      if (!tier) c.fillRect(x-r,y-r,size,size);
+      else { c.beginPath(); c.arc(x,y,r,0,Math.PI*2); c.fill(); }
+    }
+    c.restore();
+  }
+
+  function bridgeSkyVisible() {
+    return flight.panel==="bridge" && flight.phase==="ready";
+  }
+
+  function buildBackdrop(w=flight.width,h=flight.height,low=flight.low,skyOnly=false) {
+    const bridge = !skyOnly && bridgeSkyVisible();
+    // Keep the wisps isotropic in tall phone views without cropping the composition.
+    const aspect = skyOnly && flight.canvasHeight ? flight.canvasWidth/flight.canvasHeight : w/h;
+    const frequencyX = Math.min(9,Math.max(3.5,aspect*5.5));
+    const clouds = document.createElement("canvas");
+    const W = clouds.width = Math.min(low ? 576 : skyOnly ? 1536 : bridge ? 1152 : 832,Math.ceil(w));
+    const H = clouds.height = Math.min(low ? 324 : skyOnly ? 864 : bridge ? 648 : 468,Math.ceil(h));
+    const ctx = clouds.getContext("2d"), pixels = ctx.createImageData(W,H);
+    const extinction = new Uint8Array(W*H);
+    // Indexed by optical depth, from a hollow cavity to hot dust at the ionization front.
+    const ramp = [0x0a0608,0x2a1206,0x8a3f1e,0xc6702e,0xffb24d,0xffd79a,0xbfe6ff];
+    const lut = new Float32Array(256*3);
+    for (let i=0;i<256;i++) {
+      const pos = i/255*(ramp.length-1), k = Math.min(ramp.length-2,Math.floor(pos)), t = pos-k;
+      for (let j=0;j<3;j++) {
+        const s = 16-j*8;
+        lut[i*3+j] = ((ramp[k]>>s)&255)*(1-t)+((ramp[k+1]>>s)&255)*t;
+      }
+    }
+    for (let y=0;y<H;y++) for (let x=0;x<W;x++) {
+      const u = x/W, v = y/H;
+      const a = bridge ? u-.21 : u, b = bridge ? v+.29 : v;
+      const main = skyLobe((a-.15)/.235,(b-.62)/.255);
+      const east = skyLobe((u-.87)/.19,(v-.16)/.20);
+      const knot = low ? 0 : skyLobe((u-.84)/.135,(v-.59)/.14);
+      const weight = main+east*.96+knot*.66;
+      const px = u*frequencyX, py = v*5;
+      const warp = skyFbm(px,py), curl = skyFbm(px+3.7,py+.38*warp);
+      const sx = px+.48*curl, sy = py+.53*warp;
+      const gas = skyFbm(sx*1.75,sy*1.75);
+      const detail = skyFbm(sx*6+gas,sy*6+curl);
+      const filaments = skyFbm(sx*17+detail,sy*17+gas);
+      const turbulence = gas+.32*detail+.13*filaments;
+      // Blend signed distances before extracting the ridge to avoid seams at lobe boundaries.
+      const sum = main*main+east*east+knot*knot;
+      const surface = (main*main*(b-.70+.36*a)+knot*knot*(v-.64+.35*(u-.84))+east*east*(.18-v-.66*(u-.85)))/sum;
+      const d = surface+.145*turbulence+.12*warp;
+      const ridge = Math.max(0,1-Math.abs(d)*11);
+      const edge = ridge**4;
+      const soot = Math.exp(-Math.abs(d-.078+.05*detail)*24);
+      const veil = Math.min(1,weight*(soot+.6*Math.max(0,.25+detail-gas)));
+      // Multiply both the diffuse emission and the stars behind this dust lane.
+      const pass = 1-.77*veil;
+      const shade = bridge ? 1.36 : skyShade(u,v);
+      const mist = galaxy(u,v)*(.85+warp*.82+gas*.68+detail*.43)*pass;
+      const ember = main*Math.exp(-Math.abs(d-.105)*12)*Math.max(0,.75+detail+filaments*.7)*pass;
+      const light = Math.max(.12,.82+detail*.87+filaments*.52+curl*.59);
+      const cloud = weight*light;
+      const cold = cloud*(.20+.80*Math.exp(-Math.abs(d+.068)*9))*(.14+.86*Math.min(1,Math.max(0,-d*32)))*pass;
+      const heat = Math.min(1,.11+edge*.28+ridge*.22+.15*light+.14*filaments);
+      const index = Math.floor(heat*255)*3;
+      const rim = cloud*(.29+.55*edge+.34*ridge)*(d<0 ? Math.exp(d*48) : 1);
+      const blue = east*east/sum;
+      const grain = spaceHash(x,y);
+      const red = 5+mist*17+ember*83+cold*32+rim*lut[index]*(1-.42*blue);
+      const green = 7+mist*24+ember*27+cold*(133+curl*65)+rim*(lut[index+1]*(1-blue)+.91*blue*lut[index]);
+      const navy = 16+mist*49+ember*11+cold*180+rim*(lut[index+2]*(1-blue)+1.28*blue*lut[index]);
+      const luma = shade*(.213*red+.715*green+.072*navy);
+      // Soft shoulder for diffuse light, limited to 150/255 in display space.
+      const gain = shade*(luma<85 ? 1 : (85+65*(1-Math.exp((85-luma)/65)))/luma);
+      const i = y*W+x;
+      extinction[i] = 255*pass;
+      pixels.data[i*4] = red*gain+grain;
+      pixels.data[i*4+1] = green*gain+grain;
+      pixels.data[i*4+2] = navy*gain+grain;
+      pixels.data[i*4+3] = 255;
     }
     ctx.putImageData(pixels,0,0);
+    const catalog = skyCatalog(low ? lowSkyCount : 2300,low,extinction,W,H);
+    if (skyOnly) return {base:clouds,catalog};
+    const base = document.createElement("canvas");
+    base.width = Math.ceil(w); base.height = Math.ceil(h);
+    const c = base.getContext("2d");
     c.drawImage(clouds,0,0,w,h);
-
-    const count = Math.round(Math.max(280,Math.min(2600,w*h/290))*(low ? .55 : 1));
-    for (let i = 0; i < count; i++) {
-      const layer = i < count*.7 ? 0 : i < count*.93 ? 1 : 2;
-      const x = random(i,51)*w;
-      const spread = random(i,53);
-      const y = layer === 0 && i%3 !== 0 ?
-        h*(.79-x/w*.56-.045*Math.sin(x/w*9)+(spread-.5)*(.15+random(i,47)*.48)) :
-        spread*h;
-      const magnitude = random(i,61)**5;
-      const brightness = Math.min(1,(.15+.80*magnitude)*[.60,.79,1][layer]*(low ? 1.16 : 1));
-      const radius = (.31+.85*magnitude)*[.76,.89,1][layer];
-      const temperature = random(i,63);
-      const color = temperature < .13 ? "178,204,240" : temperature < .82 ? "237,239,232" :
-        temperature < .94 ? "240,220,175" : temperature < .985 ? "233,169,124" : "222,140,124";
-      if (magnitude > .78) {
-        const halo = radius*(low ? 2.5 : 4.8);
-        const glow = c.createRadialGradient(x,y,0,x,y,halo);
-        glow.addColorStop(0,`rgba(${color},${brightness*.29})`);
-        glow.addColorStop(1,`rgba(${color},0)`);
-        c.fillStyle = glow;
-        c.fillRect(x-halo,y-halo,2*halo,2*halo);
-      }
-      c.fillStyle = `rgba(${color},${brightness})`;
-      c.beginPath();
-      c.arc(x,y,radius,0,Math.PI*2);
-      c.fill();
-    }
-    return skyOnly ? base : {base,planet:buildBackdropPlanet(noise)};
+    paintSkyStars(c,catalog,w,h);
+    return {base,bridge,planet:buildBackdropPlanet(spaceNoise)};
   }
 
   function buildBackdropPlanet(noise) {
@@ -7192,12 +7313,18 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     c.lineTo(b[0],b[1]);
   }
 
+  // Keep visual recycling independent of the gameplay random sequence.
+  let warpSeed = 3281;
+  function warpRandom() {
+    return (warpSeed = warpSeed*16807%2147483647)/2147483647;
+  }
+
   function resetWarpStar(star, initial = false) {
-    const angle = Math.random()*Math.PI*2;
-    const radius = .014+Math.random()**1.5*.46;
+    const angle = warpRandom()*Math.PI*2;
+    const radius = .075+warpRandom()*.36;
     star.x = Math.cos(angle)*radius;
     star.y = Math.sin(angle)*radius;
-    star.z = initial ? .24+Math.random()*.76 : .88+Math.random()*.12;
+    star.z = initial ? .24+warpRandom()*.76 : .88+warpRandom()*.12;
   }
 
   function advanceFlightSpeed(dt) {
@@ -7213,7 +7340,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     g.speed += (target-g.speed)*(1-Math.exp(-dt*8));
     g.debrisTime = (g.debrisTime || 0)+dt*g.speed;
     if (g.use3d) return;
-    g.warpStars ||= Array.from({length:264}, (_,i) => {
+    g.warpStars ||= Array.from({length:360}, (_,i) => {
       const star = {layer:i%3};
       resetWarpStar(star,true);
       return star;
@@ -7221,9 +7348,12 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     const count = g.low ? 108 : g.warpStars.length;
     for (let i = 0; i < count; i++) {
       const star = g.warpStars[i];
-      star.z -= dt*g.speed*(.56+star.layer*.18);
+      star.z -= dt*g.speed*(.30+star.layer*star.layer*.29);
       if (star.z < .035 || Math.abs(star.x)/star.z > .61 ||
-          star.y/star.z < -.54 || star.y/star.z > .68) resetWarpStar(star);
+          star.y/star.z < -.54 || star.y/star.z > .68) {
+        resetWarpStar(star);
+        g.warpReturns = (g.warpReturns || 0)+1;
+      }
     }
   }
 
@@ -7231,19 +7361,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     const g = flight;
     if (!g.warpStars || motionReduced.matches) return;
     const pulse = flightPulse();
-    const stars = new Path2D();
     const count = g.low ? 108 : g.warpStars.length;
-    for (let i = 0; i < count; i++) {
-      const {x,y,z,layer} = g.warpStars[i];
-      const dx = x/z*w*zoom, dy = y/z*h*zoom;
-      const distance = Math.hypot(dx,dy);
-      const reach = (12+distance*.26)*(1+layer*.18)*Math.min(2.1,g.speed)*(1+pulse*.85);
-      // A minimum length scales with the viewport, including near the vanishing point.
-      const tail = Math.max(Math.min(w,h)*.047*g.speed,reach);
-      const start = Math.max(.05,1-tail/Math.max(1,distance));
-      stars.moveTo(w*.5+dx*start,h*.43+dy*start);
-      stars.lineTo(w*.5+dx,h*.43+dy);
-    }
     if (!g.backdrop.warpTint) {
       const tint = c.createLinearGradient(0,0,w,0);
       tint.addColorStop(0,"#ffd6ad");
@@ -7255,9 +7373,22 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       g.backdrop.warpTint = tint;
     }
     c.strokeStyle = g.backdrop.warpTint;
-    c.globalAlpha = Math.min(1,.22+g.speed*.45+pulse*.28);
-    c.lineWidth = g.low ? 1 : 1.25;
-    c.stroke(stars);
+    // Batch by depth and screen radius. Short, faint inner traces leave the cards clear.
+    for (let layer=0;layer<3;layer++) for (let band=0;band<3;band++) {
+      c.beginPath();
+      for (let i=layer;i<count;i+=3) {
+        const {x,y,z} = g.warpStars[i];
+        const radius = Math.hypot(x,y)/z;
+        if (Math.min(2,Math.floor(radius*5)) !== band) continue;
+        const dx = x/z*w*zoom, dy = y/z*h*zoom;
+        const start = 1-Math.min(.52,radius*(.07+layer*.13)*(g.speed+pulse*.6)/(.45+z));
+        c.moveTo(w*.5+dx*start,h*.43+dy*start);
+        c.lineTo(w*.5+dx,h*.43+dy);
+      }
+      c.globalAlpha = Math.min(.76,(.035+band*band*.088)*(1+pulse*.35+layer*.13));
+      c.lineWidth = .65+layer*.32;
+      c.stroke();
+    }
     c.globalAlpha = 1;
   }
 
@@ -7384,13 +7515,19 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     for (const engine of mesh.engines) {
       const at = project(...transform(engine));
       const bossEngine = palette === FLIGHT_PALETTES.boss;
-      const thrust = palette === FLIGHT_PALETTES.ally && !motionReduced.matches ? .35+flight.speed*.26 : enemyThrust*(bossEngine ? .7 : 2);
+      const drive = palette === FLIGHT_PALETTES.ally && !motionReduced.matches ?
+        Math.min(2,flight.speed*.56+comboTier(flight.combo)*.18+flightPulse()*.35) : 0;
+      const thrust = drive || enemyThrust*(bossEngine ? .7 : 2);
       const plume = (flight.low || motionReduced.matches ? .43 : .92+Math.sin(flight.motionTime*31+engine[0]*10)*.28)*(bossEngine ? .32 : 1);
       const tail = project(...transform([engine[0]*1.11,engine[1]+.18,engine[2]-plume-thrust]));
       const tier = palette === FLIGHT_PALETTES.ally && flight.phase === "active" ? comboTier(flight.combo) : 0;
       const color = tier ? COMBO_COLORS[tier] : palette.engine;
-      const width = Math.max(1.5,projectedSize*.095)*(bossEngine ? .42 : 1);
+      const width = Math.max(1.5,projectedSize*.095)*(bossEngine ? .42 : 1+drive*.25);
       drawBeam(c,at,tail,color,width,(bossEngine ? .28 : .68)*c.globalAlpha);
+      if (drive && !flight.low) {
+        const offset = Math.sign(engine[0])*width*1.6;
+        drawBeam(c,[at[0]+offset,at[1]],[tail[0]+offset*1.7,tail[1]],color,1,.16+drive*.18);
+      }
       if (tier && !flight.low) {
         for (let i = 1; i <= 4; i++) {
           const factor = i*.29;
@@ -8205,15 +8342,19 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
         screen:{x:0,y:0,radius:0,danger:false,tetherX:0,tetherY:0}};
     }
 
+    const FOV_BASE = 65;
+    const streamDepth = [135,86,52], streamRate = [34,65,105];
+    let warpReturns, warpSpeed, debrisDelay, debrisIndex;
     function resetStar(i, initial) {
-      const array = stars.geometry.attributes.position.array;
-      const a = Math.random()*Math.PI*2;
-      const layer = i/3%3;
-      const far = 42+layer*(layer === 2 ? 52 : 40);
-      const r = 1.5+Math.sqrt(Math.random())*far*.57;
-      array[i] = Math.cos(a)*r*1.6;
-      array[i+1] = Math.sin(a)*r;
-      array[i+2] = initial ? -4-Math.random()*(far-4) : -far+Math.random()*6;
+      const p = stars.geometry.attributes.position.array;
+      const far = streamDepth[i/3%3];
+      const x = warpRandom()-.5, y = warpRandom()-.5;
+      const edge = Math.max(.001,Math.abs(x),Math.abs(y));
+      const radius = .10+warpRandom()*.49;
+      const span = radius*far*.67/edge;
+      p[i] = x*span*camera.aspect;
+      p[i+1] = y*span;
+      p[i+2] = -far*(initial ? radius+(1-radius)*warpRandom() : 1);
     }
 
     function stream() {
@@ -8232,11 +8373,12 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       }
       starGeometry.setAttribute("color",new T.BufferAttribute(colors,3));
       stars = new T.Points(starGeometry,new T.PointsMaterial({map:glowTexture,vertexColors:true,size:.29,
-        transparent:true,opacity:.92,blending:T.AdditiveBlending,depthWrite:false}));
-      streaks = new T.LineSegments(buffer(STAR_COUNT*2),new T.LineBasicMaterial({color:0x72aeff,
+        transparent:true,opacity:.39,blending:T.AdditiveBlending,depthWrite:false}));
+      streaks = new T.LineSegments(buffer(STAR_COUNT*2),new T.LineBasicMaterial({vertexColors:true,
         transparent:true,opacity:.35,blending:T.AdditiveBlending,depthWrite:false}));
       stars.frustumCulled = streaks.frustumCulled = false;
-      for (let i=0;i<STAR_COUNT*3;i+=3) resetStar(i,true);
+      streaks.geometry.setAttribute("color",new T.BufferAttribute(new Float32Array(STAR_COUNT*6),3)
+        .setUsage(T.DynamicDrawUsage));
       scene.add(stars,streaks);
     }
 
@@ -8325,9 +8467,237 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       }
     }
 
+    // Clip-space sky particles write display colours directly, behind the lit hulls.
+    // Keep the sky RNG independent of mission selection and enemy behaviour.
+    let deepSky;
+    function makeDeepSky(catalog) {
+      const grainCount = 96, wispCount = low ? 0 : 8;
+      const coarseGrains = grainCount/2, prefix = grainCount+wispCount;
+      // Draw the near layers first so automatic downgrade can skip them without repacking.
+      const coarseStart = prefix-coarseGrains;
+      const coords = [], optics = [], colors = [];
+      for (let i=0;i<prefix;i++) {
+        const wisp = i<wispCount;
+        const u = spaceHash(i,91), v = spaceHash(i,92);
+        coords.push(u,v,0);
+        colors.push(.58,.82,1,(wisp ? .13 : .35)*skyShade(u,v));
+        optics.push(wisp ? 104+spaceHash(i,93)*76 : 1.3+(i%4)*.8,wisp ? -2 : -1,0,0);
+      }
+      for (const [i,s] of catalog.entries()) {
+        coords.push(s.u,s.v,0);
+        colors.push(s.rgb[0]/255,s.rgb[1]/255,s.rgb[2]/255,s.alpha);
+        optics.push(s.size,s.tier,s.spike,spaceHash(i,97)*6.283);
+      }
+      const geo = new T.BufferGeometry();
+      const position = new T.Float32BufferAttribute(coords,3).setUsage(T.DynamicDrawUsage);
+      geo.setAttribute("position",position);
+      geo.setAttribute("light",new T.Float32BufferAttribute(colors,4));
+      geo.setAttribute("optics",new T.Float32BufferAttribute(optics,4));
+      const vapor = low ? glowTexture : texture(128,128,c=>{
+        const img = c.createImageData(128,128);
+        for (let y=0;y<128;y++) for (let x=0;x<128;x++) {
+          const f = skyFbm(x/19,y/24);
+          img.data[4*(128*y+x)+3] = 255*skyLobe((x-64)/38,(y-64+24*f)/21)*Math.max(0,.36+f);
+        }
+        c.putImageData(img,0,0);
+      },false);
+      const uniforms = {vapor:{value:vapor},clock:{value:0},ratio:{value:1},lite:{value:low},shift:{value:new T.Vector2()}};
+      const points = new T.Points(geo,new T.ShaderMaterial({
+        uniforms,transparent:true,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false,
+        vertexShader:`
+          attribute vec4 light, optics;
+          uniform float clock, ratio;
+          uniform vec2 shift;
+          uniform bool lite;
+          varying vec4 tint;
+          varying vec3 lens;
+          void main(){
+            float tier=optics.y, spikes=lite ? 0. : optics.z;
+            vec2 uv=position.xy;
+            if(tier>=0.) uv=fract(uv+shift);
+            tint=light;
+            if(tier>0.) tint.a*=.85+.15*sin(clock*(.5+1.5*fract(optics.w*7.))+optics.w);
+            float scale=tier<0. ? 1. : tier==0. ? 2.4 : tier==1. ? 4. : spikes>0. ? 11. : 7.;
+            lens=vec3(tier,spikes,scale);
+            gl_PointSize=max(1.,ratio*optics.x*scale);
+            gl_Position=vec4(uv*vec2(2.,-2.)+vec2(-1.,1.),.9998,1.);
+          }`,
+        fragmentShader:`
+          varying vec4 tint;
+          varying vec3 lens;
+          uniform sampler2D vapor;
+          void main(){
+            vec2 p=abs(gl_PointCoord-.5)*2.*lens.z;
+            float r=length(p);
+            float a=1.-smoothstep(.56,1.54,r);
+            if(lens.x< -1.5) a=texture2D(vapor,gl_PointCoord).a;
+            else if(lens.x<0.) a=exp(-4.*r*r);
+            else if(lens.x>0.) {
+              a+=.49*exp(-r*.54);
+              if(lens.y>0.){
+                float d=min(p.x,p.y);
+                if(lens.y>6.) {
+                  d=min(p.x,abs(.5*p.x-.8660254*p.y));
+                  a+=.55*exp(-5.*p.y)*max(0.,1.-r/4.);
+                }
+                a+=.92*exp(-3.6*d)*max(0.,1.-r/10.);
+              }
+            }
+            gl_FragColor=vec4(tint.rgb,a*tint.a);
+          }`
+      }));
+      points.name = "stellar-field";
+      points.renderOrder = -9;
+      points.frustumCulled = false;
+      scene.add(points);
+
+      // All photon and meteor ribbons share one fixed buffer. The head is at uv.x=0.
+      const photons = 42, pool = Array.from({length:3},()=>({active:false}));
+      const ribbons = new T.BufferGeometry(), indices = [];
+      const vertices = new T.BufferAttribute(new Float32Array((photons+pool.length)*12),3).setUsage(T.DynamicDrawUsage);
+      const params = new T.BufferAttribute(new Float32Array((photons+pool.length)*16),4).setUsage(T.DynamicDrawUsage);
+      for (let i=0;i<vertices.count;i+=4) indices.push(i,i+1,i+2,i+2,i+1,i+3);
+      ribbons.setIndex(indices);
+      ribbons.setAttribute("position",vertices);
+      ribbons.setAttribute("trail",params);
+      const trails = new T.Mesh(ribbons,new T.ShaderMaterial({
+        side:T.DoubleSide,transparent:true,depthWrite:false,toneMapped:false,blending:T.AdditiveBlending,
+        vertexShader:`
+          attribute vec4 trail;
+          varying vec4 t;
+          void main(){
+            t=trail;
+            gl_Position=vec4(position.xy*vec2(2.,-2.)+vec2(-1.,1.),.9997,1.);
+          }`,
+        fragmentShader:`
+          varying vec4 t;
+          void main(){
+            float x=t.x, y=abs(t.y);
+            vec3 c=mix(vec3(.8,.91,1.),vec3(1.,.73,.4),smoothstep(.04,.68,x));
+            float a=exp(-y*y*13.)*exp(-3.4*x)*(1.-x);
+            if(t.w>0.) a+=exp(-x*55.-y*y*3.);
+            gl_FragColor=vec4(c,t.z*a);
+          }`
+      }));
+      trails.material.forceSinglePass = true;
+      trails.name = "photon-trails";
+      trails.frustumCulled = false;
+      trails.renderOrder = -8;
+      scene.add(trails);
+      let used, time, travel, remaining, serial;
+      function reset() {
+        time = travel = serial = 0;
+        remaining = 6+8*spaceHash(0,103);
+        for (const m of pool) m.active = false;
+      }
+      function ribbon(x,y,dx,dy,r,alpha,meteor) {
+        const norm = r/Math.hypot(dx,dy);
+        for (let j=0;j<4;j++) {
+          const side = j%2 ? 1 : -1, tail = j>>1, i = used*4+j;
+          vertices.setXYZ(i,(x-dx*tail-dy*side*norm)/width,(y-dy*tail+dx*side*norm)/height,0);
+          params.setXYZW(i,tail,side,alpha,meteor);
+        }
+        used++;
+      }
+      function launchMeteor() {
+        const m = pool[serial%pool.length];
+        if (m.active) return;
+        const i = ++serial;
+        m.active = true;
+        m.age = 0;
+        m.life = .4+.5*spaceHash(i,104);
+        m.dx = i%2 ? .46 : -.46;
+        m.dy = .08+.18*spaceHash(i,105);
+        m.x = i%2 ? .035 : .965;
+        m.y = (i%3 ? .63 : .05)+.09*spaceHash(i,106);
+        m.length = .08+.12*spaceHash(i,107);
+        remaining = 6+8*spaceHash(i,103);
+        return m;
+      }
+      const rates = [1,2,3.5,6];
+      function update(dt,tier,reduced) {
+        const step = reduced ? 0 : dt*(1+.18*tier);
+        time += reduced ? 0 : dt;
+        travel += step;
+        uniforms.clock.value = time;
+        uniforms.ratio.value = pixelRatio;
+        uniforms.lite.value = low;
+        uniforms.shift.value.set(.30*travel/width,-.065*travel/height);
+        const p = position.array;
+        for (let i=0;i<prefix;i++) {
+          const k = i*3, layer = i<wispCount ? 2 : i>=coarseStart ? i%2 : 2+i%2;
+          const move = rates[layer]*step*.46;
+          const radial = layer===3 ? 1.4 : 0;
+          p[k] += move*(1+radial*(p[k]-.5))/width;
+          p[k+1] += move*(-.22+radial*(p[k+1]-.5))/height;
+          if (p[k]>1) p[k]--;
+          if (p[k+1]<0) p[k+1]++;
+          if (p[k+1]>1) p[k+1]--;
+        }
+        position.updateRange.count = prefix*3;
+        position.needsUpdate = true;
+        geo.setDrawRange(low ? coarseStart : 0,low ? coarseGrains+lowSkyCount : prefix+catalog.length);
+        used = 0;
+        if (!low && !reduced) for (let i=0;i<photons;i++) {
+          const x = (spaceHash(i,110)*width+travel*4)%width;
+          const y = (spaceHash(i,111)*height+height-travel*.88%height)%height;
+          const flash = (time+i*1.77)%8;
+          ribbon(x,y,6+spaceHash(i,112)*14,-3,1.35,.16+.7*Math.max(0,1-flash/.15),0);
+        }
+        remaining -= step*(low ? .45 : 1);
+        if (!reduced && remaining<=0) launchMeteor();
+        for (const m of pool) if (m.active) {
+          m.age += dt;
+          const t = m.age/m.life;
+          if (reduced || t>=1) { m.active = false; continue; }
+          const x = m.x+t*m.dx, y = m.y+t*m.dy;
+          const alpha = Math.min(1,m.age*10,(m.life-m.age)*5)*skyShade(x,y);
+          ribbon(x*width,y*height,Math.sign(m.dx)*m.length*width,m.dy*m.length/.46*height,4.5,alpha,1);
+        }
+        ribbons.setDrawRange(0,used*6);
+        vertices.needsUpdate = params.needsUpdate = true;
+        // Camera-aligned, slightly oversized to allow very slow subpixel drift.
+        const span = 368*Math.tan(camera.fov*Math.PI/360)*1.025;
+        sky.scale.set(span*camera.aspect,span,1);
+        sky.quaternion.copy(camera.quaternion);
+        const drift = Math.sin(travel*.02)*Math.min(7.5,width*.01);
+        sky.position.set(drift*span*camera.aspect/width,drift*.22*span/height,-184)
+          .applyQuaternion(camera.quaternion).add(camera.position);
+      }
+      function snapshot() {
+        const shown = catalog.slice(0,geo.drawRange.count-(prefix-geo.drawRange.start));
+        return Object.freeze({low,starCount:shown.length,
+          warpStreaks:streaks.geometry.drawRange.count/2,warpSpeed,warpReturns,
+          warpZ:stars.geometry.attributes.position.getZ(2),
+          fovBase:FOV_BASE,fovCurrent:camera.fov,reducedMotion:motionReduced.matches,
+          debrisPool:rocks.length,activeDebris:rocks.filter(r=>r.visible).length,
+          starTiers:Object.freeze([0,1,2].map(t=>shown.filter(s=>s.tier===t).length)),
+          temperatureClasses:new Set(shown.map(s=>s.type)).size,
+          colorCount:new Set(shown.map(s=>s.rgb.join(","))).size,
+          spikeStars:low ? 0 : shown.filter(s=>s.spike).length,
+          objects:Object.freeze([sky,points,trails].filter(o=>o.parent===scene).map(o=>o.name)),
+          nebulaLayers:wispCount ? 3 : 2,meteorPool:pool.length,activeMeteors:pool.filter(m=>m.active).length,
+          launched:serial,ribbons:ribbons.drawRange.count/6,dustLayers:low ? 2 : rates.length,dustX:position.getX(prefix-1),
+          memory:Object.freeze({...gpu.info.memory})});
+      }
+      return {reset,update,snapshot,launchMeteor};
+    }
+    if (flightDebug) {
+      Object.defineProperty(window,"__r32",{get:()=>flight.use3d ? deepSky?.snapshot() ?? null :
+        Object.freeze({warpStreaks:motionReduced.matches || !flight.warpStars ? 0 : flight.low ? 108 : flight.warpStars.length,
+          warpSpeed:flight.speed,warpReturns:flight.warpReturns || 0,warpZ:flight.warpStars?.[2].z,
+          reducedMotion:motionReduced.matches})});
+      window.__r32Meteor = () => {
+        const m = deepSky?.launchMeteor();
+        if (m) m.age = .57*m.life;
+      };
+    }
+
     function backdrop() {
       // Bake the noisy star band once. Only transforms and tint change each frame.
-      skyMap = new T.CanvasTexture(buildBackdrop(low ? 960 : 1920,low ? 540 : 1080,low,true));
+      const {base,catalog} = buildBackdrop(1920,1080,low,true);
+      skyMap = new T.CanvasTexture(base);
+      deepSky = makeDeepSky(catalog);
       skyMap.encoding = T.sRGBEncoding;
       sky = new T.Mesh(new T.PlaneGeometry(),new T.MeshBasicMaterial({map:skyMap,fog:false,depthWrite:false}));
       sky.name = "nebula";
@@ -8355,8 +8725,8 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       part(station,"box",metal,0,0,0,.46,11,.69);
       part(station,"sphere",metal,0,0,0,2.8,2.8,2.8);
       part(station,"box",windows,0,0,1.23,2.02,.28,.26);
-      glow(scenery,0x4b2e91,-26,23,-21,96,62);
-      if (!low) glow(scenery,0x15407c,29,-7,-27,110,60);
+      glow(scenery,0x4b2e91,-26,23,-21,96,62).material.opacity = .27;
+      if (!low) glow(scenery,0x15407c,29,-7,-27,110,60).material.opacity = .32;
       rocks = Array.from({length:9},(_,i) => {
         const rock = part(scene,"rock",material(...palettes.rock,.18),
           (i%2 ? 1 : -1)*(5+i%4*2.5),i%3 ? -4-i%4 : 3+i%2,-20-i*10,.53+i%3*.22,.69,1.15);
@@ -8757,7 +9127,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
         automaticLow = false;
         scene = new T.Scene();
         scene.fog = new T.FogExp2(0x070d23,.007);
-        camera = new T.PerspectiveCamera(65,1,.14,230);
+        camera = new T.PerspectiveCamera(FOV_BASE,1,.14,230);
         position = new T.Vector3();
         view = new T.Vector3();
         origin = new T.Vector3();
@@ -8831,6 +9201,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       gpu.setPixelRatio(ratio);
       gpu.setSize(w,h,false);
       camera.aspect = w/h;
+      for (let i=0;i<STAR_COUNT*3;i+=3) resetStar(i,true);
       camera.updateProjectionMatrix();
       overlay.width = Math.round(w*ratio);
       overlay.height = Math.round(h*ratio);
@@ -9098,7 +9469,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       const lines = streaks.geometry.attributes.position;
       const tier = comboTier(g.combo || 0);
       const drift = reduced ? 0 : Math.sin(g.motionTime*.14);
-      const extent = 302;
+      deepSky.update(dt,tier,reduced);
       const spread = Math.min(1,camera.aspect/1.68);
       scenery.position.set(drift*4-yaw*10,drift*1.5,-107+drift*8);
       star.position.set(-92*spread,37,0);
@@ -9106,37 +9477,60 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       planet.scale.setScalar(Math.max(.55,spread));
       keyLight.position.copy(star.position).add(scenery.position);
       planet.userData.sun.value.subVectors(star.position,planet.position).transformDirection(camera.matrixWorldInverse);
-      sky.scale.set(extent*Math.max(1.4,camera.aspect),extent,1);
-      sky.position.x = drift*13-yaw*19;
-      sky.position.y = drift*5;
       aurora.position.set(-46+drift*38,-12+drift*11,-150);
-      aurora.material.opacity = .19+.12*drift+pulse*.16;
-      const advance = dt*(reduced ? 3 : 12+g.speed*15+pulse*52+tier*5);
-      const length = reduced ? 0 : 1.4+g.speed*1.6+pulse*10+tier*1.25;
+      aurora.material.opacity = .052+.032*drift+pulse*.06;
+      warpSpeed = reduced ? .035 : .64+.39*g.speed+.44*pulse;
+      const length = reduced ? 0 : warpSpeed*9;
       if (flightDebug) g.streakLength = length;
+      const colors = streaks.geometry.attributes.color;
+      const p = points.array, slope = Math.tan(camera.fov*Math.PI/360);
       let segments = 0;
       for (let i=0; i<count*3; i+=3) {
-        const p = points.array;
-        p[i+2] += advance*(1-i/3%3*.23);
-        if (p[i+2] > -.8) resetStar(i,false);
-        if (length < .035 || (low && i%6)) continue;
-        const j = segments++*6;
-        lines.array[j] = lines.array[j+3] = p[i];
-        lines.array[j+1] = lines.array[j+4] = p[i+1];
-        lines.array[j+2] = p[i+2];
-        lines.array[j+5] = p[i+2]-length*(1-i/3%3*.27);
+        const layer = i/3%3;
+        p[i+2] += dt*warpSpeed*streamRate[layer];
+        const extent = Math.max(Math.abs(p[i])/camera.aspect,Math.abs(p[i+1]))/slope;
+        if (-p[i+2] < extent*.74) {
+          resetStar(i,false);
+          warpReturns++;
+          continue;
+        }
+        // Perspective turns the same exposure time into longer trails near the edges.
+        const radius = extent/-p[i+2];
+        if (reduced || radius<.28 || (i/3%5) >= (low ? 1 : 2)) continue;
+        const edge = clamp((radius-.28)*1.5,0,1);
+        const tail = length*(.28+layer*.46)*(.14+.86*edge);
+        const j = segments++*2;
+        lines.setXYZ(j,p[i],p[i+1],p[i+2]);
+        lines.setXYZ(j+1,p[i],p[i+1],p[i+2]-tail);
+        const intensity = edge*(.23+.25*layer)*(.45+.55*stars.geometry.attributes.color.getZ(i/3));
+        const warm = i%7===0;
+        colors.setXYZ(j,intensity*(warm ? 1 : .46),intensity*.8,intensity*(warm ? .49 : 1));
+        colors.setXYZ(j+1,0,0,0);
       }
-      points.needsUpdate = lines.needsUpdate = true;
+      points.needsUpdate = lines.needsUpdate = colors.needsUpdate = true;
       stars.geometry.setDrawRange(0,count);
       streaks.geometry.setDrawRange(0,segments*2);
-      streaks.material.opacity = clamp(.12+g.speed*.045+pulse*.27,.12,.65);
-      rocks.forEach((rock,i) => {
-        rock.visible = !reduced && (!low || i<4);
-        rock.position.z += advance*(.63+i%3*.1);
-        if (rock.position.z > -4) rock.position.z -= 94;
-        rock.rotation.x += dt*.43;
-        rock.rotation.y += dt*(i%2 ? -.38 : .30);
-      });
+      streaks.material.opacity = Math.min(.95,.61+warpSpeed*.14);
+      // Stagger passes on alternating sides, reusing the nine scenery meshes.
+      debrisDelay -= dt*warpSpeed;
+      if (!reduced && debrisDelay<=0) {
+        const rock = rocks[debrisIndex++%(low ? 4 : rocks.length)];
+        const near = debrisIndex%3===1;
+        const side = debrisIndex%2 ? -1 : 1;
+        const depth = near ? 46 : 86;
+        rock.position.set(side*depth*.23*camera.aspect,(warpRandom()-.5)*depth*.40,-depth);
+        rock.userData.rate = near ? 78 : 59;
+        rock.visible = true;
+        debrisDelay = (low ? 2.4 : 1.1)+warpRandom()*1.6;
+      }
+      for (const rock of rocks) {
+        if (reduced) rock.visible = false;
+        if (!rock.visible) continue;
+        rock.position.z += dt*warpSpeed*rock.userData.rate;
+        if (rock.position.z > -4) rock.visible = false;
+        rock.rotation.x += dt*2.43;
+        rock.rotation.y += dt*1.86;
+      }
     }
 
     function updatePlayer(g,dt,damping,pulse,warp,reduced) {
@@ -9148,7 +9542,8 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       shake *= Math.exp(-dt*19);
       const vibration = reduced ? 0 : shake*(g.passage ? .42 : 1);
       if (flightDebug) g.cameraShake = vibration;
-      fov = reduced ? 65 : fov+((65+(g.passage ? warp : pulse)*5.4)-fov)*damping;
+      const boost = g.passage ? warp : Math.max(pulse,Math.min(1,(g.combo || 0)/30));
+      fov = reduced ? FOV_BASE : fov+(FOV_BASE+boost*7.5-fov)*damping;
       camera.fov = fov;
       camera.position.set(yaw*.27+Math.sin(g.time*137)*vibration,Math.cos(g.time*117)*vibration*.57,0);
       camera.rotation.set(0,-yaw*.20,bank*.12);
@@ -9167,18 +9562,28 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       player.flash.position.set(.83*muzzleSide,-.02,-.86);
       player.flash.scale.set(.83,.83,1);
       player.flash.material.opacity = clamp(recoil*7,0,1);
+      const thrust = reduced ? 0 : Math.min(2.5,g.speed*.68+boost*.86);
+      for (let i=0;i<player.warpStreaks.length;i++) {
+        const bar = player.warpStreaks[i], side = i%2 ? 1 : -1;
+        bar.visible = !reduced && (!low || i<2);
+        const reach = (.62+thrust*.88)*(i<2 ? 1 : .72);
+        bar.position.set(side*(i<2 ? .77 : 1.12),-.13,.61+reach*.5);
+        bar.scale.set(.012,.012,reach);
+        bar.material.color.setHex(engineColors[comboTier(g.combo || 0)]);
+        bar.material.opacity = .18+thrust*.20;
+      }
       for (const jet of player.jets) {
         const tier = comboTier(g.combo || 0);
-        const length = .48+g.speed*.19+pulse*.55+tier*.17+(reduced ? 0 : .07*Math.sin(g.motionTime*35));
+        const length = .54+thrust*.59+tier*.09+(reduced ? 0 : .07*Math.sin(g.motionTime*35));
         jet.halo.material.color.setHex(engineColors[tier]);
         jet.flame.material.color.copy(jet.halo.material.color);
-        jet.flame.scale.x = jet.flame.scale.z = jet.size*(.52+tier*.13);
+        jet.flame.scale.x = jet.flame.scale.z = jet.size*(.56+thrust*.21);
         jet.flame.scale.y = length;
         jet.flame.position.z = jet.z+jet.size*.85+length*.49;
         jet.halo.visible = true;
         jet.halo.material.opacity = .69+.10*tier;
         jet.halo.position.z = jet.z+jet.size+.15*length;
-        jet.halo.scale.set(jet.size*(3.1+tier*.21),length*1.42,1);
+        jet.halo.scale.set(jet.size*(3.1+thrust*.61),length*1.55,1);
       }
     }
 
@@ -9190,7 +9595,8 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       const damping = 1-Math.exp(-dt*7.5);
       const warp = g.warpAt == null ? 0 : clamp(1-(performance.now()-g.warpAt)/520,0,1);
       const combo = flightPulse();
-      const pulse = reduced ? 0 : Math.max(warp,combo,g.frenzyUntil > g.time ? .48 : 0);
+      const launch = g.warpAt == null ? 0 : clamp((1.15-g.playedTime)*1.6,0,1);
+      const pulse = reduced ? 0 : Math.max(warp,launch,combo,g.frenzyUntil > g.time ? .48 : 0);
       $("view-game").toggleAttribute("data-warp",warp>.58 && !reduced);
       updatePlayer(g,dt,damping,pulse,warp,reduced);
       const playerAim = g.playerScreen ??= {};
@@ -9198,7 +9604,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
         playerAim.x = width*.5;
         playerAim.y = height*.82;
       }
-      updateStream(dt,g,reduced ? 0 : Math.max(warp,combo),reduced);
+      updateStream(dt,g,pulse,reduced);
       const effectStep = paused ? 0 : Math.min(.10,elapsed);
       fxTime += effectStep;
       if (!paused && !low && window.__flightQuality.preference === "auto" && g.phase === "active" && elapsed > 0) {
@@ -9318,7 +9724,11 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
     function reset() {
       paused = false;
       recoil = shake = yaw = bank = fxTime = perfSum = perfFrames = smokeCursor = 0;
-      fov = 65;
+      fov = FOV_BASE;
+      warpReturns = warpSpeed = debrisIndex = 0;
+      debrisDelay = .16;
+      for (const rock of rocks) rock.visible = false;
+      deepSky.reset();
       muzzleSide = 1;
       pause();
     }
@@ -9373,6 +9783,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       environment?.dispose();
       environment = armor = keyLight = star = planet = null;
       skyMap?.dispose();
+      deepSky = null;
       skyMap = sky = aurora = violetLight = ripple = null;
       glowTexture?.dispose();
       ringTexture?.dispose();
@@ -9492,7 +9903,7 @@ const COMMON_HAN_SOURCE = Object.keys(ZHUYIN_GEN);
       canvas.width = Math.round(w*ratio);
       canvas.height = Math.round(h*ratio);
     }
-    g.backdrop ||= buildBackdrop();
+    if (!g.backdrop || g.backdrop.bridge !== bridgeSkyVisible()) g.backdrop = buildBackdrop();
     g.hitGlow ||= radialSprite("#fff","#79caffb0");
     g.playerGlow ||= radialSprite("#306dda78","#234aa046");
     g.fireGlow ||= radialSprite("#fff2ad","#ff7135d4");
