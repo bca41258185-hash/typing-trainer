@@ -31,7 +31,7 @@ NEW_WORD_LIMITS = {
     'daily_spoken': (2, 4, 80), 'stocks': (2, 14, 70),
     'arena': (1, 6, 40), 'exhibition': (2, 8, 80),
 }
-EXPECTED_DECLS = ('ZHUYIN_GEN', 'HOMOPHONE_GEN', 'READ_OVERRIDES', 'TOPICS')
+EXPECTED_DECLS = ('ZHUYIN_GEN', 'HOMOPHONE_GEN', 'READ_OVERRIDES', 'TOPICS', 'SECTOR_BANK')
 
 
 def unique_object(pairs):
@@ -94,7 +94,7 @@ def verify():
             errors.append(message)
         return condition
 
-    defaults, homophones, overrides, generated_topics = read_generated()
+    defaults, homophones, overrides, generated_topics, generated_sectors = read_generated()
     chars = (HERE / 'common_chars.txt').read_text(encoding='utf-8').removesuffix('\n')
     common = set(chars)
     check(len(common) == len(chars) and len(chars) >= 700, 'Invalid common character count or duplicates')
@@ -123,6 +123,9 @@ def verify():
             if not check(isinstance(items, list), f'{ident}: {field} must be an array'):
                 continue
             minimum = 101 if ident == 'arch' and field == 'words' else minimum
+            if field != 'passages':
+                minimum = max(minimum, 200 if field=='words' else 100)
+                check(len({''.join(HAN.findall(t)) for t in items}) == len(items), f'{ident}: normalized duplicates')
             check(len(items) >= minimum, f'{ident}: {field} needs at least {minimum} entries')
             for text in items:
                 if not check(isinstance(text, str), f'{ident}: non-string practice item'):
@@ -140,6 +143,17 @@ def verify():
         all_texts.update(seen)
     check(generated_topics == source_topics, 'Generated TOPICS differs from authored inputs')
 
+    sectors = read_json(HERE / 'sectors.json')
+    original = read_json(REPO / 'arch-content.json')
+    check(list(original) == list(sectors) and sectors == generated_sectors, 'Sector bank mismatch')
+    for ident, sector in sectors.items():
+        check(set(sector) == {'words','sentences'}, f'{ident}: wrong schema')
+        for field, minimum, pattern in [('words',200,r'[㐀-鿿]{2,4}'),('sentences',100,r'[㐀-鿿，]{19,39}。')]:
+            items = sector[field]
+            check(len(items)>=minimum and all(re.fullmatch(pattern,t) for t in items), f'{ident}: invalid {field}')
+            combined = items + (original[ident] if field=='sentences' else [])
+            check(len({re.sub(r'[\s，。？！、；：「」《》]', '', t) for t in combined})==len(combined), f'{ident}: duplicates')
+            all_texts.update(items)
     world = source_topics['classics_world']
     originals = (HERE / 'classics_world_originals.txt').read_text(encoding='utf-8').splitlines()
     check(bool(originals) and 'are original descriptions' in originals[0] and 'No modern translation' in originals[0],

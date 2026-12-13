@@ -20,7 +20,7 @@ TOPIC_IDS = (
 FIELDS = ('words', 'sentences', 'passages')
 HAN = re.compile(r'[㐀-鿿]')
 BOPOMOFO = re.compile(r'[ㄅ-ㄩ]+[ˊˇˋ˙]?')
-MAX_BYTES = 185_000
+MAX_BYTES = 800_000
 
 
 def read_json(path):
@@ -76,8 +76,10 @@ def build():
         if topic.pop('id') != topic_id:
             raise ValueError(f'Wrong id in {topic_id}.json')
         topics[topic_id] = topic
+    sectors = read_json(HERE / 'sectors.json')
+    banks = {**topics, **{k: dict(v, name=k, passages=[]) for k,v in sectors.items()}}
     texts = list(dict.fromkeys(
-        text for topic in topics.values() for field in FIELDS for text in topic[field]
+        text for topic in banks.values() for field in FIELDS for text in topic[field]
     ))
     text_chars = set(HAN.findall(''.join(texts)))
     common_chars = (HERE / 'common_chars.txt').read_text(encoding='utf-8').strip()
@@ -117,6 +119,7 @@ def build():
             lines.append('],')
         lines.append('},')
     lines.append('};')
+    lines.append('const SECTOR_BANK = ' + js(sectors) + ';')
     # Remove trailing commas so the independent verifier can parse each declaration as JSON.
     output = re.sub(r',(?=\s*[}\]])', '', '\n'.join(lines) + '\n')
     size = len(output.encode('utf-8'))
@@ -125,7 +128,7 @@ def build():
 
     heteronyms = add_heteronyms(chars, read_json(HERE / 'taiwan_heteronyms.json'))
     review = []
-    for topic_id, topic in topics.items():
+    for topic_id, topic in banks.items():
         for field in FIELDS:
             for text in topic[field]:
                 for i, (char, reading) in enumerate(zip(text, final[text], strict=True)):
@@ -150,13 +153,13 @@ def build():
     old = legacy_readings()
     disagreements = [(c, r, defaults[c]) for c, r in old.items() if defaults[c] != r]
     report = [
-        '# R24 Traditional Chinese content',
+        '# R33 Traditional Chinese content',
         '',
         '| Topic | Words | Sentences | Passages |',
         '| --- | ---: | ---: | ---: |',
         *(f'| {topic["name"]} | ' + ' | '.join(str(len(topic[f])) for f in FIELDS) + ' |'
-          for topic in topics.values()),
-        '| **Total** | ' + ' | '.join(f'**{sum(len(t[f]) for t in topics.values()):,}**' for f in FIELDS) + ' |',
+          for topic in banks.values()),
+        '| **Total** | ' + ' | '.join(f'**{sum(len(t[f]) for t in banks.values()):,}**' for f in FIELDS) + ' |',
         '',
         f'- Distinct Han characters in practice text: {len(text_chars):,}',
         f'- Characters in ZHUYIN_GEN: {len(defaults):,}',

@@ -1,0 +1,22 @@
+threelib_same True syntax_ok True ext_refs 0
+validate_arch_content.py 0
+audit/content/verify_content.py 1
+r25-preedit 0
+r26-endless-difficulty 0
+r27-radar 0
+r28-features 0
+r28-final-score 0
+r28-phase1 0
+r28-history 0
+r29-sentence-pacing 0
+r29-result-guard 0
+r29-scoring 0
+r30-ui-nav 0
+r31-visual 0
+r32-sky 0
+r33-engine 0
+r33-squadron-feedback 0
+r33-sentence-bank 1 retry=1
+shots 0
+FAIL=1
+ALLDONE
