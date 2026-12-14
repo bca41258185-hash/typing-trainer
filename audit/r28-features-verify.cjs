@@ -169,7 +169,9 @@ async function battleship(browser, renderer, phone = false, raw = false) {
     advanceFlightTest(11.99);
     const early = g.enemies.some(enemy => enemy.type === 'battleship');
     // Clear a lane via the input path to make room in the standard-difficulty sortie.
-    const target = g.enemies.find(enemy => !enemy.extra);
+    // A splitter replaces itself with two escorts and leaves no room for the
+    // flagship. Clear a non-splitting lane using the same input path.
+    const target = g.enemies.find(enemy => !enemy.extra && enemy.variant !== 'splitter');
     const input = document.querySelector('#flight-input');
     g.movementAudit.setFlightLock(target);
     if (g.raw) {

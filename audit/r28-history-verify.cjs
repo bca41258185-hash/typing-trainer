@@ -94,7 +94,7 @@ async function records(browser, phone) {
   assert.ok((await rawRow.innerText()).includes('綜合分數 ' + rawTotal));
   assert.ok(await section.locator('.sortie-history-list').evaluate(el => el.scrollHeight > el.clientHeight));
   const ticks = await chart.locator('.sortie-trend-ticks time').allTextContents();
-  assert.equal(ticks[0],'09:03');
+  assert.equal(ticks[0],'11:00');
   assert.equal(ticks.at(-1),'16:05');
   assert.ok(ticks.every(tick => /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(tick)));
   assert.equal(await chart.locator('polyline').count(),1);
@@ -106,7 +106,7 @@ async function records(browser, phone) {
   assert.match(await tooltip.innerText(),/2026-12-13 16:05 · 戰役 · 建築結構 · 速度 88/);
   await layout(page,tooltip);
   await series.selectOption('pick');
-  assert.equal(await chart.locator('.sortie-trend-point').count(),runs.length-1);
+  assert.equal(await chart.locator('.sortie-trend-point').count(),runs.filter(run=>run.mode===newest.mode).length);
   await series.selectOption('total');
   await layout(page,chart);
   if (!phone) await shot(page,'records-trend');

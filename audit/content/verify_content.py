@@ -169,8 +169,13 @@ def verify():
     for section in ('sentence', 'passage'):
         check(tagged[section] == world[section + 's'], f'Missing or extra world classics {section} tags')
 
+    for ident, topic in source_topics.items():
+        check(all(14 <= len(t) <= 18 for t in topic['sentences']), f'{ident}: invalid fleet sentence length')
     text_chars = set(HAN.findall(''.join(all_texts)))
     legacy_html = (REPO / 'index.html').read_text(encoding='utf-8')
+    check((HERE / 'generated.js').read_text(encoding='utf-8') in legacy_html,
+          'Embedded dictionary, homophones or question banks differ from generated.js')
+    check(f'const COMMON_HAN_SOURCE = "{chars}"' in legacy_html, 'Embedded common character order mismatch')
     legacy_block = legacy_html.split('const ZHUYIN_DICT', 1)[1].split('});', 1)[0]
     legacy = dict(re.findall(r'([㐀-鿿])\s*:\s*"([^"]+)"', legacy_block))
     mothership = (REPO / 'arch-content.json').read_text(encoding='utf-8')

@@ -1,5 +1,7 @@
-const {chromium}=require('/home/box/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
-const BASE=process.env.BASE||'http://127.0.0.1:8766/index.html';
+const bundled='/home/box/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright';
+const core='/usr/local/lib/pnpm/5/node_modules/playwright-core';
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE || (require('node:fs').existsSync(core) ? core : bundled));
+const BASE=process.env.BASE||'http://127.0.0.1:8771/index.html';
 async function launch(){return chromium.launch({executablePath:'/usr/bin/google-chrome',headless:true,args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});}
 async function open(b,query='',hash='',vw={width:1280,height:720},opts={}){
   const ctx=await b.newContext({viewport:vw,...opts.ctx});

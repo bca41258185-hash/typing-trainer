@@ -1,16 +1,22 @@
 const assert=require('node:assert/strict');
-const {execFileSync}=require('node:child_process');
 const {launch,open}=require('./lib.cjs');
 const {start,finish}=require('./r33-test.cjs');
 (async()=>{
-  execFileSync('python3',['/workspace/typing-trainer/validate_arch_content.py','arch-content.json'],{stdio:'inherit'});
-  execFileSync('python3',['audit/content/verify_content.py'],{stdio:'inherit'});
   const b=await launch();
   try{
     const p=await open(b,'?debug=1&renderer=2d','#endless');
     const result=await p.evaluate(()=>{
-      const {topics,sectors,makeBag,contextReadings,flagshipLine}=__contentAudit;
+      const {topics,sectors,makeBag,contextReadings,flagshipLine,formation}=__contentAudit;
       const counts={};
+      const named=Object.keys(topics).filter(id=>id!=='mix');
+      if(named.length!==16) throw Error('Expected 16 authored topics');
+      for(const id of named) for(const sentence of topics[id].sentences){
+        const n=Array.from(sentence).length;
+        const {parts}=formation(sentence);
+        if(parts.length!==3 || parts.some(p=>!p.text) || parts.map(p=>p.text).join('')!==sentence)
+          throw Error('Invalid three-ship split '+id+': '+sentence);
+        if(n<14 || n>18) throw Error(id+' sentence length '+n+': '+sentence);
+      }
       const normalize=s=>s.normalize('NFKC').replace(/[\s\p{P}]/gu,'');
       for(const [id,bank] of Object.entries({...topics,...sectors})){
         counts[id]={};
