@@ -137,6 +137,12 @@ button { cursor:pointer; }
   max-width:calc((100cqw - 16px) / 1.25);
 }
 .flight-tag.locked strong { font-size:30px; }
+/* Dim only secondary contacts. Keep urgent warnings and composition at full contrast. */
+.flight-labels:has(.locked,.squad-hud) .flight-tag:not(.locked,.squad-hud,.passage,.urgent,.attack-warning,.wrong-pick) {
+  z-index:0; filter:brightness(.71) saturate(.63); border-color:#5587a6;
+  box-shadow:0 2px 8px #02040aa8;
+}
+#attack-readout.secondary { z-index:3; opacity:.73; border-color:#a47963; }
 .flight-tag.danger { border-bottom-color:#ff607c; box-shadow:0 0 12px #ff456b80; }
 .flight-tag.threat { border-color:#ff607c; }
 
@@ -1255,6 +1261,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
   };
 
   // 一聲不加符號，鍵序末尾補空白。字典只收練習採用的讀音。
+  /* ==== §CONTENT ==== */
   /* R24:CONTENT:BEGIN */
 const ZHUYIN_GEN = {
 的:"ㄉㄜ˙",一:"ㄧ",是:"ㄕˋ",在:"ㄗㄞˋ",不:"ㄅㄨˋ",了:"ㄌㄜ˙",有:"ㄧㄡˇ",和:"ㄏㄜˊ",
@@ -5070,6 +5077,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
 
   let atlas = null;
 
+  /* ==== §ATLAS ==== */
   function mountAtlas(map, recommended) {
     const T = window.THREE;
     if (!T || store.settings.force2D || flight.webglFailed || new URLSearchParams(location.search).get("renderer")==="2d") return;
@@ -6290,6 +6298,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
       maxWave:mission.endless || ["passage","boss"].includes(mission.kind) ? 1 : 2,
       bursts:[], lasers:[], damage:[], shake:0, shotSide:1, spawned:0, lastRawAt:0, dangerAt:0, lastImpactAt:null
     });
+    g.world=battleWorld(g);
     g.endlessDifficulty = mission.endless ?
       cleanEndlessDifficulty(checkpoint?.endlessDifficulty ?? store.settings.endlessDifficulty) : undefined;
     g.endlessParams = mission.endless ? endlessParams(g.endlessDifficulty) : undefined;
@@ -7305,12 +7314,37 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
     }
   }
 
+  function beginCapitalKick(ship,power,side) {
+    ship.kickAge=0;
+    ship.kickStart=Math.min(.33,ship.setback || 0);
+    ship.kickPower=power;
+    ship.kickSide=side;
+  }
+
+  // Two damped modes of the superstructure, independent of the AI path
+  // and the rigid body's centre of mass. Restart from the current offset.
+  function capitalKick(ship,dt,reduced) {
+    const t=ship.kickAge+=dt;
+    if(reduced || t>.94){ship.setback=ship.shudder=0;return}
+    const echo=Math.max(0,t-.145);
+    const first=t*18, second=echo*13;
+    const response=first*Math.exp(1-first)+.61*second*Math.exp(1-second);
+    ship.setback=ship.kickStart*Math.exp(-t*24)+ship.kickPower*.36*response;
+    ship.shudder=ship.kickSide*ship.kickPower*(.018*Math.sin(52*t)*Math.exp(-11*t)
+      +.009*Math.sin(37*echo)*Math.exp(-8*echo));
+  }
+
   function fireVisualShot(enemy,destroy,power,partial=false,bonus=0) {
     const g = flight;
     if (partial) enemy.shieldAt = g.time;
     g.shotSide *= -1;
     if(!g.use3d && g.trim && !motionReduced.matches) g.trim.vPitch-=.52;
-    if(destroy || (enemy.squad && enemy.progress>=enemy.squad.parts[enemy.squad.current].end)) stopAttack(enemy);
+    const segmentEnd=enemy.squad && enemy.progress>=enemy.squad.parts[enemy.squad.current].end;
+    if(destroy || segmentEnd) stopAttack(enemy);
+    if(!g.use3d && !motionReduced.matches && (enemy.line || segmentEnd ||
+       (enemy.squad && enemy.squad.current===enemy.squad.parts.length-1))){
+      beginCapitalKick(enemy,segmentEnd ? 1.32 : partial ? .55 : 1,g.shotSide);
+    }
     const wing=!g.use3d && enemy.squad && enemy.escorts[enemy.squad.current];
     const hitTarget=wing?.z ? wing : enemy;
     feedback.shots++;
@@ -8845,6 +8879,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
     return Math.max(0,Math.min(1,1-timeToImpact(enemy)/ENEMY_SHOT_DURATION));
   }
 
+  /* ==== §ATTACKS ==== */
   // Each formation has one live attack. IME selection, slowdown and pause use
   // the same game clock as the existing approach. No second collision timer.
   function attackKind(e) {
@@ -8917,7 +8952,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
       grad.addColorStop(.38,color); grad.addColorStop(1,color+"00");
       c.fillStyle=grad; c.fillRect(x-r,y-r,r*2,r*2);
     }
-    let warning="", priority=0, progress=0;
+    let warning="", priority=0, progress=0, secondary=false;
     for(const e of ordered){
       const a=e.attack,s=e.screen;
       if(!a || !s || a.phase==="approach") continue;
@@ -8926,6 +8961,8 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
       if(!Number.isFinite(x+y)) continue;
       const p=a.progress,dx=player.x-x,dy=player.y-y;
       const fired=a.phase==="fired";
+      const distant=!!g.lock && e!==g.lock && !fired && p<.83;
+      c.globalAlpha=distant ? .44 : 1;
       c.lineCap="round";
       if(a.kind==="beam"){
         const r=18+Math.min(40,(s.hullRadius || 55)*.21);
@@ -8963,16 +9000,16 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
         }
         continue;
       }
-      const weight=(e.squad || e.line ? 4 : e===g.lock ? 2 : 1)+(a.kind==="beam" ? 1 : 0);
+      const weight=(fired ? 8 : e===g.lock ? 6 : e.squad || e.line ? 4 : 1)+(a.kind==="beam" ? 1 : 0);
       if(weight>priority){
-        priority=weight;progress=p;
+        priority=weight;progress=p;secondary=distant;
         warning=fired ? (a.kind==="beam" ? "主砲發射" : "電漿彈命中") :
           (a.kind==="beam" ? "主砲蓄力" : "電漿彈接近")+" "+Math.floor(100*p)+"%　打完"+(e.squad ? "本段" : "目標")+(a.kind==="beam" ? "打斷" : "攔截");
       }
     }
     const fx=g.counter;
     if(fx && g.time-fx.at<.68){
-      warning=fx.text;progress=1;
+      warning=fx.text;progress=1;secondary=false;
       if(Number.isFinite(fx.x+fx.y)){
         const age=(g.time-fx.at)/.68;
         c.globalAlpha=1-age;
@@ -8981,6 +9018,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
     }
     hud.hidden=!warning;
     if(warning){
+      hud.classList.toggle("secondary",secondary);
       if(hud.textContent!==warning) hud.textContent=warning;
       hud.style.setProperty("--charge",100*progress+"%");
     }
@@ -9264,7 +9302,74 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
     return flight.panel==="bridge" && flight.phase==="ready";
   }
 
-  function buildBackdrop(w=flight.width,h=flight.height,low=flight.low,skyOnly=false) {
+  /* ==== §BACKDROP ==== */
+  // Both renderers use the same gas/dust palette and surface generator.
+  const WORLDS=[
+    {id:"eclipse",gas:[.52,.28,.98],dust:[1.14,.39,.31],rim:0xff9e47,tilt:.21,size:1,x:68,y:17},
+    {id:"glacier",gas:[.12,.98,.88],dust:[.34,.45,1.18],rim:0x5feaff,tilt:-.28,size:1.32,x:-74,y:12},
+    {id:"caldera",gas:[1.13,.39,.18],dust:[.89,.61,.33],rim:0xff8c43,tilt:.32,size:1.05,x:75,y:23},
+    {id:"borealis",gas:[.21,.74,.72],dust:[.95,.58,.23],rim:0x93fcdc,tilt:.61,size:1,x:-69,y:16}
+  ];
+  function battleWorld(g){
+    const sector=ARCH_SECTORS.indexOf(g.topic);
+    const index=sector>=0 ? sector : g.topic==="mix" ? Math.max(0,g.lessonIndex) : TOPIC_IDS.indexOf(g.topic)-1;
+    return WORLDS[Math.max(0,index)%WORLDS.length];
+  }
+
+  // Project the far side of the disc over and under the shadow. Narrow
+  // turbulent streamlines and a hotter approaching limb break the symmetry.
+  function accretionDisc(data,i,x,y) {
+    const r=Math.hypot(x,y), rim=Math.abs(r-1);
+    const lift=Math.sqrt(Math.max(0,1.22-x*x));
+    const arc=Math.hypot(x,y*(y<0 ? .91 : 1.34));
+    const lane=y-.083*lift+.035*Math.sin(x*2);
+    const d=Math.hypot(x,lane*8);
+    const flow=skyFbm(x*.6,d*6)+.28*skyFbm(x*1.7,d*32);
+    const noise=.85+.24*Math.sin(d*89+flow*5)+.49*flow;
+    const ribbon=Math.exp(-Math.abs(lane)*12)*Math.max(0,1-(x/3.16)**2)*noise;
+    const lens=Math.exp(-Math.abs(arc-1.17)*7)*(.65+.35*Math.cos(arc*97+flow*2))*(y<0 ? .87 : .38);
+    const edge=Math.exp(-rim*56);
+    const halo=Math.exp(-rim*3.7)*.32;
+    const light=(ribbon*1.75+(r>.98 ? lens+halo : 0)+edge)*(.76-x*.136);
+    const a=r<1 ? 1 : Math.min(1,light*2.6)*Math.min(1,(3.2-Math.abs(x))*3);
+    data[i]=12+360*Math.sqrt(light);
+    data[i+1]=5+198*light;
+    data[i+2]=17+108*light**1.5;
+    data[i+3]=255*a;
+  }
+
+  function paintWorld(canvas,world) {
+    const w=canvas.width,h=canvas.height,ctx=canvas.getContext("2d"), image=ctx.createImageData(w,h);
+    const pixels=image.data;
+    for(let y=0;y<h;y++) for(let x=0;x<w;x++){
+      const u=x/w,v=y/h,i=(y*w+x)*4;
+      if(world.id==="eclipse"){
+        accretionDisc(pixels,i,(u-.5)*6.4,(v-.5)*3.2);
+        continue;
+      }
+      const a=u*8,b=v*4, warp=skyFbm(a,b), detail=skyFbm(a*8+warp,b*8);
+      const seam=skyFbm(a*2+warp,b*2+detail*.2)+detail*.18;
+      const grain=spaceHash(x,y)*15;
+      let r,g,blue;
+      if(world.id==="borealis"){
+        const lat=v*75+warp*1.6+detail*.43+Math.sin(a*3+v*18)*.46;
+        const bands=.5+.26*Math.sin(lat)+.19*Math.cos(lat*2.3)+.12*Math.sin(lat*7+seam*2);
+        r=45+bands*171;g=98+bands*105;blue=133+bands*39;
+      }else if(world.id==="glacier"){
+        const ice=Math.min(1,Math.max(0,.44+warp+.54*detail+.32*seam+Math.abs(v-.5)));
+        const vein=Math.exp(-Math.abs(seam)*44);
+        r=21+ice**2*187+vein*27;g=77+ice*139+vein*46;blue=134+ice*103+vein*58;
+      }else{
+        const rock=.58+warp*.46+detail*.56+seam*.24;
+        const lava=Math.exp(-Math.abs(seam)*66)*Math.max(0,.8-warp*2);
+        r=154*rock+266*lava;g=71*rock+118*lava;blue=55*rock+29*lava;
+      }
+      pixels[i]=r+grain; pixels[i+1]=g+grain; pixels[i+2]=blue+grain; pixels[i+3]=255;
+    }
+    ctx.putImageData(image,0,0);
+  }
+
+  function buildBackdrop(w=flight.width,h=flight.height,low=flight.low,skyOnly=false,world=skyOnly ? null : flight.world) {
     const bridge = !skyOnly && bridgeSkyVisible();
     // Keep the wisps isotropic in tall phone views without cropping the composition.
     const aspect = skyOnly && flight.canvasHeight ? flight.canvasWidth/flight.canvasHeight : w/h;
@@ -9285,13 +9390,13 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
       }
     }
     for (let y=0;y<H;y++) for (let x=0;x<W;x++) {
-      const u = x/W, v = y/H;
+      const u = world?.x<0 ? 1-x/W : x/W, v = world?.id==="caldera" ? 1-y/H : y/H;
       const a = bridge ? u-.21 : u, b = bridge ? v+.29 : v;
       const main = skyLobe((a-.15)/.235,(b-.62)/.255);
       const east = skyLobe((u-.87)/.19,(v-.16)/.20);
       const knot = low ? 0 : skyLobe((u-.84)/.135,(v-.59)/.14);
       const weight = main+east*.96+knot*.66;
-      const px = u*frequencyX, py = v*5;
+      const px = u*frequencyX+(world?.tilt || 0)*7, py = v*5;
       const warp = skyFbm(px,py), curl = skyFbm(px+3.7,py+.38*warp);
       const sx = px+.48*curl, sy = py+.53*warp;
       const gas = skyFbm(sx*1.75,sy*1.75);
@@ -9327,9 +9432,14 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
       const gain = shade*(luma<85 ? 1 : (85+65*(1-Math.exp((85-luma)/65)))/luma);
       const i = y*W+x;
       extinction[i] = 255*pass;
-      pixels.data[i*4] = red*gain+grain;
-      pixels.data[i*4+1] = green*gain+grain;
-      pixels.data[i*4+2] = navy*gain+grain;
+      if(world){
+        const hot=red*gain*.74, cool=navy*gain*.63, white=green*gain*.18;
+        for(let j=0;j<3;j++) pixels.data[i*4+j]=world.dust[j]*hot+world.gas[j]*cool+white+grain;
+      }else{
+        pixels.data[i*4]=red*gain+grain;
+        pixels.data[i*4+1]=green*gain+grain;
+        pixels.data[i*4+2]=navy*gain+grain;
+      }
       pixels.data[i*4+3] = 255;
     }
     ctx.putImageData(pixels,0,0);
@@ -9340,10 +9450,15 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
     const c = base.getContext("2d");
     c.drawImage(clouds,0,0,w,h);
     paintSkyStars(c,catalog,w,h);
-    return {base,bridge,planet:buildBackdropPlanet(spaceNoise)};
+    return {base,bridge,world,planet:buildBackdropPlanet(world || WORLDS[0])};
   }
 
-  function buildBackdropPlanet(noise) {
+  function buildBackdropPlanet(world) {
+    const surface=document.createElement("canvas");
+    surface.width=384;surface.height=192;
+    paintWorld(surface,world);
+    if(world.id==="eclipse") return surface;
+    const texels=surface.getContext("2d").getImageData(0,0,384,192).data;
     const radius = 49;
     const sprite = document.createElement("canvas");
     const size = sprite.width = sprite.height = Math.ceil(radius*4.6);
@@ -9352,9 +9467,9 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
     const tilt = .34, lx = -.57, ly = -.68, lz = .46;
     const cos = Math.cos(.32), sin = Math.sin(.32);
     function ringOpacity(r) {
-      if (r < 1.26 || r > 2.15) return 0;
+      if (world.id!=="borealis" || r < 1.26 || r > 2.15) return 0;
       const gap = Math.abs(r-1.88) < .035 ? .13 : 1;
-      return gap*(.19+.11*Math.sin(r*62)+.08*noise(r*38,3));
+      return gap*(.19+.11*Math.sin(r*62)+.08*spaceNoise(r*38,3));
     }
     for (let j = 0; j < size; j++) {
       for (let i = 0; i < size; i++) {
@@ -9368,13 +9483,12 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
           const light = Math.max(0,x*lx+y*ly+z*lz);
           const t = (tilt*z-y)/(ly-tilt*lz);
           const shadow = t > 0 ? ringOpacity(Math.hypot(x+t*lx,y+t*ly,z+t*lz)) : 0;
-          const latitude = y*.95-z*.32;
-          const bands = .83+.13*Math.sin(latitude*24+noise(x*3,y*3)*1.5)+.09*noise(x*8,y*14);
-          const lit = Math.pow(light,.72)*bands*(1-shadow*2.1);
+          const idx=(Math.floor(191*(.5+Math.asin(y)/Math.PI))*384+Math.floor(383*(.5+Math.atan2(x,z)/(2*Math.PI))))*4;
+          const lit = Math.pow(light,.72)*(1-shadow*2.1);
           const rim = (1-z)**3*light;
-          red = 9+122*lit+47*rim;
-          green = 10+110*lit+58*rim;
-          blue = 15+91*lit+74*rim;
+          red = 9+texels[idx]*lit+47*rim;
+          green = 10+texels[idx+1]*lit+58*rim;
+          blue = 15+texels[idx+2]*lit+74*rim;
           alpha = Math.min(1,(1-d)*radius+.5);
         } else if (d < 1.06) {
           red = 84;
@@ -9436,12 +9550,12 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
     g.speed += (target-g.speed)*(1-Math.exp(-dt*8));
     g.debrisTime = (g.debrisTime || 0)+dt*g.speed;
     if (g.use3d) return;
-    g.warpStars ||= Array.from({length:360}, (_,i) => {
+    g.warpStars ||= Array.from({length:240}, (_,i) => {
       const star = {layer:i%3};
       resetWarpStar(star,true);
       return star;
     });
-    const count = g.low ? 108 : g.warpStars.length;
+    const count = g.low ? 90 : g.warpStars.length;
     for (let i = 0; i < count; i++) {
       const star = g.warpStars[i];
       star.z -= dt*g.speed*(.30+star.layer*star.layer*.29);
@@ -9457,7 +9571,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
     const g = flight;
     if (!g.warpStars || motionReduced.matches) return;
     const pulse = flightPulse();
-    const count = g.low ? 108 : g.warpStars.length;
+    const count = g.low ? 90 : g.warpStars.length;
     if (!g.backdrop.warpTint) {
       const tint = c.createLinearGradient(0,0,w,0);
       tint.addColorStop(0,"#ffd6ad");
@@ -9481,7 +9595,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
         c.moveTo(w*.5+dx*start,h*.43+dy*start);
         c.lineTo(w*.5+dx,h*.43+dy);
       }
-      c.globalAlpha = Math.min(.76,(.035+band*band*.088)*(1+pulse*.35+layer*.13));
+      c.globalAlpha = Math.min(.76,(.018+band*band*.054)*(1+pulse*.35+layer*.13));
       c.lineWidth = .65+layer*.32;
       c.stroke();
     }
@@ -10080,7 +10194,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
         const grow = length*(.5+.16*(i%3)+sprint*.55);
         const sx = x+px*offset-ux*8, sy = y+py*offset-uy*8;
         c.strokeStyle = i%2 ? "#fff8dc" : "#ffd36a";
-        c.globalAlpha = .38+sprint*.55;
+        c.globalAlpha = (.38+sprint*.55)*(enemy===g.lock ? 1 : .58);
         c.lineWidth = (g.low ? 1.5 : Math.min(6.5,1.3+sprint*3.6))/jet;
         c.lineCap = "round";
         c.beginPath();
@@ -10159,7 +10273,8 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
       const tx = enemy.squad ? plate.x : Math.max(plate.left,Math.min(plate.right,tetherX));
       const ty = enemy.squad ? plate.bottom : tetherY > plate.y ? plate.bottom : plate.top;
       c.strokeStyle = c.fillStyle = danger ? "#ff6f8b" : enemy.squad ? "#7dfff2" : enemy === g.lock ? "#fff196" : "#62e2f4";
-      if (enemy.squad) c.lineWidth = 2.2;
+      c.lineWidth=enemy.squad ? 2.2 : 1.4;
+      c.globalAlpha=enemy.squad || enemy===g.lock || danger ? 1 : .39;
       c.beginPath();
       c.moveTo(tetherX,tetherY);
       c.lineTo(tx,ty);
@@ -10196,22 +10311,6 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
     const engineColors = [0x17eaff,0x3772ff,0xeb32ff,0xffac18];
     const laserColor = 0x70efff;
     let sky, skyMap, aurora, violetLight, ripple;
-    // A single faceted swept wing, mirrored at the fuselage.
-    function bladeGeometry() {
-      const vertices = [[0,0,-.64],[1,0,.64],[.38,0,.39],[0,0,.49],[.28,.5,.08],[.28,-.5,.08]];
-      const triangles = [];
-      for (let i=0;i<4;i++) {
-        const j = (i+1)%4;
-        triangles.push(...vertices[i],...vertices[4],...vertices[j],...vertices[j],...vertices[5],...vertices[i]);
-      }
-      const blade = new T.BufferGeometry();
-      blade.setAttribute("position",new T.Float32BufferAttribute(triangles,3));
-      const uv = [];
-      for (let i=0;i<triangles.length;i+=3) uv.push(triangles[i],triangles[i+2]/1.28+.5);
-      blade.setAttribute("uv",new T.Float32BufferAttribute(uv,2));
-      blade.computeVertexNormals();
-      return blade;
-    }
     const clamp = (n,lo,hi) => Math.max(lo,Math.min(hi,n));
 
     // Renderer-owned maps. Keep data channels linear and decode only colour maps.
@@ -10262,7 +10361,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
           }
           if (kind === "paint") {
             c.font="900 14px monospace";
-            c.fillStyle="#20212c"; c.fillText("33",12,34); c.fillText("07",169,157);
+            c.fillStyle="#20212c"; c.fillRect(12,28,21,4); c.fillRect(169,151,21,4);
             c.fillStyle="#f9bf43";
             for(let i=0;i<6;i++) c.fillRect(78+5*i,104,3,10);
             for (let i=0;i<7200;i++) {
@@ -10412,6 +10511,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
       return sprite;
     }
 
+    /* ==== §SHIPS ==== */
     // Hulls are built nose-first along -Z and share the primitive geometry and paint.
     // Loft asymmetric, chamfered armor sections (station, half beam, crown, offset).
     function loft(stations,wing=false) {
@@ -10451,6 +10551,8 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
         build((...args)=>part(group,...args));
         const merged = new T.BufferGeometry();
         const p=[], n=[], uv=[], paints=[];
+        // Keep component boundaries for capping each loft separately at breakup.
+        const components=key==="boss" || key==="battleship" ? new Set() : null;
         for (const mesh of group.children) {
           if (!batches.has(mesh.material)) batches.set(mesh.material,[]);
           batches.get(mesh.material).push(mesh);
@@ -10458,6 +10560,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
         for (const [paint,meshes] of batches) {
           const start = p.length/3;
           for (const mesh of meshes) {
+            components?.add(p.length/3);
             mesh.updateMatrix();
             const normal = new T.Matrix3().getNormalMatrix(mesh.matrix);
             const geo=mesh.geometry, attr=geo.attributes;
@@ -10476,7 +10579,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
         merged.setAttribute("position",new T.Float32BufferAttribute(p,3));
         merged.setAttribute("normal",new T.Float32BufferAttribute(n,3));
         merged.setAttribute("uv",new T.Float32BufferAttribute(uv,2));
-        hullCache.set(key,{merged,paints});
+        hullCache.set(key,{merged,paints,components});
       }
       const {merged,paints}=hullCache.get(key);
       hull.add(new T.Mesh(merged,paints));
@@ -10589,9 +10692,8 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
     function fitDecks(ship,skin,dark,turret) {
       const {type,hull,root}=ship;
       const capital=type==="boss" || type==="battleship";
-      const medium=type==="cruiser" || type==="gunship";
-      const count=low ? 3 : capital ? 18 : medium ? 9 : 5;
-      const tiers=capital ? 3 : medium ? 2 : 1;
+      const count=low ? 3 : capital ? 18 : 9;
+      const tiers=capital ? 3 : 2;
       const lamp=material(0xfff3c2,capital ? 0xffc771 : 0x8ceaff,2.65);
       const steel=material(0x708dad,0x071627,.09);
       const inset=material(0x081226,0x000509,.45);
@@ -10600,9 +10702,9 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
       windows.userData.detail=true;
       hull.add(windows);
       const matrix=new T.Matrix4();
-      const edge=capital ? 1.94 : medium ? .91 : .42;
-      const run=capital ? 2.62 : medium ? 1.34 : .7;
-      const high=capital ? .32 : medium ? .24 : .17;
+      const edge=capital ? 1.94 : .91;
+      const run=capital ? 2.62 : 1.34;
+      const high=capital ? .32 : .24;
       for(let i=0;i<windows.count;i++){
         const side=i%2 ? 1 : -1, k=Math.floor(i/2);
         const pitch=run/count;
@@ -10620,7 +10722,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
             p("box",j%3 ? skin : steel,side*(edge-.09),high+.093,z,.37,.1,run/plates*.89,0,0,-side*.16);
             p("box",dark,side*(edge-.139),high-.094*tiers,z,.35,.092,run/plates*.93);
           }
-          if(capital || medium){
+          {
             const width=capital ? .78 : .38,z=capital ? -.84 : -.32;
             p("box",inset,side*edge,-.05,z,.09,.25,width);
             for(const sign of [-1,1]){
@@ -10632,7 +10734,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
         }
         if(!capital){
           for(let k=0;k<tiers;k++){
-            const y=(medium ? .4 : .285)+k*.14,w=(medium ? .72 : .38)-k*.14;
+            const y=.4+k*.14,w=.72-k*.14;
             p("box",steel,0,y,.43+k*.09,w,.16,.51-k*.11);
             p("box",inset,0,y+.01,.17+k*.15,w*.91,.07,.03);
             for(let j=-2;j<=2;j++) p("box",lamp,j*w*.16,y+.015,.15+k*.15,.036,.029,.017);
@@ -10640,15 +10742,15 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
         }
         if(!low) for(let j=-tiers;j<=tiers;j++){
           const h=.26+(.09+Math.cos(j*2)*.08)*tiers;
-          const y=capital ? 1.05 : medium ? .56 : .32;
+          const y=capital ? 1.05 : .56;
           const x=j*.093, z=capital ? .6 : .57;
           p("tube",steel,x,y+h*.5,z,.019,h,.019);
           p("sphere",lamp,x,y+h,z,.034,.034,.034);
         }
       });
       if(!low || capital) for(const sign of [-1,1]){
-        turret(sign*(capital ? 1.52 : medium ? .58 : .35),capital ? .59 : medium ? .36 : .26,
-          capital ? -.42 : -.22,capital ? .32 : medium ? .22 : .135);
+        turret(sign*(capital ? 1.52 : .58),capital ? .59 : .36,
+          capital ? -.42 : -.22,capital ? .32 : .22);
       }
       if(!capital) return;
       const patrol=ship.patrol=new T.Group();
@@ -10669,8 +10771,75 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
       });
     }
 
-    // Split the actual batched hull into three indexed sections. Reuse its
-    // vertex buffers and the fracture meshes across subsequent sinkings.
+    // Clip the triangles crossing each bulkhead. The source vertices remain
+    // indexed, with interpolated seam vertices and flat caps appended once.
+    function sliceCapital(source,lower,upper) {
+      const src=source.merged,geo=new T.BufferGeometry();
+      const p=Array.from(src.attributes.position.array),n=Array.from(src.attributes.normal.array);
+      const uv=Array.from(src.attributes.uv.array),indices=[],caps=[];
+      const depth=i=>p[i*3+2];
+      function clip(face,z,sign,edges) {
+        const polygon=[],line=[];
+        for(let j=0;j<face.length;j++){
+          const a=face[j],b=face[(j+1)%face.length];
+          const inside=sign*(depth(a)-z)>=0;
+          if(inside) polygon.push(a);
+          if(inside===(sign*(depth(b)-z)>=0)) continue;
+          const t=(z-depth(a))/(depth(b)-depth(a));
+          const k=p.length/3;
+          for(const [array,stride] of [[p,3],[n,3],[uv,2]]){
+            for(let axis=0;axis<stride;axis++)
+              array.push((1-t)*array[stride*a+axis]+t*array[stride*b+axis]);
+          }
+          polygon.push(k);line.push(k);
+        }
+        if(line.length===2) edges.push(...line);
+        return polygon;
+      }
+      function seal(edges,z,normal){
+        if(!edges.length) return;
+        let x=0,y=0;
+        const vertex=(x,y)=>{
+          p.push(x,y,z); n.push(0,0,normal); uv.push(x*.34+.5,y*.57+.5);
+          return p.length/3-1;
+        };
+        const center=p.length/3;
+        for(const index of edges){x+=p[3*index];y+=p[3*index+1]}
+        vertex(x/edges.length,y/edges.length);
+        for(let j=0;j<edges.length;j+=2){
+          const a=edges[j]*3,b=edges[j+1]*3;
+          const cross=(p[a]-p[3*center])*(p[b+1]-p[3*center+1])-(p[b]-p[3*center])*(p[a+1]-p[3*center+1]);
+          if(Math.abs(cross)<1e-9) continue;
+          const i=vertex(p[a],p[a+1]),k=vertex(p[b],p[b+1]);
+          if(normal*cross>0) caps.push(center,i,k);
+          else caps.push(center,k,i);
+        }
+        edges.length=0;
+      }
+      for(const {start,count,materialIndex} of src.groups){
+        const first=indices.length,front=[],back=[];
+        for(let j=start;j<start+count;j+=3){
+          if(source.components.has(j)){seal(front,lower,-1);seal(back,upper,1)}
+          const min=Math.min(depth(j),depth(j+1),depth(j+2));
+          const max=Math.max(depth(j),depth(j+1),depth(j+2));
+          if(max<lower || min>upper) continue;
+          if(min>=lower && max<=upper){indices.push(j,j+1,j+2);continue}
+          let face=[j,j+1,j+2];
+          if(min<lower) face=clip(face,lower,1,front);
+          if(max>upper) face=clip(face,upper,-1,back);
+          for(let k=2;k<face.length;k++) indices.push(face[0],face[k-1],face[k]);
+        }
+        seal(front,lower,-1);seal(back,upper,1);
+        geo.addGroup(first,indices.length-first,materialIndex);
+      }
+      geo.addGroup(indices.length,caps.length,source.paints.length);
+      geo.setIndex(indices.concat(caps));
+      geo.setAttribute("position",new T.Float32BufferAttribute(p,3));
+      geo.setAttribute("normal",new T.Float32BufferAttribute(n,3));
+      geo.setAttribute("uv",new T.Float32BufferAttribute(uv,2));
+      return geo;
+    }
+
     let breakup;
     function fractureCapital(ship) {
       const source=hullCache.get(ship.type);
@@ -10679,40 +10848,104 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
         const root=new T.Group();
         scene.add(root);
         const sections=[];
-        const src=source.merged, pos=src.attributes.position;
-        for(let i=-1;i<=1;i++){
-          const geo=new T.BufferGeometry();
-          for(const [key,attribute] of Object.entries(src.attributes)) geo.setAttribute(key,attribute);
-          const indices=[];
-          for(const {start,count,materialIndex} of src.groups){
-            const first=indices.length;
-            for(let j=start;j<start+count;j+=3){
-              const z=(pos.getZ(j)+pos.getZ(j+1)+pos.getZ(j+2))/3;
-              if((z<-.52 ? -1 : z>.74 ? 1 : 0)===i) indices.push(j,j+1,j+2);
-            }
-            geo.addGroup(first,indices.length-first,materialIndex);
-          }
-          geo.setIndex(indices);
-          const section=new T.Mesh(geo,source.paints);
-          root.add(section); sections.push(section);
+        const cut=new T.MeshStandardMaterial({...armor,color:0x354660,emissive:0xff842d,roughness:.73,metalness:.64});
+        const planes=[-Infinity,-.52,.74,Infinity];
+        for(let i=0;i<3;i++){
+          const section=new T.Mesh(sliceCapital(source,planes[i],planes[i+1]),cut);
+          root.add(section);sections.push(section);
         }
-        breakup={root,sections,age:0};
+        breakup={root,sections,cut,age:0,rest:new T.Quaternion()};
       }
-      const {root,sections}=breakup;
-      for(const section of sections) section.material=source.paints;
+      const {root,sections,cut}=breakup;
+      const paints=[...source.paints,cut];
+      for(const section of sections) section.material=paints;
       ship.hull.matrixWorld.decompose(root.position,root.quaternion,root.scale);
+      // A final interruption retires the ship immediately. Transfer the
+      // response to its three sections without retaining the recycled ship.
+      breakup.rest.copy(root.quaternion);
+      breakup.z=root.position.z;
+      breakup.setback=0;
+      beginCapitalKick(breakup,ship.kickPower,ship.kickSide);
       root.visible=true; breakup.age=0;
     }
     function updateBreakup(dt) {
       if(!breakup?.root.visible) return;
       const t=breakup.age+=dt;
       if(t>1.6){breakup.root.visible=false;return}
+      capitalKick(breakup,dt,motionReduced.matches);
+      breakup.cut.emissiveIntensity=8*Math.exp(-t*2.1);
+      breakup.root.position.z=breakup.z-breakup.setback;
+      breakup.root.quaternion.copy(breakup.rest);
+      breakup.root.rotateZ(breakup.shudder);
       breakup.sections.forEach((mesh,i)=>{
         const side=i-1, u=Math.max(0,t-i*.078), d=u*(.25+u);
         mesh.position.set(side*d*.46,-d*(i===1 ? .9 : .24),side*d*1.62);
         mesh.rotation.set(-side*d*.55,side*d*.26,(i===1 ? 1 : -1)*d*.68);
-        mesh.scale.setScalar(Math.max(0,Math.min(1,(1.6-t)*1.55)));
+        mesh.scale.setScalar(Math.max(0,Math.min(1,(1.6-t)*1.28)));
       });
+    }
+
+    // One material-sorted draw group per finish. The wing and fuselage lofts
+    // share the fleet armour channels, with polished lips and recessed intakes.
+    function scoutHull(type,hull,skin,dark,engine) {
+      const drone=type==="drone", stealth=type==="stealth", elite=type==="elite";
+      const gunship=type==="gunship", span=drone ? .66 : stealth ? 1.04 : gunship ? .76 : .91;
+      if(!materials.has("nickel")){
+        materials.set("nickel",new T.MeshStandardMaterial({...armor,color:0xc7d3dc,
+          metalness:.94,roughness:.41,envMapIntensity:1.52}));
+        materials.set("intake",new T.MeshStandardMaterial({color:0x070e1c,metalness:.28,roughness:.89}));
+        materials.set("visor",new T.MeshPhysicalMaterial({color:0x062642,metalness:.49,roughness:.12,
+          emissive:0x014269,emissiveIntensity:.46,clearcoat:1,clearcoatRoughness:.065,envMapIntensity:1.9}));
+      }
+      const metal=materials.get("nickel"), voidPaint=materials.get("intake");
+      const lamp=material(0xffecbb,drone || stealth ? 0x80ceff : 0xffb041,3.4);
+      const length=drone ? .66 : gunship ? .92 : 1;
+      const beam=gunship ? 1.37 : 1, pod=gunship ? .74 : drone ? .42 : .55;
+      hullBatch(hull,type,p=>{
+        p("chassis",dark,0,-.04,0,beam,1.06,length);
+        p("chassis",skin,0,.065,-.06,beam*.93,.94,length*.98);
+        p("chassis",metal,0,.14,-.63*length,.38,.47,.67*length);
+        p("chassis",dark,0,.25,-.23,.68,.52,.67);
+        p("sphere",materials.get("visor"),0,.34,-.39,.51,.46,1.19,-.16);
+        p("chassis",skin,0,.29,.59,.67,.58,.52);
+        if(!low){
+          p("ring",metal,0,.285,-.72,.44,.403,.29,-.25);
+          p("ring",dark,0,.384,-.1,.46,.413,.38,-.16);
+        }
+        for(const side of [-1,1]){
+          const x=side*pod, tip=side*1.81*span, sweep=stealth ? .63 : elite ? 1.18 : .91;
+          // Laminated leading edge, swept stabilizer, tip rail and navigation lamp.
+          p("wing",dark,0,-.02,-.18,side*span,1.26,sweep,0,0,side*.13);
+          p("wing",metal,0,.035,-.24,side*span,.86,sweep,0,0,side*.13);
+          p("wing",skin,0,.082,-.112,side*span*.94,.86,sweep*.89,0,0,side*.13);
+          p("chassis",dark,tip,.19,sweep-.21,.16,.32,.32);
+          p("chassis",skin,tip,.26,sweep-.14,.13,.24,.23);
+          p("box",lamp,tip,.29,sweep-.34,.049,.047,.15);
+          if(elite || gunship) p("wing",metal,0,-.12,-.91,side*.55,.83,.46,0,0,-side*.18);
+          if(!stealth) p("wing",skin,x,.1,.36,side*.37,.97,.61,0,0,side*1.12);
+          // Chamfered nacelle, dark inlet behind a bright rim and split vanes.
+          p("chassis",dark,x,0,.24,.62,1.13,.73);
+          p("chassis",skin,x,.105,.24,.57,.92,.68);
+          p("duct",metal,x,.012,-.63,.46,.37,.42,Math.PI/2);
+          p("duct",voidPaint,x,.012,-.824,.374,.04,.325,Math.PI/2);
+          for(const y of [-.06,.035,.13]) p("box",dark,x,y,-.855,.31,.022,.033);
+          p("box",lamp,x,.18,-.83,.17,.028,.038);
+          p("chassis",metal,x,.29,.02,.29,.28,.52);
+          // Recess the window strip into the sloping shoulder of each pod.
+          p("box",voidPaint,x+side*.157,.367,.02,.079,.042,.64,0,0,-side*.21);
+          for(let i=0;i<(low ? 3 : 6);i++){
+            if(!low) p("box",voidPaint,x,.38-i*.012,.19+i*.091,.19,.048,.046,-.16);
+            p("box",lamp,x+side*.157,.389,-.22+i*(low ? .19 : .096),.042,.015,.052,0,0,-side*.21);
+          }
+          if(drone) p("ring",metal,x,0,.34,.75,.75,.93,-.22);
+          if(gunship) p("chassis",metal,side*1.02,-.06,-.3,.31,.44,.68);
+          if(!low && !stealth){
+            p("tube",metal,side*.165,.53,.74,.016,.32,.016);
+            p("box",lamp,side*.165,.695,.74,.026,.023,.026);
+          }
+        }
+      });
+      for(const side of [-1,1]) engine(side*pod,0,1.06,gunship ? .42 : .34);
     }
 
     function makeShip(type) {
@@ -10731,21 +10964,8 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
       const ally = type === "player";
       const capital = type === "boss" || type === "battleship";
       const circuit = material(light,light,1.35);
-      if (!ally && !capital && type !== "rock" && type !== "cruiser") {
-        const span = capital ? 2.95 : type === "drone" ? .98 : ally ? 1.68 : 1.38;
-        const chord = capital ? 3.3 : type === "drone" ? 1 : 1.54;
-        for (const side of [-1,1]) {
-          p("blade",ally ? material(0x92c9eb,0x356ee4,.23) : skin,0,.035,0,
-            side*span,capital ? .54 : .19,chord,0,0,side*.08);
-          const angle = Math.atan2(span,1.28*chord)*side;
-          if (!low) p("box",dark,side*span*.63,capital ? .24 : .10,chord*.17,
-            capital ? .17 : .09,.04,Math.hypot(span,chord*1.28)*.57,0,angle);
-          p("box",circuit,side*span*.63,capital ? .26 : .119,chord*.17,
-            capital ? .048 : .028,.034,Math.hypot(span,chord*1.28)*.53,0,angle);
-          p("diamond",dark,side*span*.72,.10,chord*.31,.19,capital ? .66 : .23,chord*.65);
-          p("box",circuit,side*span*.72,capital ? .39 : .20,chord*.31,.045,.04,chord*.28);
-        }
-      }
+      const scout=!ally && !capital && type!=="rock" && type!=="cruiser";
+      const exhaust=scout ? material(0xffdfaa,light,3.1) : circuit;
       function engine(x,y,z,size) {
         p("tube",dark,x,y,z,size,size*1.8,size,Math.PI/2);
         if (!low) {
@@ -10753,12 +10973,9 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
           p("tube",dark,x,y,z-size*.94,size*.74,size*.14,size*.74,Math.PI/2);
           p("ring",trim,x,y,z-size,size*.78,size,size);
         }
-        p("tube",circuit,x,y,z+size*.85,size*.67,size*.14,size*.67,Math.PI/2);
-        const flame = p("cone",ally ? additive(light) : circuit,x,y,z+size,size*.46,size*1.8,size*.46,Math.PI/2);
+        p("tube",exhaust,x,y,z+size*.85,size*.67,size*.14,size*.67,Math.PI/2);
+        const flame = p("cone",ally ? additive(light) : exhaust,x,y,z+size,size*.46,size*1.8,size*.46,Math.PI/2);
         jets.push({flame,halo:glow(hull,light,x,y,z+size,size*2.9),size,z});
-      }
-      function wing(side,x,y,z,w,h,d,sweep,paint=skin) {
-        p("diamond",paint,x*side,y,z,w,h,d,0,side*sweep,side*.09);
       }
       function turret(x,y,z,size) {
         const mount = new T.Group();
@@ -10771,42 +10988,9 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
       }
       if (ally) {
         interceptor(hull,jets,nav,dark);
-      } else if (type === "foe" || type === "elite") {
-        p("cone",skin,0,0,-.32,.98,2.75,.67,-Math.PI/2,Math.PI/4);
-        p("diamond",skin,0,.02,.18,1.03,.60,2.3);
-        if (!materials.has("glass")) materials.set("glass",new T.MeshPhysicalMaterial({
-          color:0x051630,metalness:.52,roughness:.13,clearcoat:1,clearcoatRoughness:.08,envMapIntensity:2.3
-        }));
-        p("sphere",materials.get("glass"),0,.28,-.33,.42,.36,.97);
-        for (const side of [-1,1]) {
-          wing(side,.62,-.05,.16,1.58,.15,1.26,.5);
-          wing(side,1.01,-.045,.29,.64,.10,.81,.48,dark);
-          wing(side,.49,.17,.58,.12,.47,.61,.17);
-          p("box",trim,side*.93,-.045,.42,.38,.045,.12,0,side*.35);
-          engine(side*.45,-.015,.91,.28);
-          if (ally) p("box",dark,side*.83,-.02,-.52,.12,.12,.62);
-          if (type === "elite") wing(side,1.08,.08,-.53,1.1,.12,.74,-.55,trim);
-        }
-      } else if (type === "gunship") {
-        p("box",skin,0,0,0,1.24,.69,1.95);
-        p("diamond",trim,0,.32,-.55,.63,.24,.82);
-        for (const side of [-1,1]) {
-          p("box",dark,side*.68,-.04,.13,.48,.49,1.46);
-          p("tube",skin,side*.82,.18,-.73,.31,1.43,.31,Math.PI/2);
-          p("tube",trim,side*.82,.18,-1.38,.21,.13,.21,Math.PI/2);
-          engine(side*.53,-.08,.94,.31);
-        }
-      } else if (type === "drone") {
-        p("sphere",skin,0,0,0,1.28,1.12,1.21);
-        p("sphere",trim,0,0,-.51,.58,.58,.35);
-        p("ring",dark,0,0,0,1.59,1.59,1.14,Math.PI/2+.34);
-        p("ring",trim,0,0,0,1.47,1.47,.44,Math.PI/2+.34);
-        engine(0,0,.57,.31);
-      } else if (type === "stealth") {
-        p("diamond",skin,0,0,0,2.36,.37,2.7);
-        p("diamond",dark,0,.09,-.23,1.58,.31,1.89);
-        p("diamond",trim,0,.205,-.26,.3,.13,1.03);
-        for (const side of [-1,1]) engine(side*.32,0,.62,.22);
+      } else if (scout) {
+        scoutHull(type,hull,skin,dark,engine);
+        if(!low && type!=="gunship") turret(0,.445,.59,.155);
       } else if (type === "cruiser") {
         hullBatch(hull,type,p=>{
           p("chassis",skin,0,.06,.06,1.13,1.25,1.18);
@@ -10903,7 +11087,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
         x:0,y:0,flashing:false,wreckCount:0,anchor:{},
         screen:{x:0,y:0,radius:0,danger:false,tetherX:0,tetherY:0}};
       if(ally) ship.rcs=[-1,1].map(side=>glow(hull,0x66edff,side*1.43,.14,.69,.34));
-      else if(type!=="rock") fitDecks(ship,skin,dark,turret);
+      else if(capital || type==="cruiser" || type==="gunship") fitDecks(ship,skin,dark,turret);
       return ship;
     }
 
@@ -11070,22 +11254,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
       planet.rotation.set(.065,-.055,-.44);
       scenery.add(planet);
       const size = low ? 384 : 1024;
-      const bands = texture(size,size/2,(c,w,h) => {
-        const data = c.createImageData(w,h);
-        for (let y=0;y<h;y++) for (let x=0;x<w;x++) {
-          const u = x/w, v = y/h;
-          const eddy = spaceNoise(u*14,v*18);
-          const lat = v*45+eddy*.83+.31*Math.sin(25*u+v*12)+.17*spaceNoise(u*64,v*95);
-          const cloud = spaceNoise(u*5,lat*2)+.42*spaceNoise(u*42,lat*7)+.17*spaceNoise(x,y);
-          const warm = Math.max(0,Math.sin(lat*1.3)+.4*eddy);
-          const p = (y*w+x)*4;
-          data.data[p] = 26+cloud*97+warm*73;
-          data.data[p+1] = 61+cloud*119+warm*25;
-          data.data[p+2] = 112+cloud*114-warm*52;
-          data.data[p+3] = 255;
-        }
-        c.putImageData(data,0,0);
-      });
+      const bands=texture(size,size/2,c=>paintWorld(c.canvas,flight.world));
       // The cockpit fill and impact lights are local to the fleet. Only sunlight
       // reaches the planet, with a faint blue night side past the terminator.
       const sunDir = {value:new T.Vector3()};
@@ -11107,21 +11276,54 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
             #include <encodings_fragment>
           }`
       });
-      part(planet,"globe",globe,0,0,0,35,35,35);
+      const sphere=part(planet,"globe",globe,0,0,0,35,35,35);
+      const moon=part(planet,"globe",globe,-21,-5,7,12,12,12);
+      moon.rotation.set(.3,2.43,.48);
+      const lens=part(planet,"billboard",new T.MeshBasicMaterial({
+        map:bands,transparent:true,depthWrite:false,fog:false,color:new T.Color(1.13,1.05,1.02)
+      }),0,0,0,90,45,1);
+      lens.renderOrder=-6;
+      const tint={value:new T.Color()};
       const air = shell(`
-        uniform vec3 sunDir;
+        uniform vec3 sunDir,tint;
         void main(){
           vec3 N=normalize(n);
           float edge=1.-abs(dot(N,normalize(eye)));
           float day=smoothstep(-.65,.5,dot(N,sunDir));
           float halo=pow(edge,3.)*(.32+day);
-          gl_FragColor=vec4(mix(vec3(.06,.26,1.),vec3(.45,.93,1.),day),halo);
-        }`,{sunDir});
+          gl_FragColor=vec4(mix(tint,vec3(1.),.42*day),halo);
+        }`,{sunDir,tint});
       planet.userData.sun = sunDir;
-      part(planet,"globe",air,0,0,0,35.55,35.55,35.55).name = "atmosphere";
+      const atmosphere=part(planet,"globe",air,0,0,0,35.55,35.55,35.55);
+      atmosphere.name="atmosphere";
       const haze = glow(planet,0x398bff,0,0,-7,63);
       haze.material.opacity = .58;
-      planet.userData.disc=part(planet,"orbit",orbitalDust(sunDir),0,0,0,78,78,78);
+      const disc=part(planet,"orbit",orbitalDust(sunDir),0,0,0,78,78,78);
+      Object.assign(planet.userData,{bands,disc,lens,sphere,moon,atmosphere,haze,tint});
+      selectWorld(flight.world);
+    }
+
+    // Reuse the renderer and the two existing textures between sorties.
+    function selectWorld(world){
+      const data=planet.userData;
+      if(data.world===world) return;
+      if(data.world){
+        skyMap.image=buildBackdrop(1920,1080,low,true,world).base;
+        paintWorld(data.bands.image,world);
+        skyMap.needsUpdate=data.bands.needsUpdate=true;
+      }
+      data.world=world;
+      data.sphere.visible=data.atmosphere.visible=world.id!=="eclipse";
+      data.lens.visible=world.id==="eclipse";
+      data.disc.visible=world.id==="borealis";
+      data.moon.visible=world.id==="caldera" || world.id==="glacier";
+      const diameter=world.id==="glacier" ? 8 : 17;
+      data.moon.scale.setScalar(diameter);
+      data.moon.position.set(world.x<0 ? 18 : -19,-12,11);
+      data.tint.value.setHex(world.rim);
+      data.haze.material.color.copy(data.tint.value);
+      data.haze.material.opacity=data.lens.visible ? .16 : .39;
+      planet.rotation.z=world.tilt;
     }
 
     // Clip-space sky particles write display colours directly, behind the lit hulls.
@@ -11341,7 +11543,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
     }
     if (flightDebug) {
       Object.defineProperty(window,"__r32",{get:()=>flight.use3d ? deepSky?.snapshot() ?? null :
-        Object.freeze({warpStreaks:motionReduced.matches || !flight.warpStars ? 0 : flight.low ? 108 : flight.warpStars.length,
+        Object.freeze({warpStreaks:motionReduced.matches || !flight.warpStars ? 0 : flight.low ? 90 : flight.warpStars.length,
           warpSpeed:flight.speed,warpReturns:flight.warpReturns || 0,warpZ:flight.warpStars?.[2].z,
           reducedMotion:motionReduced.matches})});
       window.__r32Meteor = () => {
@@ -11352,7 +11554,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
 
     function backdrop() {
       // Bake the noisy star band once. Only transforms and tint change each frame.
-      const {base,catalog} = buildBackdrop(1920,1080,low,true);
+      const {base,catalog} = buildBackdrop(1920,1080,low,true,flight.world);
       skyMap = new T.CanvasTexture(base);
       deepSky = makeDeepSky(catalog);
       skyMap.encoding = T.sRGBEncoding;
@@ -11415,7 +11617,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
     const WRECK_COUNT = 128;
     const shots = [], wrecks = [], smoke = [];
     let smokeCloud, shield, enemyBeam, damageAge, fxTime, smokeCursor;
-    let chips, chipPose, chipColor;
+    let chipPose;
     let ringTexture, cornersTexture, perfSum, perfFrames, automaticLow;
     let flameStart, flameEnd;
 
@@ -11505,15 +11707,6 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
         bursts.push({root,fire:fireCloud(root,i),flash,core,ring,wave,flare,sparks,velocity,age:0,life:0,size:1});
       }
       chipPose = new T.Object3D();
-      chipColor = new T.Color();
-      chips = ["chip","box"].map(shape => {
-        const mesh = new T.InstancedMesh(geometry[shape],additive(0xffffff,.78),bursts.length*5);
-        mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
-        mesh.frustumCulled = false;
-        mesh.count = 0;
-        scene.add(mesh);
-        return mesh;
-      });
       fracturePool();
       smokeCloud = particleCloud(SMOKE_COUNT,.43,T.NormalBlending);
       smokeCloud.material.opacity = .55;
@@ -11559,37 +11752,47 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
     }
 
     // The broken rim is a separate set of faces on a shared, irregular armor panel.
+    /* ==== §FRACTURE ==== */
     let fragments, heat, fragmentCursor, dustKick;
     function fracturePool() {
-      const outline = [[-.5,-.33],[.32,-.54],[.49,-.3],[.26,-.17],[.51,.16],[-.18,.54],[-.26,.33],[-.46,.42]];
-      const positions = [], uv = [], edge = [];
-      function vertex(i,side,cut) {
-        const [x,z] = outline[i%outline.length];
-        positions.push(x,side*.085+z*x*.29,z); uv.push(x+.5,z+.5); edge.push(cut);
+      // Fan each face from a raised spine. Duplicated rim vertices give the
+      // chipped bevel and the exposed sandwich core separate normals and heat.
+      const outline=[[-.63,-.14],[-.21,-.23],[.46,-.43],[.34,-.15],[.52,.01],
+        [.18,.09],[.21,.23],[-.12,.39],[-.16,.2],[-.54,.13]];
+      const positions=[],uv=[],edge=[];
+      function vertex(i,side,r,cut) {
+        const [x,z]=i<0 ? [0,0] : outline[i%outline.length];
+        const bend=.21*x*z+.09*Math.abs(z)+.14*x*x;
+        positions.push(x*r,bend+side*(i<0 ? .089 : r<1 ? .049 : .028),z*r);
+        uv.push(.5+x*.77,.5+z*.98);
+        edge.push(cut);
       }
-      for (let i=0;i<outline.length;i++) {
-        if (i>0 && i<outline.length-1) for (const side of [-1,1]) {
-          vertex(0,side,0); vertex(side>0 ? i+1 : i,side,0); vertex(side>0 ? i : i+1,side,0);
+      for(let i=0;i<outline.length;i++){
+        for(const side of [-1,1]){
+          const a=side>0 ? i : i+1, b=side>0 ? i+1 : i;
+          vertex(-1,side,0,0); vertex(b,side,.89,0); vertex(a,side,.89,0);
+          vertex(a,side,.89,0); vertex(b,side,.89,0); vertex(b,side,1,.19);
+          vertex(a,side,.89,0); vertex(b,side,1,.19); vertex(a,side,1,.19);
         }
-        vertex(i,-1,1); vertex(i,1,1); vertex(i+1,1,1);
-        vertex(i,-1,1); vertex(i+1,1,1); vertex(i+1,-1,1);
+        vertex(i,-1,1,1); vertex(i,1,1,1); vertex(i+1,1,1,1);
+        vertex(i,-1,1,1); vertex(i+1,1,1,1); vertex(i+1,-1,1,1);
       }
-      const geo = new T.BufferGeometry();
+      const geo=new T.BufferGeometry();
       geo.setAttribute("position",new T.Float32BufferAttribute(positions,3));
       geo.setAttribute("uv",new T.Float32BufferAttribute(uv,2));
       geo.setAttribute("cut",new T.Float32BufferAttribute(edge,1));
-      heat = new T.InstancedBufferAttribute(new Float32Array(WRECK_COUNT),1).setUsage(T.DynamicDrawUsage);
+      heat=new T.InstancedBufferAttribute(new Float32Array(WRECK_COUNT),1).setUsage(T.DynamicDrawUsage);
       geo.setAttribute("heat",heat);
       geo.computeVertexNormals();
-      const paint = material(palettes.foe[0],palettes.foe[1],.09).clone();
-      paint.color.set(0xb4bbc1);
-      paint.envMapIntensity=.46;
-      paint.emissiveIntensity=.38;
+      const paint=material(palettes.foe[0],palettes.foe[1],.09).clone();
+      paint.color.set(0xdfebf6);
+      paint.emissive.set(0);
+      paint.roughness=.66;
       paint.onBeforeCompile = shader => {
         shader.vertexShader = "attribute float heat,cut; varying float forge;\n"+
-          shader.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\nforge=heat*(.023+cut);");
+          shader.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\nforge=heat*cut;");
         shader.fragmentShader = "varying float forge;\n"+shader.fragmentShader.replace("#include <emissivemap_fragment>",
-          "#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vec3(9.,2.1*forge,.12*forge)*forge;");
+          "#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vec3(5.2,1.68+.54*forge,.29)*forge;");
       };
       fragments = new T.InstancedMesh(geo,paint,WRECK_COUNT);
       fragments.setColorAt(0,paint.color);
@@ -11630,9 +11833,9 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
         piece.heavy = capital;
         piece.age = piece.nextSmoke = 0;
         piece.life = 1.65+spaceHash(k,314)*.95;
-        piece.tint.setHex(i%4 ? palettes[ship.type][0] : 0x7794b4);
-        const scale = span*(.16+spaceHash(k,311)*.33);
-        piece.size.set(scale*(.55+.65*spaceHash(k,318)),scale*.94,scale*(.38+spaceHash(k,312)*1.31));
+        piece.tint.setHex(palettes[ship.type][0]).lerp(fragments.material.color,.23+.18*(i%4));
+        const scale = span*(.14+spaceHash(k,311)*.25);
+        piece.size.set(scale*(.55+.65*spaceHash(k,318)),scale*.8,scale*(.36+spaceHash(k,312)*.75));
         body.reset();
         const a = i*6.283185/count+spaceHash(k,313)*.31;
         direction.set(Math.cos(a),Math.sin(a)*.72,spaceHash(k,315)*1.7-.62);
@@ -11654,7 +11857,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
         chipPose.updateMatrix();
         fragments.setMatrixAt(n,chipPose.matrix);
         fragments.setColorAt(n,piece.tint);
-        heat.setX(n++,(1-t)**3);
+        heat.setX(n++,(1-t)**2.4);
         if (t<.58 && piece.age>=piece.nextSmoke) {
           const puff = smoke[smokeCursor++%SMOKE_COUNT];
           puff.age = 0;
@@ -11747,7 +11950,6 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
       updateBreakup(dt);
       for (const light of flashes) light.intensity = light.intensity<.01 ? 0 : light.intensity*Math.exp(-dt*12);
       updateShots(dt);
-      for (const mesh of chips) mesh.count = 0;
       for (const burst of bursts) {
         burst.age += dt;
         burst.root.visible = burst.age >= 0 && burst.age < burst.life;
@@ -11793,24 +11995,6 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
             flameStart.g+(flameEnd.g-flameStart.g)*warmth,flameStart.b+(flameEnd.b-flameStart.b)*warmth);
         }
         points.needsUpdate = colors.needsUpdate = true;
-        if (!burst.heavy) continue;
-        chipColor.setHex(0xfe6b37).multiplyScalar(fade);
-        for (let i=0;i<(low ? 4 : 10);i++) {
-          const mesh = chips[i%2];
-          chipPose.position.fromArray(burst.velocity,i*3).multiplyScalar(burst.age*burst.size*5.4)
-            .add(burst.root.position);
-          chipPose.rotation.set(burst.age*(i+5),burst.age*(12-i),0);
-          const size=burst.size*(.027+(i%4)*.016)*fade;
-          chipPose.scale.set(size,size,size*(i%2 ? 3.6 : 1));
-          chipPose.updateMatrix();
-          mesh.setMatrixAt(mesh.count,chipPose.matrix);
-          mesh.setColorAt(mesh.count++,chipColor);
-        }
-      }
-      for (const mesh of chips) {
-        mesh.visible = mesh.count > 0;
-        mesh.instanceMatrix.needsUpdate = true;
-        if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
       }
       drawFragments();
       const points = smokeCloud.geometry.attributes.position;
@@ -11868,10 +12052,10 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
           wing:loft([[.19,.81,.12,.04],[.86,.61,.081,-.29],[1.52,.33,.047,-.84],[1.88,.19,.038,-1.08]],true),
           duct:new T.CylinderGeometry(.48,.52,1,16),plume:new T.ConeGeometry(.62,1,24,8,true),
           globe:new T.SphereGeometry(.5,low ? 32 : 64,low ? 20 : 40),
-          blade:bladeGeometry(), box:new T.BoxGeometry(), cone:new T.ConeGeometry(.5,1,5), tube:new T.CylinderGeometry(.5,.5,1,8),
+          box:new T.BoxGeometry(), cone:new T.ConeGeometry(.5,1,5), tube:new T.CylinderGeometry(.5,.5,1,8),
           diamond:new T.OctahedronGeometry(.5), sphere:new T.SphereGeometry(.5,16,10),
           ring:new T.TorusGeometry(.5,.041,5,24), orbit:new T.RingGeometry(.255,.5,128),
-          rock:new T.IcosahedronGeometry(.5), chip:new T.TetrahedronGeometry(.5),
+          rock:new T.IcosahedronGeometry(.5),
           shock:new T.RingGeometry(.488,.50,80)
         };
         geometry.orbit.rotateX(-Math.PI*.415);
@@ -11951,7 +12135,8 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
       if (!pools.has(type)) pools.set(type,[]);
       const ship=pools.get(type).pop() || makeShip(type);
       ship.body.reset();
-      ship.hitAge=10;
+      ship.hitAge=ship.kickAge=10;
+      ship.setback=ship.shudder=0;
       ship.hitCursor=0;
       ship.root.visible=true;
       ship.retired=false;
@@ -12033,7 +12218,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
         const waiting=i>current;
         wing.beacon.material.opacity=waiting ? .05 : .12;
         wing.flash.visible=wing.hitAge<.11;
-        wing.beacon.material.opacity=.12;
+        for(const jet of wing.jets) jet.halo.material.opacity=waiting ? .2 : .48;
         updateShield(wing,g,false);
         projectToScreen(wing.root.position,wing.screen);
         wing.screen.radius*=wing.root.scale.x;
@@ -12153,7 +12338,9 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
       const arriving = 1-enemy.entry;
       ship.hitAge += dt;
       const recoil = Math.max(0,1-ship.hitAge/.18);
-      ship.root.position.set(x,y,-depth-(reduced ? 0 : recoil*.44/ship.body.mass));
+      const capital=boss || enemy.type==="battleship";
+      if(capital) capitalKick(ship,dt,reduced);
+      ship.root.position.set(x,y,-depth-(capital ? ship.setback : reduced ? 0 : recoil*.44/ship.body.mass));
       if (enemy.slot != null) ship.root.position.applyMatrix4(camera.matrixWorld);
       if (!boss) {
         ship.root.rotation.y += (Math.PI+.035*velocityX-ship.root.rotation.y)*(enemy.entry < 1 ? 1 : damping);
@@ -12169,6 +12356,10 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
       ship.root.scale.setScalar(scale);
       ship.root.position.add(ship.body.pos);
       ship.hull.quaternion.copy(ship.rest).premultiply(ship.body.quat);
+      if(ship.shudder) {
+        ship.hull.rotateZ(ship.shudder);
+        ship.hull.rotateX(-.67*ship.shudder);
+      }
       ship.hull.scale.z = reduced ? 1 : 1+arriving*.28;
       for (let i=0;i<ship.pods.length;i++) {
         const pod = ship.pods[i];
@@ -12203,7 +12394,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
       }
       const danger = updateDangerTag(enemy,closest);
       ship.beacon.visible = !low;
-      ship.beacon.material.opacity = boss ? .13 : .19;
+      ship.beacon.material.opacity = enemy!==g.lock ? .06 : boss ? .13 : .19;
       const thrust = reduced ? 0 : engineThrust(enemy);
       ship.arrival.visible = !reduced && arriving > .04;
       ship.warpBar.visible = !reduced && !boss;
@@ -12222,7 +12413,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
       ship.warpBar.scale.x = ship.warpBar.scale.y = (.12+.28*sprint) *
         Math.min(1,(2+nominalThrust*7+legacySprint*46)/ship.warpBar.scale.z);
       ship.warpBar.position.z = 1+ship.warpBar.scale.z*.5;
-      ship.warpBar.material.opacity = .22+thrust*.48+sprint*.7;
+      ship.warpBar.material.opacity = (.13+thrust*.33+sprint*.5)*(enemy===g.lock ? 1 : .56);
       if (ship.warpStreaks) {
         const show = !reduced && sprint > 0;
         ship.warpStreaks.forEach((bar,i) => {
@@ -12325,12 +12516,13 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
       const drift = reduced ? 0 : Math.sin(g.motionTime*.14);
       deepSky.update(dt,tier,reduced);
       if (sky.material.uniforms) sky.material.uniforms.time.value=reduced ? 0 : g.motionTime;
-      planet.children[0].rotation.y=reduced ? 0 : g.motionTime*.012;
+      const {sphere,world}=planet.userData;
+      sphere.rotation.y=reduced ? 0 : g.motionTime*.012;
       const spread = Math.min(1,camera.aspect/1.68);
       scenery.position.set(drift*4-yaw*10,drift*1.5,-107+drift*8);
-      star.position.set(-81*spread,34,0);
-      planet.position.set(68*spread,20,0);
-      planet.scale.setScalar(Math.max(.55,spread)*.95);
+      star.position.set(-Math.sign(world.x)*81*spread,34,0);
+      planet.position.set(world.x*spread,world.y,0);
+      planet.scale.setScalar(Math.max(.4,spread)*world.size);
       planet.userData.disc.material.uniforms.radius.value=planet.scale.x*17.5;
       keyLight.position.copy(star.position).add(scenery.position);
       planet.userData.sun.value.subVectors(star.position,planet.position).transformDirection(camera.matrixWorldInverse);
@@ -12357,13 +12549,13 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
         }
         // Perspective turns the same exposure time into longer trails near the edges.
         const radius = extent/-p[i+2];
-        if (reduced || radius<.28 || (i/3%5) >= (low ? 1 : 2)) continue;
-        const edge = clamp((radius-.28)*1.5,0,1);
+        if (reduced || radius<.39 || (i/3%5) >= (low || layer===0 ? 1 : 2)) continue;
+        const edge = clamp((radius-.39)*1.67,0,1);
         const tail = length*(.28+layer*.46)*(.14+.86*edge);
         const j = segments++*2;
         lines.setXYZ(j,p[i],p[i+1],p[i+2]);
         lines.setXYZ(j+1,p[i],p[i+1],p[i+2]-tail);
-        const intensity = edge*(.23+.25*layer)*(.45+.55*stars.geometry.attributes.color.getZ(i/3));
+        const intensity = edge*(.09+.175*layer)*(.45+.55*stars.geometry.attributes.color.getZ(i/3));
         const warm = i%7===0;
         colors.setXYZ(j,intensity*(warm ? 1 : .46),intensity*.8,intensity*(warm ? .49 : 1));
         colors.setXYZ(j+1,0,0,0);
@@ -12371,7 +12563,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
       points.needsUpdate = lines.needsUpdate = colors.needsUpdate = true;
       stars.geometry.setDrawRange(0,count);
       streaks.geometry.setDrawRange(0,segments*2);
-      streaks.material.opacity = Math.min(.80,.35+warpSpeed*.14);
+      streaks.material.opacity = Math.min(.59,.23+warpSpeed*.12);
       // Stagger passes on alternating sides, reusing the nine scenery meshes.
       debrisDelay -= dt*warpSpeed;
       if (!reduced && debrisDelay<=0) {
@@ -12396,6 +12588,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
       }
     }
 
+    /* ==== §PHYSICS ==== */
     // SI-style local flight frame. Positions and impulses are in parent space,
     // angular momentum and principal moments in body space. AI owns the origin.
     const fixedDt = 1/120;
@@ -12644,6 +12837,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
       return true;
     }
 
+    /* ==== §POSTFX ==== */
     // Linear scene + two separable glow octaves. Only the final quad writes display RGB.
     let post;
     function createPost() {
@@ -12672,10 +12866,11 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
           gl_FragColor=vec4(c,1.);
         }`);
       const grade = pass({hdr:{value:null},nearGlow:{value:null},farGlow:{value:null},
-        fringe:{value:0},frame:{value:0},pixel:{value:new T.Vector2()}},`
+        fringe:{value:0},frame:{value:0},pixel:{value:new T.Vector2()},
+        speed:{value:0},rays:{value:0},sun:{value:new T.Vector2()},focus:{value:new T.Vector2()}},`
         uniform sampler2D hdr,nearGlow,farGlow;
-        uniform float fringe,frame;
-        uniform vec2 pixel;
+        uniform float fringe,frame,speed,rays;
+        uniform vec2 pixel,sun,focus;
         vec3 aces(vec3 x){
           // ACES fitted RRT + ODT, including the input and display matrices.
           x=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777)*x;
@@ -12690,6 +12885,29 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
           vec2 p=st*2.-1.;
           float r=dot(p,p);
           vec3 c=expose(st);
+          // Radial shutter on peripheral HDR pixels only. Leave the current
+          // target sharp. The text and reticles are separate, later layers.
+          vec2 radial=st-vec2(.5,.56);
+          float shutter=speed*smoothstep(.22,.56,length(radial))*smoothstep(.09,.21,distance(st,focus));
+          if(shutter>.01){
+            vec3 trail=vec3(0.);
+            for(int i=1;i<=4;i++)
+              trail+=texture2D(hdr,st-radial*(float(i)*.009*shutter)).rgb;
+            c=mix(c,aces(.34*trail),.58*shutter);
+          }
+          // Gather the quarter-resolution bloom along the projected sun
+          // direction. Occluded samples carry no light into the shaft.
+          vec2 path=sun-st;
+          float falloff=rays*(1.-smoothstep(.04,.52,length(path)));
+          if(falloff>.001){
+            vec3 shaft=vec3(0.);
+            for(int i=0;i<10;i++){
+              float t=(float(i)+.5)*.09;
+              vec3 sampleLight=texture2D(farGlow,st+path*t).rgb;
+              shaft+=min(sampleLight,vec3(2.))*smoothstep(.08,.4,sampleLight.r)*(1.-t*.63);
+            }
+            c+=shaft*falloff*.036*(1.-c);
+          }
           if(fringe>.01){
             vec2 delta=p*pixel*fringe*(.42+2.4*r);
             c.r=expose(st+delta).r;
@@ -12744,13 +12962,19 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
         }
         gpu.setRenderTarget(null);
         gpu.toneMapping = T.ACESFilmicToneMapping;
+        const u=grade.uniforms, focus=flight.lock?.screen;
+        u.focus.value.set((focus?.tetherX ?? width*.5)/width,1-(focus?.tetherY ?? height*.5)/height);
+        u.speed.value=motionReduced.matches ? 0 : clamp((warpSpeed-1.21)*1.45,0,1);
+        star.getWorldPosition(position).project(camera);
+        u.sun.value.set(position.x*.5+.5,position.y*.5+.5);
+        u.rays.value=flight.enemies.some(e=>e.type==="boss" || e.type==="battleship") ? star.userData.transmission : 0;
         grade.uniforms.fringe.value = trauma*trauma;
         grade.uniforms.frame.value = motionReduced.matches ? 0 : steps%113;
         screen.material = grade;
         gpu.render(screen,ortho);
       }
       function dispose() { release(); quad.dispose(); blur.dispose(); grade.dispose(); }
-      return {draw,resize,dispose,get hdrType(){return type===T.HalfFloatType ? "HalfFloatType" : "UnsignedByteType";}};
+      return {draw,resize,dispose,get speed(){return grade.uniforms.speed.value},get rays(){return grade.uniforms.rays.value},get hdrType(){return type===T.HalfFloatType ? "HalfFloatType" : "UnsignedByteType";}};
     }
 
     function render() {
@@ -12801,6 +13025,9 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
         pilot.angVel.clampLength(0,2);
         trauma=Math.min(1,Math.max(trauma,destroy ? .64 : .27)+.035);
       }
+      if(!motionReduced.matches && (lead.type==="battleship" || lead.type==="boss") && (split || ship===lead)){
+        beginCapitalKick(lead,split || destroy ? 1.32 : partial ? .55 : 1,muzzleSide);
+      }
       shieldImpact(ship,shot);
       ship.hitAge=0;
       strike(shot);
@@ -12844,6 +13071,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
       warpReturns = warpSpeed = debrisIndex = 0;
       debrisDelay = .16;
       for (const rock of rocks) rock.visible = false;
+      selectWorld(flight.world);
       deepSky.reset();
       muzzleSide = 1;
       pause();
@@ -12870,11 +13098,11 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
       if(breakup) breakup.root.visible=false;
       fragments.count=0;
       for (const [enemy,ship] of ships) {
-        ship.hitAge = 1;
+        ship.hitAge = ship.kickAge = 1;
+        ship.setback=ship.shudder=0;
         ship.visibleProgress = enemy.progress;
       }
       for (const puff of smoke) puff.age = 1;
-      for (const mesh of chips) mesh.visible = false;
       smokeCloud.geometry.setDrawRange(0,0);
     }
 
@@ -12889,7 +13117,6 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
         if (node.userData.paint) paints.add(node.userData.paint);
       }
       if (gpu && shield) pause();
-      if (chips) for (const mesh of chips) mesh.dispose();
       scene?.traverse(collect);
       post?.dispose(); post=null;
       fragments?.dispose(); fragments=heat=trimMap=noiseField=null;
@@ -12920,7 +13147,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
       ships.clear();
       pools.clear();
       shots.length = bursts.length = ordered.length = wrecks.length = smoke.length = 0;
-      shield = smokeCloud = ringTexture = cornersTexture = chips = null;
+      shield = smokeCloud = ringTexture = cornersTexture = chipPose = null;
       automaticLow = false;
     }
 
@@ -12957,7 +13184,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
       }
       const enemies=Array.from(ships,([enemy,lead])=>{
         const target=lead.wings[enemy.squad?.current] || lead;
-        return {type:enemy.type,text:enemy.text,...state(target.body),ripples:target.hitCursor};
+        return {type:enemy.type,text:enemy.text,...state(target.body),ripples:target.hitCursor,setback:lead.setback,shudder:lead.shudder};
       });
       const debris=status(active(wrecks),wrecks.length);
       const tracers=status(shots.filter(s=>s.kind!=="tracer" && s.age<s.life).length,shots.length);
@@ -12966,10 +13193,12 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
         n+(b.age<b.life ? (b.heavy?SPARKS_PER_BURST:20)*(low?.4:1) : 0),0),smoke.length+bursts.length*SPARKS_PER_BURST);
       const squad=flight.enemies.find(e=>e.squad)?.squad;
       const stats=()=>({memory:{...gpu?.info.memory},steps,atlas:armor?.map.image.width,low,drawCalls:gpu?.info.render.calls});
-      return {stats,physics:{fixedDt,steps,substeps,bodies:(gpu?2:0)+ships.size+debris.active+
+      // The audit can inspect the real buffers and reframe a live mesh for close-ups.
+      const inspect=()=>({ships,fragments,planet,skyMap,player,breakup,render});
+      return {stats,inspect,physics:{fixedDt,steps,substeps,bodies:(gpu?2:0)+ships.size+debris.active+
         Array.from(ships.values()).reduce((n,s)=>n+s.wings.filter(w=>w.root.visible).length,0),
         player:state(pilot),camera:{...state(chase),fov,trauma},enemies},
-        post:{enabled:!!post,hdrType:post?.hdrType || "direct",bloomLevels:post?2:0},
+        post:{enabled:!!post,speed:post?.speed || 0,rays:post?.rays || 0,hdrType:post?.hdrType || "direct",bloomLevels:post?2:0},
         pools:{debris,lights,particles,tracers},
         squadron:{count:squad?.parts.length || 0,current:squad?.current || 0,parts:squad?.parts.map(p=>({...p})) || [],
           destroyed:feedback.escorts,flagships:feedback.flagships},feedback:{...feedback,tracers:tracers.active}};
@@ -13054,7 +13283,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
       canvas.width = Math.round(w*ratio);
       canvas.height = Math.round(h*ratio);
     }
-    if (!g.backdrop || g.backdrop.bridge !== bridgeSkyVisible()) g.backdrop = buildBackdrop();
+    if (!g.backdrop || g.backdrop.world!==g.world || g.backdrop.bridge !== bridgeSkyVisible()) g.backdrop = buildBackdrop();
     g.hitGlow ||= radialSprite("#fff","#79caffb0");
     g.playerGlow ||= radialSprite("#306dda78","#234aa046");
     g.fireGlow ||= radialSprite("#fff2ad","#ff7135d4");
@@ -13132,10 +13361,11 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
       const hull = ENEMY_HULLS[enemy.type];
       const palette = enemy.shieldAt != null && g.time-enemy.shieldAt < .13 && !reduced ?
         CRUISER_HIT_PALETTE : FLIGHT_PALETTES[enemy.type];
-      const roll = enemy.aim?.roll ?? 0;
+      if(enemy.kickAge!=null) capitalKick(enemy,dt,reduced);
+      const roll=(enemy.aim?.roll ?? 0)+(enemy.shudder || 0);
       if (flightDebug) enemy.roll = roll;
       const hullSize = drawMesh(c,hull,palette,enemy.drawX,enemy.drawY,enemy.z,
-        desiredSize,yaw,-.18,roll,[(enemy.line ? w*.42 : battleship ? w*.34 : Infinity)/zoom,limit/zoom],thrust);
+        desiredSize/(1+(enemy.setback || 0)/enemy.z),yaw,-.18,roll,[(enemy.line ? w*.42 : battleship ? w*.34 : Infinity)/zoom,limit/zoom],thrust);
       if (battleship) {
         c.save();
         c.strokeStyle = "#ffd486";
@@ -13582,7 +13812,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
     const time = g.debrisTime || 0;
     const span = Math.min(w,h);
     for (const [sprite,side,period,offset,width,opacity] of [
-      [g.backdrop.planet,1,12,5,.13,.85],[g.station,-1,9,3,.16,.49]
+      [g.backdrop.planet,Math.sign(g.world?.x || 1),12,5,.32,.9],[g.station,-Math.sign(g.world?.x || 1),9,3,.16,.49]
     ]) {
       const age = reduced ? .35 : (time+offset)%period/period;
       const depth = 1-age*.87;

@@ -1,7 +1,20 @@
 #!/bin/bash
-cd /workspace/typing-trainer-r33
+cd "$(dirname "$0")/.." || exit 1
 export PYTHONDONTWRITEBYTECODE=1
-if [ -d /usr/local/lib/pnpm/5/node_modules/playwright-core ]; then export PLAYWRIGHT_MODULE="${PLAYWRIGHT_MODULE:-/usr/local/lib/pnpm/5/node_modules/playwright-core}"; fi
+# PLAYWRIGHT_MODULE is optional. Resolve once for lib.cjs and legacy standalone audits.
+PLAYWRIGHT_MODULE=$(node - <<'JS'
+const candidates = process.env.PLAYWRIGHT_MODULE ? [process.env.PLAYWRIGHT_MODULE] : [
+  'playwright', 'playwright-core', '/usr/local/lib/pnpm/5/node_modules/playwright-core',
+  '/home/box/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright'
+];
+for (const name of candidates) {
+  try { console.log(require.resolve(name)); process.exit(0); } catch {}
+}
+console.error('Cannot resolve Playwright. Set PLAYWRIGHT_MODULE to playwright or playwright-core.');
+process.exit(1);
+JS
+) || exit 1
+export PLAYWRIGHT_MODULE
 export BASE="${BASE:-http://127.0.0.1:8771/index.html}"  # serve this worktree: python3 -m http.server 8771 --bind 127.0.0.1 -d /workspace/typing-trainer-r33
 S=/tmp/r33-sum.txt; : > $S; fail=0
 python3 - <<'PY' >> $S 2>&1 || fail=1
@@ -20,7 +33,7 @@ sys.exit(0 if same and ok and not ext else 1)
 PY
 python3 /workspace/typing-trainer/validate_arch_content.py /workspace/typing-trainer-r33/arch-content.json >/tmp/r33-validate.log 2>&1; r=$?; echo "validate_arch_content.py $r" >> $S; [ $r -ne 0 ] && fail=1
 for s in audit/content/verify_content.py; do python3 $s >/tmp/r33-$(basename $s).log 2>&1; r=$?; echo "$s $r" >> $S; [ $r -ne 0 ] && fail=1; done
-for s in r25-preedit r26-endless-difficulty r27-radar r28-features r28-final-score r28-phase1 r28-history r29-sentence-pacing r29-result-guard r29-scoring r30-ui-nav r31-visual r32-sky r33-engine r33-squadron-feedback r33-sentence-bank r33-trend-filter r33-campaign r33-ship-attack; do
+for s in r25-preedit r26-endless-difficulty r27-radar r28-features r28-final-score r28-phase1 r28-history r29-sentence-pacing r29-result-guard r29-scoring r30-ui-nav r31-visual r32-sky r33-engine r33-squadron-feedback r33-sentence-bank r33-trend-filter r33-campaign r33-ship-attack r33-round3; do
   node audit/$s-verify.cjs >/tmp/r33-$s.log 2>&1; r=$?
   if [ $r -ne 0 ]; then node audit/$s-verify.cjs >/tmp/r33-$s-retry.log 2>&1; r2=$?; echo "$s $r retry=$r2" >> $S; [ $r2 -ne 0 ] && fail=1; else echo "$s 0" >> $S; fi
 done

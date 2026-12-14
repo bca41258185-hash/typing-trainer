@@ -10,7 +10,7 @@ cat > /tmp/r33-cl-prompt-$N.md <<EOF
 
 你必須親自用 Read 工具逐張檢視這些 PNG 截圖（真的打開看圖，不要只看檔名）：
 - R32 對照組：review/r32-nasa-battle-3d.png、review/r32-nasa-combat-fx.png、review/r32-nasa-battleship-fx.png、review/r32-nasa-home.png
-- R33：review/r33-home.png、review/r33-battle-3d.png、review/r33-combat-fx.png、review/r33-battleship-fx.png、review/r33-explosion-debris.png、review/r33-result-check.png、review/r33-home-phone.png、review/r33-battle-3d-phone.png、review/r33-squadron.png、review/r33-campaign-3d.png、review/r33-campaign-3d-phone.png、review/r33-capital-scale.png、review/r33-attack-charge.png、review/r33-attack-missile.png（若存在）
+- R33：review/r33-home.png、review/r33-battle-3d.png、review/r33-combat-fx.png、review/r33-battleship-fx.png、review/r33-explosion-debris.png、review/r33-result-check.png、review/r33-home-phone.png、review/r33-battle-3d-phone.png、review/r33-squadron.png、review/r33-campaign-3d.png、review/r33-campaign-3d-phone.png、review/r33-capital-scale.png、review/r33-attack-charge.png、review/r33-attack-missile.png、review/r33-backdrop-variants.png、review/r33-small-ship-detail.png、review/r33-debris-shards.png（若存在）
 並檢視程式碼：用 git diff f70e1ad -- index.html 的統計與 grep 找出 index.html 中 R33 的後製管線（WebGLRenderTarget、bloom、composite shader）、戰艦建模與材質、星雲/行星/光環陰影/lens flare、物理引擎（固定時間步、剛體、力矩、碎片池、鏡頭彈簧）相關程式碼並實際閱讀關鍵段落；也讀 audit/r33-engine-verify.cjs 與 /tmp/r33-sum.txt（全套驗證摘要，FAIL=0 才是全過）與 audit/codex-r33-round$N.md。
 $PREV
 

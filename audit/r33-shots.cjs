@@ -1,6 +1,65 @@
 const assert=require('node:assert/strict');
 const path=require('node:path');
 const {launch,open}=require('./lib.cjs');
+const fs=require('node:fs/promises');
+const {start,finish}=require('./r33-test.cjs');
+const {changeTopic,topics}=require('./r33-round3-verify.cjs');
+
+async function details(browser){
+  const p=await start(browser);
+  await p.setViewportSize({width:1440,height:900});
+  await p.waitForFunction(()=>g.canvasWidth===1440);
+  async function save(name,encode){
+    const png=await p.evaluate(encode);
+    await fs.writeFile(path.join(__dirname,'../review/r33-'+name+'.png'),Buffer.from(png.split(',')[1],'base64'));
+    console.log(name);
+  }
+  // Copy the real rendered frames into a contact sheet, without the DOM or HUD.
+  for(const [i,topic] of topics.entries()){
+    await p.evaluate(changeTopic,topic);
+    await p.evaluate(i=>{
+      const gl=document.querySelector('#flight-gl');
+      if(!i){
+        window.sheet=document.createElement('canvas');
+        sheet.width=gl.width*2;sheet.height=gl.height*2;
+      }
+      g.warpAt=null;g.speed=1.2;g.playedTime=2;
+      testFrame();
+      sheet.getContext('2d').drawImage(gl,i%2*gl.width,Math.floor(i/2)*gl.height);
+    },i);
+  }
+  await save('backdrop-variants',()=>sheet.toDataURL());
+  await p.evaluate(changeTopic,'stocks');
+  await save('small-ship-detail',()=>{
+    g.warpAt=null;g.speed=1.2;g.playedTime=2;
+    window.contact=a.addEnemy('星河',0,0,32,'elite');
+    Object.assign(contact,{entry:1,z:32,impactAt:g.time+12,approachDuration:15,approachProgress:.2});
+    testFrame();
+    const {ships,player,render}=__r33.inspect();
+    const ship=ships.get(contact);
+    // Inspection view of the actual pooled interceptor. Pose it close to the
+    // camera so the leading edges, intake vanes and lamps are easy to see.
+    player.root.visible=false;
+    ship.root.position.set(0,.15,-5.5);
+    ship.root.rotation.set(.59,Math.PI+.57,-.18);
+    ship.root.scale.setScalar(1.72);
+    ship.warpBar.visible=ship.beacon.visible=false;
+    render();
+    return document.querySelector('#flight-gl').toDataURL();
+  });
+  await save('debris-shards',()=>{
+    const {ships,fragments}=__r33.inspect();
+    const ship=ships.get(contact);
+    ship.root.position.set(0,0,-10);
+    ship.root.updateMatrixWorld(true);
+    send(contact,contact.text);
+    stepFlight(.39);
+    if(fragments.count<8)throw Error('No live armour shards');
+    return document.querySelector('#flight-gl').toDataURL();
+  });
+  await finish(p);
+}
+
 function seedRandom(){
   let seed=29;
   Math.random=()=>(seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296;
@@ -62,7 +121,7 @@ async function capture(browser,phone){
   await shot(page,'battle-3d');
   if(!phone) {
     await page.evaluate(()=>{
-      const e=g.enemies.find(e=>e.text.length>=3)||g.enemies[0];
+      const e=g.enemies.find(e=>e===g.lock && e.text.length>=2)||g.enemies[0];
       shoot(e,1);
       stepFlight(.105);
     });
@@ -126,5 +185,5 @@ async function capture(browser,phone){
   }
   await page.context().close();
 }
-(async()=>{const browser=await launch();try{for(const phone of [false,true]) await capture(browser,phone)}finally{await browser.close()}})()
+(async()=>{const browser=await launch();try{for(const phone of [false,true]) await capture(browser,phone);await details(browser)}finally{await browser.close()}})()
 .catch(e=>{console.error(e);process.exitCode=1});
