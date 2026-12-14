@@ -191,7 +191,9 @@ button { cursor:pointer; }
 .flight-tag .cleared { color:#83fff0; }
 .flight-tag.squad-hud .target-typing { display:grid; font-size:22px; margin-top:2px; }
 .flight-tag.squad-hud .typed-goal-row { display:none; }
-.flight-tag.squad-hud .typed-input-row { min-height:1.5em; padding:1px 8px; border-radius:6px; background:#0b2233cc; }
+.flight-tag.squad-hud .target-typing.squad-raw .typed-goal-row { display:grid; }
+.flight-tag.squad-hud .typed-input-row { min-height:1.5em; padding:1px 0; border-radius:6px; }
+.flight-tag.squad-hud .target-typing.squad-raw .typed-input-row { background:#0b2233cc; }
 .flight-tag .target-steps { display:flex; flex-wrap:wrap; justify-content:center; gap:2px; max-width:100%; }
 .flight-tag .target-step {
   display:grid; place-items:center; align-content:center; min-width:19px; min-height:26px;
@@ -1062,17 +1064,35 @@ html,body { margin:0; background:#030818; color:#edfaff; }
 .flight-tag.reserve[hidden] { display:none; }
 .flight-tag.reserve::before { display:block; color:#9ec8e9; }
 .flight-tag .reserve-text { color:#d0e3ed; font-size:.8em; border-left:1px solid #8198b5; padding-left:3px; }
-.flight-tag.battleship.squad-hud { z-index:6; width:max-content; max-width:min(94cqw,560px); padding:4px 12px 6px;
+.flight-tag.battleship.squad-hud { z-index:6; width:max-content; max-width:min(94cqw,560px); padding:4px 12px 19px;
   border-color:#ffd27a; background:#020814ee; box-shadow:0 0 18px #ffb34766,0 0 22px 8px #02040ab3; }
-.flight-tag.battleship.squad-hud strong { white-space:normal; font-size:clamp(20px,3.2cqw,30px); letter-spacing:.02em; }
-.flight-tag.battleship strong .squad-seg { display:inline; padding:0 3px; border-radius:5px; }
-.flight-tag.battleship strong .squad-seg + .squad-seg { margin-left:4px; border-left:1px solid #7fa6c066; }
+.flight-tag.battleship.squad-hud :is(strong,.squad-mirror-row) { white-space:normal; font-size:clamp(20px,3.2cqw,30px); letter-spacing:.02em; }
+.flight-tag.battleship :is(strong,.squad-mirror-row) .squad-seg { display:inline; padding:0 3px; border-radius:5px; }
+.flight-tag.battleship :is(strong,.squad-mirror-row) .squad-seg + .squad-seg { margin-left:4px; border-left:1px solid #7fa6c066; }
 .flight-tag.battleship strong .squad-seg.seg-done { color:#6f9aa8; opacity:.6; }
 .flight-tag.battleship strong .squad-seg.seg-done .squad-ch { text-decoration:line-through; text-decoration-color:#83fff08c; text-decoration-thickness:2px; }
 .flight-tag.battleship strong .squad-seg.seg-active { background:linear-gradient(180deg,#ff9a3c3d,#ff5a3c26); box-shadow:inset 0 -3px 0 #ffb347, 0 0 14px #ff9a3c70; color:#fff6c2; }
 .flight-tag.battleship strong .squad-seg.seg-next { color:#dff6ff; }
 .flight-tag.battleship strong .squad-ch.ch-current { background:#fff1a0; color:#101d30; border-radius:4px; -webkit-text-stroke:0; box-shadow:0 0 10px #fff1a0cc; }
-@media (max-width:600px) { .flight-tag.battleship.squad-hud strong { font-size:19px; } }
+@media (max-width:600px) { .flight-tag.battleship.squad-hud :is(strong,.squad-mirror-row) { font-size:19px; } }
+/* t212u: the "你打的" row mirrors the sentence so each typed glyph sits in its goal char's column. */
+.flight-tag.battleship.squad-hud .squad-mirror-row { display:block; min-height:1.15em; padding:0; margin:0; background:none; text-align:center; }
+.flight-tag.battleship.squad-hud .squad-mirror-row .squad-seg.seg-done { opacity:.72; }
+.flight-tag.battleship.squad-hud .squad-mirror-row .squad-ch { position:relative; }
+.flight-tag.battleship.squad-hud .squad-mirror-row .mir-ghost { visibility:hidden; }
+.flight-tag.battleship.squad-hud .squad-mirror-row .mir-typed {
+  position:absolute; left:50%; top:0; transform:translateX(-50%);
+  min-width:0; white-space:nowrap; -webkit-text-stroke:0; text-shadow:none;
+}
+.flight-tag.battleship.squad-hud .squad-mirror-row .mir-typed.typed-blank { color:#5a7a87; }
+.flight-tag.battleship.squad-hud .squad-mirror-row .mir-typed.composing {
+  overflow:visible; display:block; background:#3a2c06e6; box-shadow:inset 0 -2px #ffe38a; border-radius:3px; z-index:1;
+}
+.flight-tag.battleship.squad-hud .squad-k {
+  position:absolute; left:8px; bottom:2px; z-index:2; pointer-events:none;
+  margin:0; padding:0 5px; border-radius:5px; background:#0b2233d9;
+  color:#9ed8e5; font-size:11px; font-weight:700; line-height:1.5; white-space:nowrap;
+}
 </style>
 </head>
 <body>
@@ -6062,7 +6082,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
     const radius = Math.max(0,Math.min(target.squad ? 2 : target.line ? 3 : 7,Math.floor((width-198)/72)));
     const snapshot = g.lastHit?.enemy === target && g.lastHit.cursor === cursor && g.lastHit.raw === g.raw ?
       g.lastHit : null;
-    const state = JSON.stringify([cursor,g.composing,composing,miss?.ch,miss?.expected,pick?.ch,pick?.expected,pick?.kind,radius]);
+    const state = JSON.stringify([cursor,g.composing,composing,miss?.ch,miss?.expected,pick?.ch,pick?.expected,pick?.kind,radius,g.raw]);
     body.hidden = false;
     if (target.typingState === state) return;
     target.typingState = state;
@@ -6077,6 +6097,43 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
         expected:g.raw ? goalChars[cursor] : error.expected});
     }
     if (composing) typed[cursor] = {ch:composing,status:"composing"};
+
+    // t212u: battleship squad in IME mode. Render a mirror of the whole sentence directly under the
+    // target <strong>: reuse the same seg/char structure so wrapping matches, and give each cell the
+    // goal glyph as a hidden width ghost with the typed/composing glyph overlaid and centred, so every
+    // "你打的" char lands in the column of its goal char. Raw mode keeps the paired goal/you rows below.
+    if (target.squad && !g.raw) {
+      body.classList.add("squad-mirror");
+      body.classList.remove("squad-raw");
+      const {parts,current} = target.squad;
+      const mirror = document.createElement("div"); mirror.className = "typed-row typed-input-row squad-mirror-row";
+      parts.forEach((part,pi) => {
+        const seg = document.createElement("span");
+        seg.className = "squad-seg " + (pi < current ? "seg-done" : pi === current ? "seg-active" : "seg-next");
+        for (let k = part.start; k < part.end; k++) {
+          const cell = document.createElement("span");
+          cell.className = "squad-ch";
+          const ghost = document.createElement("span");
+          ghost.className = "mir-ghost";
+          ghost.textContent = goalChars[k] ?? target.text[k] ?? "";
+          const entry = typed[k];
+          const over = typedCharCell(entry?.ch,entry?.status,entry?.expected);
+          over.classList.add("mir-typed");
+          cell.append(ghost,over);
+          seg.append(cell);
+        }
+        mirror.append(seg);
+      });
+      const squadLabel = document.createElement("span");
+      squadLabel.className = "typed-k squad-k";
+      squadLabel.textContent = "你打的";
+      mirror.append(squadLabel);
+      body.style.removeProperty("--typed-columns");
+      body.replaceChildren(mirror);
+      return;
+    }
+    body.classList.toggle("squad-raw",Boolean(target.squad));
+    body.classList.remove("squad-mirror");
 
     const compare = goalChars.length > 1 || target.line || target.units;
     const around = Math.max(0,Math.min(goalChars.length-1,cursor));

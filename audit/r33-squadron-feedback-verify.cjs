@@ -162,5 +162,58 @@ const {start,finish}=require('./r33-test.cjs');
       console.log('PASS',quality,'HUD shows typed text and IME composition',JSON.stringify({typed:res.typed.typed,zhuyin:res.zhuyin.composing,candidate:res.candidate.composing,inputOverRow:res.zhuyin.inputOverRow}));
       await finish(page);
     }
+    // t219u: the "你打的" mirror row must sit directly under the target sentence, and each typed
+    // glyph must be in the column of its goal character (old 目標/你打的 comparison look).
+    for(const [quality,phone] of [['high',false],['2d',false],['high',true]]){
+      const page=await start(browser,quality,true,'ime');
+      const tag=quality+(phone?' phone':'');
+      if(phone){ await page.setViewportSize({width:390,height:844}); await page.waitForTimeout(400); }
+      const res=await page.evaluate(()=>{
+        clearField();
+        const e=__spawnBattleship();
+        stepFlight(1.6);
+        a.setFlightLock(e); stepFlight(.3);
+        send(e,e.text.slice(0,7)); stepFlight(.2);
+        const input=document.querySelector('#flight-input');
+        const compose=(type,data)=>input.dispatchEvent(new CompositionEvent(type,{data,bubbles:true}));
+        compose('compositionstart','');
+        compose('compositionupdate','ㄇ');
+        compose('compositionupdate','ㄇㄚ');
+        compose('compositionupdate','ㄇㄚˊ');
+        stepFlight(.05);
+        const row=e.typing.querySelector('.typed-input-row');
+        const strong=e.word.getBoundingClientRect(), rr=row.getBoundingClientRect();
+        const goals=[...e.word.querySelectorAll('.squad-ch')];
+        const cells=[...row.querySelectorAll('.squad-ch')];
+        const cx=r=>(r.left+r.right)/2, cy=r=>(r.top+r.bottom)/2;
+        const offsets=cells.map((c,i)=>{
+          const g=goals[i].getBoundingClientRect(), b=c.getBoundingClientRect();
+          return {dx:+Math.abs(cx(b)-cx(g)).toFixed(2), dy:+(cy(b)-cy(g)).toFixed(1), sameLine:Math.abs(cy(b)-cy(g))<2};
+        });
+        const comp=row.querySelector('.mir-typed.composing');
+        const cr=comp&&comp.getBoundingClientRect();
+        const stage=document.getElementById('flight-stage').getBoundingClientRect();
+        const ir=input.getBoundingClientRect();
+        return {gap:+(rr.top-strong.bottom).toFixed(1), n:cells.length, goals:goals.length,
+          maxDx:Math.max(...offsets.map(o=>o.dx)), lines:[...new Set(goals.map(g=>Math.round(g.getBoundingClientRect().top)))].length,
+          mirrorLines:[...new Set(cells.map(c=>Math.round(c.getBoundingClientRect().top)))].length,
+          fontGoal:parseFloat(getComputedStyle(e.word).fontSize), fontRow:parseFloat(getComputedStyle(row).fontSize),
+          composing:comp?comp.textContent:'', composingVisible:!!cr&&cr.width>0&&getComputedStyle(comp).visibility!=='hidden',
+          inputTopDelta:+Math.abs(ir.top-rr.top).toFixed(1),
+          rowInStage:rr.left>=stage.left-1&&rr.right<=stage.right+1&&rr.bottom<=stage.bottom+1,
+          label:row.querySelector('.typed-k')?.textContent||''};
+      });
+      assert.equal(res.n,res.goals,tag+' mirror row does not have one cell per goal character');
+      assert.ok(res.gap>=0 && res.gap<=10,tag+' input row too far below the target sentence: '+res.gap+'px');
+      assert.ok(res.maxDx<=3,tag+' typed characters not aligned under goal characters: max dx '+res.maxDx);
+      assert.equal(res.mirrorLines,res.lines,tag+' mirror row wraps differently from the sentence');
+      assert.ok(Math.abs(res.fontGoal-res.fontRow)<=1,tag+' font size differs '+res.fontGoal+' vs '+res.fontRow);
+      assert.ok(res.composing.includes('ㄇㄚˊ')&&res.composingVisible,tag+' zhuyin composition not visible in mirror row');
+      assert.ok(res.inputTopDelta<=2,tag+' IME input not on the input row');
+      assert.ok(res.rowInStage,tag+' input row outside the stage');
+      assert.equal(res.label,'你打的',tag+' missing 你打的 label');
+      console.log('PASS',tag,'你打的 mirror row hugs and aligns with the target sentence',JSON.stringify(res));
+      await finish(page);
+    }
   }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
