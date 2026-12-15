@@ -1126,6 +1126,10 @@ html,body { margin:0; background:#030818; color:#edfaff; }
   color:#9ed8e5; font-size:11px; font-weight:700; line-height:1.5; white-space:nowrap;
 }
 #view-game .bridge-clinic { margin-left:8px; border:1px solid #66eadf; color:#99fff3; background:#092540 }
+#cl-wave { grid-column:1/-1; margin:0; text-align:center; color:#7af5e0; font-size:14px; padding:3px }
+.cl-coverage .cl-line { margin-top:5px; font-size:14px }
+.cl-coverage .cl-line span { margin-left:auto }
+.cl-coverage .cl-line b { min-width:5em; text-align:right }
 .cl-wrap { max-width:1100px; margin:auto; color:#e3efff; line-height:1.55; overflow-wrap:anywhere }
 .cl-wrap section { padding:16px 20px; border:1px solid #315779; background:linear-gradient(115deg,#102946eb,#091932ed); border-radius:14px; min-width:0 }
 .cl-wrap > section { margin:14px 0 }
@@ -4758,6 +4762,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
         <div><small id="flight-rate-label">字／分</small><strong id="flight-rate">0</strong></div>
         <div><small>正確率</small><strong id="flight-acc">—</strong></div>
         <div><small id="flight-wave-label">波次</small><strong id="flight-wave">1／2</strong></div>
+        <p id="cl-wave" hidden></p>
         <p id="flight-keyboard-note" hidden>請切到英文鍵盤</p>
         <output id="flight-next-key" for="flight-input" hidden></output>
         <div id="flight-lock-hint" hidden>Tab 放開目標</div>
@@ -4928,6 +4933,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
     };
     $("flight-back").onclick = backFlight;
     $("flight-return").onclick = () => {
+      if (flight.mission?.run && flight.phase==="paused") return finishFlight();
       if (flight.phase !== "paused") backFlight();
       else if (window.confirm("要放棄這次出擊並返回嗎？")) navigateFlight(flight.returnPanel);
     };
@@ -4962,8 +4968,144 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
   const clinicCount = s => s.hits+s.errors;
   const clinicAcc = s => clinicCount(s) ? Math.round(100*s.hits/clinicCount(s)) : null;
   const clinicPct = s => clinicAcc(s) === null ? "—" : clinicAcc(s)+"%";
-  const clinicBlank = () => ({sessions:[],raw:{},ime:{},pairs:[]});
+  const clinicBlank = () => ({sessions:[],diagnoses:[],raw:{},ime:{},pairs:[]});
   const clinicStat = () => ({hits:0,errors:0,pickErrors:0,timeSum:0,timeCount:0,streak:0});
+  const clinicCategories = {
+    聲母:"對照鍵盤分排練習聲母",介音:"輪流敲 ㄧ、ㄨ、ㄩ",韻母:"交替練習前後鼻音",
+    聲調:"依序練空白、ˊ、ˇ、ˋ、˙",易混淆組合:"把混淆對拆開交替敲打",
+    常用字:"分解音節再完整輸入",選字:"確認聲調後核對候選字形",詞語:"以完整詞語組字",
+    短句:"分詞輸入並核對語序",長句:"依語意分段送出並檢查前文"
+  };
+  function clinicPlan() {
+    const tones = ["一聲","ˊ","ˇ","ˋ","˙"];
+    const category = x => tones.includes(x)?"聲調":/[ㄧㄨㄩ]/.test(x)?"介音":/[ㄅ-ㄙ]/.test(x)?"聲母":"韻母";
+    const items = (texts,name)=>Array.from(texts,text=>({text,category:name || category(text)}));
+    const pairs = ["ㄓㄗ","ㄔㄘ","ㄕㄙ","ㄖㄗ","ㄣㄥ","ㄢㄤ","ㄈㄏ","ㄅㄆ","ㄉㄊ","ㄋㄌ","ㄍㄎ","ㄐㄑ","ㄟㄝ"];
+    return [
+      {title:"全鍵定位",mode:"raw",questions:Array.from({length:3},()=>items(shuffle(clinicKeys))).flat()},
+      {title:"辨音與聲調",mode:"raw",questions:[
+        ...shuffle(pairs).flatMap(pair=>items(shuffle([...pair]),"易混淆組合").map(q=>({...q,pair}))),
+        ...shuffle([["ˊ","ˇ"],["ˇ","ˋ"],["ˋ","˙"],["˙","一聲"],["一聲","ˊ"]])
+          .flatMap(pair=>items(shuffle(pair)))]},
+      {title:"常用字與選字",mode:"ime",questions:[
+        ...items(shuffle([...new Set(COMMON_HAN.slice(0,120))]).slice(0,60),"常用字"),
+        ...items("船傳是事在再時石公工新心","選字")]},
+      {title:"短詞突擊",mode:"ime",questions:items(shuffle(["星空","出發","方向","時間","朋友","飛行","今天","練習","目標","太陽","宇宙","平安"]),"詞語")},
+      {title:"大戰艦",mode:"sentence",questions:[
+        ...items(["星星照亮夜空","我們一起出發","風從海上吹來","飛船回到基地"],"短句"),
+        ...items(["我們穿過明亮的星空回到熟悉的家園","太陽升起的時候大家一起出發去看海","夜晚的天空有很多星星在遠方閃閃發光"],"長句")]}
+    ];
+  }
+  function clinicSummary(time,partial,stats) {
+    const categories = {};
+    for (const name of Object.keys(clinicCategories)) {
+      const s = stats?.[name];
+      const count = x=>Number.isSafeInteger(x) && x>=0 ? x : 0;
+      const samples=count(s?.samples), errors=Math.min(samples,count(s?.errors));
+      categories[name]={samples,errors,pickErrors:count(s?.pickErrors),timeSum:count(s?.timeSum),
+        accuracy:samples?Math.round(100*(samples-errors)/samples):null,
+        ms:samples?Math.round(count(s?.timeSum)/samples):null,
+        confidence:!samples?"尚未診斷":samples<3?"樣本不足":samples<8?"普通":"充足"};
+    }
+    return {time,partial,categories};
+  }
+  function clinicCoverage(result) {
+    if (!result) return "";
+    const rows=Object.entries(result.categories);
+    return `<section class="cl-coverage"><div class="cl-head"><h3>診斷涵蓋度 · ${result.partial?"部分診斷":"完整診斷"}</h3>
+      <small>${new Date(result.time).toLocaleString("zh-TW")}</small></div>
+      <small>每艘擊墜算一題，答錯再改仍算錯題。反應時間從出題算到首次按鍵或送字。可信度依題數分級，3 題起普通，8 題起充足。</small>
+      ${rows.map(([name,s])=>`<div class="cl-line"><strong>${name} · ${s.samples} 題</strong>
+        <span>${s.samples?s.accuracy+"%　"+s.ms+" ms":""}${s.pickErrors?"　選錯 "+s.pickErrors+" 次":""}</span>
+        <b>${s.confidence}</b></div>
+        ${s.samples && (s.errors || s.samples<8)?`<small>建議　${clinicCategories[name]}</small>`:""}`).join("")}</section>`;
+  }
+
+  function startClinicBattle(mode) {
+    const drill=mode && buildClinicDrill({mode});
+    const plan=drill ? [{mode,title:"弱點訓練",questions:drill.questions.map(text=>({text}))}] : clinicPlan();
+    const run={plan,drill,stats:{},index:0,rounds:[]};
+    startFlight({id:"clinic",title:drill?"針對性訓練":"遊戲診斷",kind:plan[0].mode,type:"clinic",run});
+  }
+  function launchClinicWave(g) {
+    const run=g.mission.run, wave=run.plan[g.wave-1];
+    run.index=0;
+    if (g.raw && wave.mode!=="raw") {
+      g.scoredUnits=0;
+      run.imeStart=g.playedTime;
+    }
+    g.raw=wave.mode==="raw";
+    g.maxWave=run.plan.length;
+    g.required=run.plan.reduce((n,w)=>n+w.questions.length,0);
+    g.unspawned=wave.questions.length;
+    g.openingLeft=0;
+    $("flight-rate-label").textContent=g.raw?"鍵／分":"字／分";
+    $("flight-keyboard-note").hidden=true;
+    spawnEnemy();
+    if (g.wave>1) enableFlightInput();
+    paintFlightHud();
+  }
+  function spawnClinicEnemy(g) {
+    if (g.enemies.length || !g.unspawned) return;
+    const run=g.mission.run, wave=run.plan[g.wave-1], q=wave.questions[run.index];
+    const sentence=wave.mode==="sentence";
+    const length=sentence?q.category:q.category==="詞語"?"詞語":"單字";
+    let group=run.rounds.at(-1);
+    if (!group || group.mode!==wave.mode || group.length!==length) {
+      group={mode:wave.mode,length,round:clinicRound(),start:g.playedTime};
+      run.rounds.push(group);
+    }
+    g.clinicRound=group.round;
+    group.round.sample={start:g.playedTime,errors:0,pickErrors:0};
+    const enemy=addEnemy(q.text,0,0,ENEMY_APPROACH_DEPTH,sentence?"battleship":length==="詞語"?"cruiser":"foe",0);
+    enemy.spawned=++g.spawned;
+    if (g.raw) enemy.codes=rawEnemyCodes(q.text);
+    enemy.entryDuration=.35;
+    enemy.approachProgress=0;
+    enemy.approachDuration=12;
+    enemy.impactAt=g.time+12;
+    g.unspawned--;
+    updateFlightTag(enemy);
+    const prompt=g.raw?"英文鍵盤 · ␣ 一聲":"中文輸入法";
+    const title=q.category==="選字"?"同音選字":q.category==="常用字"?"常用字":wave.title;
+    $("cl-wave").textContent=title+"　擊墜 "+run.index+" / "+wave.questions.length+"　"+prompt;
+    return enemy;
+  }
+  function clinicKill(g) {
+    const run=g.mission.run, wave=run.plan[g.wave-1];
+    const q=wave.questions[run.index++], sample=g.clinicRound.sample;
+    if (!run.drill) {
+      const s=run.stats[q.category] ||= {samples:0,errors:0,timeSum:0,pickErrors:0};
+      s.samples++;
+      s.errors+=Number(sample.errors>0);
+      s.pickErrors+=sample.pickErrors;
+      s.timeSum+=sample.ms ?? 0;
+    }
+    if (g.unspawned) spawnEnemy();
+    else $("cl-wave").textContent=wave.title+"　"+run.index+" / "+run.index+"　完成";
+  }
+  function finishClinicBattle(g) {
+    const run=g.mission.run;
+    delete g.mission.run;
+    $("cl-wave").hidden=true;
+    flightHash("clinic");
+    if (run.drill) {
+      showFlightPanel("clinic");
+      const group=run.rounds[0];
+      if (clinicCount(clinicTotal(group.round[group.mode])))
+        clinicComparison({...run.drill,round:group.round,results:[],battle:true},g.playedTime);
+      return;
+    }
+    clinic.diagnoses.push(clinicSummary(Date.now(),g.kills<g.required,run.stats));
+    for (const [i,group] of run.rounds.entries()) {
+      const {mode,length,round,start}=group;
+      if (clinicCount(clinicTotal(round[mode==="raw"?"raw":"ime"])))
+        settleClinic(round,"遊戲診斷",mode,length,(run.rounds[i+1]?.start ?? g.playedTime)-start,true);
+    }
+    saveClinic();
+    showFlightPanel("clinic");
+  }
+
   function readClinic(d) {
     try {
       if (d === undefined) d = JSON.parse(localStorage.getItem(clinicKey));
@@ -4989,18 +5131,22 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
           hits:number(s.hits),errors:number(s.errors),speed:number(s.speed),unit:s.input==="raw"?"鍵／分":"字／分"};
         out.sessions.push({...row,accuracy:clinicAcc(row)});
       }
+      if (Array.isArray(d.diagnoses)) for (const a of d.diagnoses.slice(-100)) {
+        if (a?.categories && number(a.time)) out.diagnoses.push(clinicSummary(a.time,!!a.partial,a.categories));
+      }
       return out;
     } catch { return clinicBlank(); }
   }
   let clinic = readClinic(), clinicSaved = true;
   function saveClinic() {
+    clinic.diagnoses = clinic.diagnoses.slice(-100);
     clinic.sessions = clinic.sessions.slice(-300);
     clinic.pairs.sort((a,b)=>b.count-a.count).splice(300);
     try { localStorage.setItem(clinicKey,JSON.stringify(clinic)); clinicSaved = true; }
     catch { clinicSaved = false; }
   }
 
-  // Keep attempts with the sortie until settlement, including across a tab reload.
+  // Campaign checkpoints include this round. Clinic battles settle on finish or early exit.
   function clinicRound() {
     return {raw:{},ime:{},pairs:[],last:null};
   }
@@ -5010,9 +5156,16 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
       const size = target.line?.length || target.text?.length || 1;
       round.longest = Math.max(round.longest || 0,size);
     }
+    const firstResponse = round.sample && round.sample.ms == null;
+    if (round.sample) {
+      round.sample.ms ??= Math.round(1000*(flight.playedTime-round.sample.start));
+      if (!ok) round.sample.errors++;
+      if (pick) round.sample.pickErrors++;
+    }
     const s = round[mode][x] ||= clinicStat();
-    const now = performance.now(), dt = now-round.last;
-    if (round.last !== null && dt>0 && dt<=5000) {
+    const now = performance.now(), dt = firstResponse ? round.sample.ms : now-round.last;
+    // Avoid timing a pause, a wave transition or characters from the same IME commit.
+    if ((round.sample ? firstResponse : round.last !== null) && dt>0 && dt<=5000) {
       s.timeSum += dt;
       s.timeCount++;
     }
@@ -5029,7 +5182,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
   function clinicTotal(stats) {
     return Object.values(stats).reduce((sum,s)=>({hits:sum.hits+s.hits,errors:sum.errors+s.errors}),clinicStat());
   }
-  function settleClinic(round,mode,input,length,seconds) {
+  function settleClinic(round,mode,input,length,seconds,deferSave=false) {
     const key = input==="raw" ? "raw" : "ime";
     const {hits,errors} = clinicTotal(round[key]);
     const row = {time:Date.now(),mode,input,length,hits,errors,accuracy:clinicAcc({hits,errors}),
@@ -5049,7 +5202,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
       if (old) old.count+=p.count;
       else clinic.pairs.unshift({...p});
     }
-    saveClinic();
+    if (!deferSave) saveClinic();
     return row;
   }
   function clinicFlight(g) {
@@ -5146,19 +5299,25 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
     const last = rows.slice(-20);
     const line = (a,b)=>`<div class="cl-line"><span>${a}</span><b>${b}</b></div>`;
     const card = (title,items,format)=>`<section><h3>${title}</h3>${items.slice(0,5).map(format).join("") || "尚無足夠紀錄"}</section>`;
-    const test = clinicButton("test","開始診斷測驗",true);
+    const test = clinicButton("game","開始遊戲診斷",true)+" "+clinicButton("test","簡易測驗");
+    const latest = clinic.diagnoses.at(-1);
+    const history = clinic.diagnoses.length>1 ? '<details><summary>歷次遊戲診斷</summary>'+
+      clinic.diagnoses.slice(0,-1).reverse().map(a=>`<details><summary>${new Date(a.time).toLocaleString("zh-TW")} · ${a.partial?"部分":"完整"}</summary>${clinicCoverage(a)}</details>`).join("")+'</details>' : "";
     const clear = clinicButton("clear","清除診療資料");
     const heading = '<h2>診療室</h2>';
-    if (!rows.length && !d.units.length) {
+    if (!latest && !rows.length && !d.units.length) {
       clinicView(heading+`<section class="cl-center"><small>01　／　初次診斷</small><h3>尚無診療資料</h3>
-        <p>完成一場出擊，或先做約一分鐘的快速診斷測驗。</p>
-        <p>先打 12 個注音鍵，再用中文輸入法輸入 8 個字。<br>測驗後可查看常打錯的字、反應時間與練習建議。</p>
+        <p>五波遊戲診斷 · 護盾保護全程開啟</p>
+        <p>全鍵定位 → 辨音與聲調 → 常用字與選字 → 短詞 → 句子大戰艦<br>前兩波用英文鍵盤，第三波起切換中文輸入法。隨時暫停可結束並看部分報告。</p>
         ${test}</section>${clear}`);
       return;
     }
     clinicView(heading+`<div class="cl-head"><h3>診斷報告</h3><small>最近 ${rows.length} 場有效紀錄</small></div>
+      <div class="cl-head">${test}</div>
+      ${clinicCoverage(latest)}${history}
       <section class="cl-advice"><b>練習建議</b>　${d.advice}
-      <div class="cl-head"><strong>針對性訓練 · 16 題</strong>${clinicButton("raw","練注音鍵位",true)}${clinicButton("ime","練中文字",true)}${clinicButton("test","重做診斷測驗")}</div></section>
+      <div class="cl-head"><strong>針對性訓練 · 16 題</strong>${clinicButton("battle-raw","注音戰鬥",true)}${clinicButton("battle-ime","中文戰鬥",true)}
+      ${clinicButton("raw","單題練注音")}${clinicButton("ime","單題練中文")}</div></section>
       <div class="cl-grid">
       ${card("最弱項目 · 錯誤率",d.weak,u=>line(u.x+"　錯 "+u.errors+"／"+u.attempts+" 次",Math.round(100*u.rate)+"%"))}
       ${card("常見混淆對",d.pairs,p=>line(p.expected+"　→　"+p.actual,p.count+" 次"))}
@@ -5177,6 +5336,8 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
   // A fixed-length exercise keeps the keyboard accessible on touch screens.
   let clinicGame = null;
   function startClinic(action) {
+    if (action==="game") return startClinicBattle();
+    if (action.startsWith("battle-")) return startClinicBattle(action.slice(7));
     const test = action==="test";
     const mode = test ? "raw" : action;
     const {questions,focus} = test ? {questions:shuffle(Array.from("ㄅㄆㄓㄗㄔㄘㄕㄙㄧㄨㄢˇ")),focus:[]} : buildClinicDrill({mode});
@@ -5232,6 +5393,9 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
     feedback.style.color = ok?"#77ffdc":"#ffb7a4";
     if (!ok) return;
     if (++g.index < g.questions.length) return clinicPrompt();
+    clinicComparison(g,(performance.now()-g.start)/1000);
+  }
+  function clinicComparison(g,seconds) {
     const before = {...clinic[g.mode]};
     const stats = g.round[g.mode];
     const focus = g.test ? buildClinicDrill({mode:g.mode,count:0}).focus : g.focus;
@@ -5240,7 +5404,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
     const item = x => `<div class="cl-line">${x}　錯 ${stats[x].errors} 次<b>${before[x]?clinicPct(before[x]):"首次"} → ${clinicPct(stats[x])}</b></div>`;
     const activity = g.test ? "診斷測驗" : "針對性訓練";
     const baseline = clinicTotal(before);
-    const result = settleClinic(g.round,activity,g.mode,"單字",(performance.now()-g.start)/1000);
+    const result = settleClinic(g.round,activity,g.mode,"單字",seconds);
     const delta = clinicAcc(result)-clinicAcc(baseline);
     const change = !clinicCount(baseline) ? "首次練習" :
       `${delta>0?"進步 +":delta<0?"退步 −":"持平 "}${Math.abs(delta)} 個百分點`;
@@ -5256,7 +5420,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
       return clinicExercise();
     }
     clinicGame = null;
-    clinicView(`<h2>再診斷</h2><div class="cl-head">${clinicButton("exit","查看診斷報告",true)}${clinicButton(g.test?"test":g.mode,"再練一次")}</div>${g.results.join("")}`);
+    clinicView(`<h2>再診斷</h2><div class="cl-head">${clinicButton("exit","查看診斷報告",true)}${clinicButton(g.battle?"battle-"+g.mode:g.test?"test":g.mode,"再練一次")}</div>${g.results.join("")}`);
   }
   document.addEventListener("keydown",e=>{
     if (clinicGame?.mode!=="raw" || e.isComposing || e.ctrlKey || e.altKey || e.metaKey) return;
@@ -5272,6 +5436,13 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
     if (flight.panel==="clinic" && !clinicGame) clinicReport();
   }
   window.__clinic = {
+    gamePlan:clinicPlan,
+    lastDiagnosis:()=>structuredClone(clinic.diagnoses.at(-1) ?? null),
+    gameState:()=>{
+      const g=flight, run=g.mission?.run;
+      return run ? structuredClone({phase:g.phase,wave:g.wave,index:run.index,total:g.required,kills:g.kills,
+        plan:run.plan,drill:!!run.drill,question:run.plan[g.wave-1].questions[run.index]}) : null;
+    },
     data:()=>structuredClone(clinic),seed:replaceClinic,reset:()=>replaceClinic(clinicBlank()),
     diagnose:()=>structuredClone(diagnoseClinic()),buildDrill:buildClinicDrill
   };
@@ -5323,7 +5494,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
     const g = flight;
     if (g.settingsOverlay) {
       g.settingsOverlay = false;
-      flightHash(g.mission.endless ? "endless" : "brief/" + g.lessonIndex);
+      flightHash(g.mission.run ? "clinic" : g.mission.endless ? "endless" : "brief/" + g.lessonIndex);
       $("flight-settings").hidden = true;
       $("flight-message").hidden = false;
       syncFlightNavigation();
@@ -6762,10 +6933,10 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
     const lessonIndex = MISSIONS.indexOf(mission);
     const requested=checkpoint?.state?.topic ?? $("brief-topic")?.value;
     const sector=lessonIndex===13 && Object.hasOwn(SECTOR_BANK,requested) ? requested : null;
-    if (!demo) flightHash(mission.endless ? "endless" : "brief/" + lessonIndex);
+    if (!demo) flightHash(mission.run ? "clinic" : mission.endless ? "endless" : "brief/" + lessonIndex);
     Object.assign(g, {
       clinicRound:demo ? null : clinicRound(),
-      phase:"active", mission, demo, warpAt:demo || checkpoint ? null : performance.now(), returnPanel:mission.endless ? "endless" : "map",
+      phase:"active", mission, demo, warpAt:demo || checkpoint ? null : performance.now(), returnPanel:mission.run ? "clinic" : mission.endless ? "endless" : "map",
       difficulty:demo ? DIFFICULTIES.standard : DIFFICULTIES[store.settings.flightDifficulty], raw:mission.kind === "raw",
       tutorial:lessonIndex >= 0 && lessonIndex < 6, lessonIndex,
       topic:sector ?? cleanTopic(checkpoint?.state?.topic ?? store.settings.topic),
@@ -6787,7 +6958,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
     flightEffect("reset");
     resetFlightInput("start");
     g.longSentences = mission.endless && store.settings.endlessLongSentences !== false;
-    g.pool = missionPool(mission,g.topic);
+    g.pool = mission.run ? [] : missionPool(mission,g.topic);
     if (mission.endless && !g.longSentences) g.pool = g.pool.filter(text => text.length < SENTENCE_LENGTH);
     const words=mission.type==="word";
     const sentence=mission.type==="sentence";
@@ -6860,6 +7031,8 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
     const g = flight;
     g.nextWaveAt = null;
     g.lastImpactAt = null;
+    $("cl-wave").hidden=!g.mission.run;
+    if (g.mission.run) return launchClinicWave(g);
     g.unspawned = g.mission.endless ? Infinity : g.passage ? 0 : 6;
     g.sentenceSpawnAt = g.spawnAt = g.time;
     g.openingLeft = g.passage || g.mission.endless ? 0 : Math.min(3,g.capacity);
@@ -7176,7 +7349,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
   }
 
   function speedOf(g) {
-    return Math.round(g.scoredUnits * 60 / Math.max(1,g.playedTime));
+    return Math.round(g.scoredUnits * 60 / Math.max(1,g.playedTime-(g.mission?.run?.imeStart ?? 0)));
   }
 
   function paintFlightHud() {
@@ -7489,7 +7662,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
     const expected = target.codes[target.rawOffset];
     clinicAttempt(g.clinicRound,"raw",clinicSymbol(expected),clinicSymbol(code),!!enemy);
     const statCode = expected || code;
-    const stats = CODE_TO_ZHUYIN[statCode] ?
+    const stats = !g.mission.run && CODE_TO_ZHUYIN[statCode] ?
       store.zyKeyStats[statCode] ||= {hits:0, errors:0, timeSum:0, timeCount:0} : null;
     const now = performance.now();
     if (!enemy) {
@@ -7648,7 +7821,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
     enemy.missMessage = "";
     g.wrongPicks++;
     shieldWarning();
-    noteHanMiss(expected);
+    if (!g.mission.run) noteHanMiss(expected);
     g.wrongPick = {enemy,ch,expected,at:g.time,kind,reading:nextReading(enemy)};
     g.ignoreInputUntil = 0;
     $("flight-input").value = ch;
@@ -7752,9 +7925,9 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
     g.slowUntil = g.time + .45;
     g.errors++;
     g.consecutiveErrors++;
-    noteHanMiss(expected);
+    if (!g.mission.run) noteHanMiss(expected);
     g.comboAnimation?.cancel();
-    if (!g.tutorial) {
+    if (!g.tutorial && !g.mission.run) {
       const loss = Math.min(2, Math.max(0,g.hp-1));
       if (loss) {
         g.hp -= loss;
@@ -7969,7 +8142,8 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
         finishFlight();
         return;
       }
-      if (!enemy.extra) queueReplacement();
+      if (g.mission.run) clinicKill(g);
+      else if (!enemy.extra) queueReplacement();
     }
     paintFlightHud();
     flightStatus(destroy ? "命中！敵艦已擊墜。" : "命中！繼續輸入。");
@@ -8003,7 +8177,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
     $("flight-input").disabled = true;
     paintNextKey();
     drawFlightFrame(0);
-    flightMessage("出擊暫停",message,"繼續出擊");
+    flightMessage("出擊暫停",g.mission.run?"可繼續出擊，或結束並保留目前紀錄。":message,"繼續出擊");
   }
 
   function resumeFlight() {
@@ -8034,7 +8208,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
     start.innerHTML = action + (result ? "" : " <kbd>Enter</kbd>");
     const back = $("flight-return");
     back.className = paused || result ? "btn-secondary" : "btn-ghost";
-    back.innerHTML = (paused ? "放棄並" : "") + "返回" + flightDestination(g.returnPanel) + (paused ? "" : " <kbd>Esc</kbd>");
+    back.innerHTML = paused && g.mission.run ? (g.mission.run.drill?"結束訓練":"結束診斷並看報告") : (paused ? "放棄並" : "") + "返回" + flightDestination(g.returnPanel) + (paused ? "" : " <kbd>Esc</kbd>");
     $("flight-result").hidden = $("flight-next").hidden = $("flight-share").hidden = $("flight-trend").hidden = true;
     $("flight-message").hidden = false;
     syncFlightNavigation();
@@ -8347,7 +8521,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
   function finishFlight(abandoned = false) {
     const g = flight;
     if (!["active","paused"].includes(g.phase)) return;
-    clinicFlight(g);
+    if (!g.mission.run) clinicFlight(g);
     g.phase = "ended";
     flightEffect("pause");
     $("flight-input").disabled = true;
@@ -8357,6 +8531,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
     clearFlightTargets();
     $("flight-finish").hidden = true;
     dismissBossWarning();
+    if (g.mission.run) return finishClinicBattle(g);
     const {mission} = g;
     const unit = g.raw ? "鍵／分" : "字／分";
     const acc = g.correct + g.errors ? 100*g.correct/(g.correct+g.errors) : 0;
@@ -9154,6 +9329,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
   }
 
   function spawnEnemy(forced) {
+    if (flight.mission.run) return spawnClinicEnemy(flight);
     const g = flight;
     const room = spawnRoom();
     if (room.load < 1 || room.slots < 1 || !g.unspawned) return;
@@ -9558,7 +9734,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
       if(g.phase!=="active") return;
     } else {
       g.capacity = flightCapacity();
-      if (g.unspawned && enemyLoad() + 1 <= g.capacity) {
+      if (!g.mission.run && g.unspawned && enemyLoad() + 1 <= g.capacity) {
         const due = g.longSentences && g.playedTime >= g.battleshipAt &&
           !g.enemies.some(enemy => enemy.type === "battleship");
         // Let existing escorts leave before admitting a flagship. Never despawn live targets.
@@ -9579,6 +9755,13 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
             damageShield(enemy.variant === "missile" ? 5 : 4);
             if (g.phase !== "active") return;
           }
+          continue;
+        }
+        // Keep the current question in view until it has been answered.
+        if (g.mission.run) {
+          enemy.approachProgress=Math.min(.58,(g.time-enemy.spawnedAt)/enemy.approachDuration);
+          enemy.z=(enemy.squad?36:27)+150*Math.exp(-3*(g.time-enemy.spawnedAt));
+          enemy.impactAt=g.time+12;
           continue;
         }
         if(enemy.squad){
@@ -14541,7 +14724,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
 
   window.addEventListener("pagehide", event => {
     const g = flight;
-    if (event.persisted || g.demo || !["active","paused","ended"].includes(g.phase)) return;
+    if (event.persisted || g.mission?.run || g.demo || !["active","paused","ended"].includes(g.phase)) return;
     const checkpoint = {
       phase:g.phase, index:g.lessonIndex, endless:g.mission.endless ? g.mission : null,
       settingsOverlay:g.settingsOverlay, result:g.result, endlessDifficulty:g.endlessDifficulty,
