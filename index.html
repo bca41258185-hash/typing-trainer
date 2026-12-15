@@ -167,6 +167,38 @@ button { cursor:pointer; }
   #flight-debug { max-width:210px; max-height:32vh; overflow:auto; }
 }
 #flight-debug button { margin:2px; padding:4px; font:inherit; }
+.flight-tag.charging :is(strong,.target-line mark) {
+  text-shadow:0 0 4px white,0 0 var(--charge-glow) #35ffdf;
+  color:#cafff6;
+}
+.flight-tag.charging .target-line mark { background:#135972 }
+.ime-sight { display:none }
+.flight-tag.charging .ime-sight {
+  display:block;
+  position:absolute; inset:var(--charge-gap); pointer-events:none;
+  border:3px solid #65ffea; border-radius:6px;
+  mask:linear-gradient(black 0 0) left top,linear-gradient(black 0 0) right top,
+       linear-gradient(black 0 0) left bottom,linear-gradient(black 0 0) right bottom;
+  mask-size:16px 16px; mask-repeat:no-repeat;
+}
+.ime-confirm {
+  position:absolute; pointer-events:none; width:38px; height:38px; margin:-19px;
+  border:3px solid #aaffec; border-radius:50%; box-sizing:border-box;
+  box-shadow:0 0 18px #4bffde,inset 0 0 12px #70ffe6; z-index:8;
+}
+.ime-confirm i { position:absolute; top:50%; left:50%; margin:-2px; width:4px; height:4px;
+  border-radius:50%; background:white; box-shadow:0 0 6px 2px #39ffdf }
+@media (prefers-reduced-motion:no-preference) {
+  .ime-sight { transition:inset .16s ease-out }
+  .charging .typed-ch.composing { animation:ime-breathe .65s ease-in-out infinite alternate }
+  .wrong-pick :is(strong,.target-line) { animation:ime-shake .32s ease-out }
+  .ime-confirm { animation:ime-flash .52s ease-out forwards }
+  .ime-confirm i { animation:ime-spark .5s ease-out forwards }
+}
+@keyframes ime-breathe { to { filter:brightness(1.4); opacity:.78 } }
+@keyframes ime-shake { 20%,60% { translate:-4px } 40%,80% { translate:4px } }
+@keyframes ime-flash { from { scale:.55; background:white } 35% { scale:1.35 } to { scale:1.8; opacity:0 } }
+@keyframes ime-spark { to { transform:rotate(var(--angle)) translateX(var(--distance)) } }
 .flight-tag.wrong-pick { border-color:#ff6f8b; }
 .target-error { color:#ffdce4; background:#220d19; font-size:16px; font-weight:800; }
 @media (prefers-reduced-motion:no-preference) {
@@ -1092,6 +1124,46 @@ html,body { margin:0; background:#030818; color:#edfaff; }
   position:absolute; left:8px; bottom:2px; z-index:2; pointer-events:none;
   margin:0; padding:0 5px; border-radius:5px; background:#0b2233d9;
   color:#9ed8e5; font-size:11px; font-weight:700; line-height:1.5; white-space:nowrap;
+}
+#view-game .bridge-clinic { margin-left:8px; border:1px solid #66eadf; color:#99fff3; background:#092540 }
+.cl-wrap { max-width:1100px; margin:auto; color:#e3efff; line-height:1.55; overflow-wrap:anywhere }
+.cl-wrap section { padding:16px 20px; border:1px solid #315779; background:linear-gradient(115deg,#102946eb,#091932ed); border-radius:14px; min-width:0 }
+.cl-wrap > section { margin:14px 0 }
+#flight-panel .cl-wrap h3 { margin:0 0 8px; font-size:18px; letter-spacing:.02em }
+.cl-wrap small { color:#9fc2df; font-size:14px }
+.cl-wrap b { color:#7af5e0 }
+.cl-head,.cl-line { display:flex; align-items:center; gap:10px; flex-wrap:wrap }
+.cl-head { margin:8px 0 14px }
+.cl-head :first-child { margin-right:auto }
+.cl-line { justify-content:space-between; padding:5px 0; border-top:1px solid #a6dfff1c; font-variant-numeric:tabular-nums }
+.cl-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px }
+.cl-trend { grid-column:span 2 }
+.cl-trend>div { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; font-size:14px }
+.cl-trend svg { width:100%; display:block }
+.cl-wrap .cl-advice { border-left:4px solid #63eedd }
+.cl-advice .cl-head { margin:14px 0 0 }
+.cl-wrap .cl-center { text-align:center; padding:clamp(24px,7vw,90px) 16px }
+#flight-panel .cl-center h3 { margin:14px 0; font-size:26px }
+.cl-target { text-align:center }
+.cl-target progress { display:block; width:min(100%,460px); margin:10px auto; height:8px; accent-color:#60ffde }
+#cl-question { display:block; font-size:clamp(58px,10vw,96px); line-height:1.35; text-shadow:0 0 24px #61ccff99 }
+#cl-input { width:min(100%,360px); background:#031327; border:1px solid #61e3ef; padding:10px; color:white; font-size:18px; margin-top:10px; text-align:center }
+.cl-keys { display:grid; grid-template-columns:repeat(11,minmax(0,1fr)); gap:5px }
+#view-game .cl-keys button { padding:3px 0; font-size:20px; min-width:0; line-height:1.2; display:block }
+.cl-keys small { display:block; font-size:12px }
+@media(max-width:920px) {
+  .cl-grid,.cl-trend>div { grid-template-columns:minmax(0,1fr) }
+  .cl-trend { grid-column:auto }
+  .cl-keys { grid-template-columns:repeat(7,minmax(0,1fr)) }
+  .cl-wrap section { padding:12px }
+  #flight-panel:has(#cl-input) { padding-block:4px }
+  .cl-wrap:has(#cl-input) .cl-head, .cl-wrap:has(#cl-input) h2 { margin:0 }
+  .cl-target:has(#cl-input) { margin:4px auto; padding:6px }
+  .cl-target:has(#cl-input) progress { margin:3px auto }
+  .cl-target:has(#cl-input) #cl-question { font-size:46px; line-height:1.1 }
+  #cl-input { margin-top:4px; padding:7px }
+  .cl-advice strong { width:100% }
+  #view-game .cl-wrap button:not([data-symbol]) { font-size:14px; padding:8px 12px }
 }
 </style>
 </head>
@@ -4586,8 +4658,9 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
   function bindFlightDebug() {
     const input = $("flight-input");
     function simulateIME({reading,text}) {
+      const receiver = clinicGame?.mode==="ime" ? $("cl-input") : input;
       for (const [type,data] of [["compositionstart",""],["compositionupdate",reading],["compositionend",text]]) {
-        input.dispatchEvent(new CompositionEvent(type,{data,bubbles:true}));
+        receiver.dispatchEvent(new CompositionEvent(type,{data,bubbles:true}));
       }
     }
     function simulateBackspace() {
@@ -4664,7 +4737,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
     $("view-game").innerHTML = `
       <nav id="main-nav" aria-label="主要導覽">
         <strong><svg viewBox="0 0 40 40" aria-hidden="true"><path fill="#7fffe6" d="M20 1 38 36 20 26 2 36Z"/><path fill="#113349" d="M20 10 24 26 20 23 16 26Z"/></svg>星艦打字訓練</strong>
-        ${Object.entries(FLIGHT_PANELS).map(([route,title]) =>
+        ${Object.entries(FLIGHT_PANELS).filter(([key])=>key!=="clinic").map(([route,title]) =>
           `<button class="btn-ghost" data-route="${route}" ${route==="settings"?'id="open-flight-settings"':""}>${title}</button>`).join("")}
       </nav>
       <header class="flight-header flight-navigation">
@@ -4782,6 +4855,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
     const viewport = window.visualViewport;
     viewport?.addEventListener("resize", () => {
       flight.inputLayoutDirty = true;
+      if ($("cl-input")) requestAnimationFrame(()=>$("cl-input")?.closest(".cl-target").scrollIntoView({block:"nearest"}));
       $("view-game").style.setProperty("--viewport-height", viewport.scale === 1 ? viewport.height + "px" : "100dvh");
     });
     syncFlightQuality();
@@ -4878,7 +4952,332 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
     if (flight.ctx) flightFrame = requestAnimationFrame(animateFlight);
   }
 
+  // The clinic keeps its own bounded history, independent of pilot progress.
+  const clinicKey = "typing-trainer:clinic:v1";
+  const clinicModes = {raw:"注音鍵位", ime:"中文輸入法", sentence:"句子輸入"};
+  const clinicKeys = Object.values(CODE_TO_ZHUYIN).map(x => x === " " ? "一聲" : x);
+  const clinicHan = x => /^\p{Script=Han}$/u.test(x);
+  const clinicSymbol = code => code === "Space" ? "一聲" : CODE_TO_ZHUYIN[code];
+  const clinicLabels = Object.fromEntries(KEY_LAYOUT.flat().map(([code,label])=>[code,label]));
+  const clinicCount = s => s.hits+s.errors;
+  const clinicAcc = s => clinicCount(s) ? Math.round(100*s.hits/clinicCount(s)) : null;
+  const clinicPct = s => clinicAcc(s) === null ? "—" : clinicAcc(s)+"%";
+  const clinicBlank = () => ({sessions:[],raw:{},ime:{},pairs:[]});
+  const clinicStat = () => ({hits:0,errors:0,pickErrors:0,timeSum:0,timeCount:0,streak:0});
+  function readClinic(d) {
+    try {
+      if (d === undefined) d = JSON.parse(localStorage.getItem(clinicKey));
+      const out = clinicBlank();
+      const valid = (mode,x) => typeof x === "string" && (mode === "raw" ? clinicKeys.includes(x) : clinicHan(x));
+      const number = x => Number.isFinite(x) && x >= 0 && x <= 1e14 ? x : 0;
+      for (const mode of ["raw","ime"]) {
+        for (const [x,s] of Object.entries(d[mode] || {}).slice(-1500)) {
+          if (!valid(mode,x)) continue;
+          const stat = clinicStat();
+          for (const k in stat) stat[k] = number(s[k]);
+          if (clinicCount(stat)) out[mode][x] = stat;
+        }
+      }
+      for (const {mode,expected,actual,count} of (d.pairs || []).slice(-300)) {
+        if (["raw","ime"].includes(mode) && valid(mode,expected) && valid(mode,actual) && number(count))
+          out.pairs.push({mode,expected,actual,count});
+      }
+      for (const s of (d.sessions || []).slice(-300)) {
+        if (!Object.hasOwn(clinicModes,s.input) || typeof s.input !== "string" ||
+            !["單字","詞語","短句","長句"].includes(s.length)) continue;
+        const row = {time:number(s.time),mode:String(s.mode || "").slice(0,20),input:s.input,length:s.length,
+          hits:number(s.hits),errors:number(s.errors),speed:number(s.speed),unit:s.input==="raw"?"鍵／分":"字／分"};
+        out.sessions.push({...row,accuracy:clinicAcc(row)});
+      }
+      return out;
+    } catch { return clinicBlank(); }
+  }
+  let clinic = readClinic(), clinicSaved = true;
+  function saveClinic() {
+    clinic.sessions = clinic.sessions.slice(-300);
+    clinic.pairs.sort((a,b)=>b.count-a.count).splice(300);
+    try { localStorage.setItem(clinicKey,JSON.stringify(clinic)); clinicSaved = true; }
+    catch { clinicSaved = false; }
+  }
+
+  // Keep attempts with the sortie until settlement, including across a tab reload.
+  function clinicRound() {
+    return {raw:{},ime:{},pairs:[],last:null};
+  }
+  function clinicAttempt(round,mode,x,actual,ok,target,pick=false) {
+    if (!round || !(mode==="raw" ? clinicKeys.includes(x) : clinicHan(x))) return;
+    if (target) {
+      const size = target.line?.length || target.text?.length || 1;
+      round.longest = Math.max(round.longest || 0,size);
+    }
+    const s = round[mode][x] ||= clinicStat();
+    const now = performance.now(), dt = now-round.last;
+    if (round.last !== null && dt>0 && dt<=5000) {
+      s.timeSum += dt;
+      s.timeCount++;
+    }
+    round.last = now;
+    if (ok) { s.hits++; s.streak++; return; }
+    s.errors++;
+    if (pick) s.pickErrors = (s.pickErrors || 0)+1;
+    s.streak = 0;
+    if (!(mode==="raw" ? clinicKeys.includes(actual) : clinicHan(actual))) return;
+    const pair = round.pairs.find(p=>p.expected===x && p.actual===actual);
+    if (pair) pair.count++;
+    else if (round.pairs.length<300) round.pairs.push({mode,expected:x,actual,count:1});
+  }
+  function clinicTotal(stats) {
+    return Object.values(stats).reduce((sum,s)=>({hits:sum.hits+s.hits,errors:sum.errors+s.errors}),clinicStat());
+  }
+  function settleClinic(round,mode,input,length,seconds) {
+    const key = input==="raw" ? "raw" : "ime";
+    const {hits,errors} = clinicTotal(round[key]);
+    const row = {time:Date.now(),mode,input,length,hits,errors,accuracy:clinicAcc({hits,errors}),
+      speed:Math.round(60*hits/Math.max(1,seconds)),unit:key==="raw"?"鍵／分":"字／分"};
+    clinic.sessions.push(row);
+    for (const [x,s] of Object.entries(round[key])) {
+      const prev = clinic[key][x] || clinicStat();
+      const merged = clinicStat();
+      for (const k in merged) merged[k] = prev[k]+(s[k] ?? 0);
+      if (s.errors) merged.streak = s.streak;
+      delete clinic[key][x];
+      clinic[key][x] = merged;
+    }
+    for (const x of Object.keys(clinic.ime).slice(0,-1500)) delete clinic.ime[x];
+    for (const p of round.pairs) {
+      const old = clinic.pairs.find(q=>q.expected===p.expected && q.actual===p.actual);
+      if (old) old.count+=p.count;
+      else clinic.pairs.unshift({...p});
+    }
+    saveClinic();
+    return row;
+  }
+  function clinicFlight(g) {
+    if (g.demo || !g.clinicRound) return;
+    const m = g.mission;
+    const sentence = g.passage || m.type==="sentence";
+    const length = sentence ? (m.type==="sentence" && (g.clinicRound.longest || 0)<=15 ? "短句":"長句") :
+      m.type==="word" ? "詞語":"單字";
+    const mode = !m.endless ? "戰役" : m.type?.startsWith("weak-") ? "弱點特訓":"無盡";
+    settleClinic(g.clinicRound,mode,g.raw?"raw":sentence?"sentence":"ime",length,g.playedTime);
+  }
+  function diagnoseClinic() {
+    const units = ["raw","ime"].flatMap(mode=>Object.entries(clinic[mode]).map(([x,s])=>{
+      const attempts = clinicCount(s), rate = s.errors/attempts;
+      const ms = s.timeCount ? Math.round(s.timeSum/s.timeCount) : 0;
+      const mastered = s.errors>0 && s.streak>=5 && rate<=.2;
+      return {...s,x,mode,attempts,rate,ms,mastered};
+    }));
+    for (const mode of ["raw","ime"]) {
+      const group = units.filter(u=>u.mode===mode);
+      const times = group.filter(u=>u.timeCount>=3 && u.ms>0).map(u=>u.ms).sort((a,b)=>a-b);
+      const mid = Math.floor(times.length/2);
+      const median = times.length%2 ? times[mid] : times.length ? (times[mid-1]+times[mid])/2 : Infinity;
+      for (const u of group) {
+        u.slow = u.timeCount>=3 && u.ms>=1.5*median;
+        u.weight = u.mastered ? .25 : 1+(40*u.rate+(u.slow?5:0))/(1+u.streak*.35);
+      }
+    }
+    const groups = {};
+    for (const s of clinic.sessions) {
+      if (!clinicCount(s)) continue;
+      const label = clinicModes[s.input]+" · "+s.length;
+      const group = groups[label] ||= {label,hits:0,errors:0};
+      group.hits+=s.hits;
+      group.errors+=s.errors;
+    }
+    const performance = Object.values(groups).sort((a,b)=>clinicAcc(a)-clinicAcc(b));
+    const weak = units.filter(u=>u.attempts>=3 && u.errors && !u.mastered).sort((a,b)=>b.rate-a.rate || b.errors-a.errors);
+    const picks = units.filter(u=>u.mode==="ime" && u.pickErrors).sort((a,b)=>b.pickErrors-a.pickErrors);
+    const slow = units.filter(u=>u.slow).sort((a,b)=>b.ms-a.ms);
+    const pairs = clinic.pairs.slice().sort((a,b)=>b.count-a.count);
+    const p = pairs[0];
+    const advice = p ? `你把 ${p.expected} 打成 ${p.actual} 共 ${p.count} 次。`+
+      (p.mode==="ime"?"先核對注音和聲調，再確認字形。":/[ㄓㄔㄕㄖ]/.test(p.expected+p.actual)?"建議交替練習翹舌音與平舌音。":"先慢速交替敲這兩個鍵，再逐步加速。") :
+      weak.length ? `先放慢速度，練習「${weak[0].x}」，連續答對五次。` :
+      performance.length ? `試著從「${performance[0].label}」開始練習，先求準確再加速。` : "完成測驗後，就能看到個人建議。";
+    const tips = [advice];
+    if (units.some(u=>u.mode==="raw" && u.errors)) tips.push("注音打錯時，對照鍵位慢練。");
+    const retry = weak.find(u=>u.mode==="ime" && u.errors>u.pickErrors);
+    if (retry) tips.push(`練習「${retry.x}」時，先逐一核對注音，再送出整個音節。`);
+    if (picks.length) tips.push("選字選錯時，先看聲調，再從候選字中找出「"+picks[0].x+"」。");
+    return {units,weak,slow,picks,pairs,performance,advice:tips.join(" "),mastered:units.filter(u=>u.mastered)};
+  }
+  function buildClinicDrill({mode="raw",count=16}={}) {
+    const units = diagnoseClinic().units.filter(u=>u.mode===mode);
+    const weights = Object.fromEntries((mode==="raw"?clinicKeys:Array.from("星空日月天地山水風雨火光大人小手心中")).map(x=>[x,1]));
+    for (const u of units) weights[u.x] = u.weight;
+    const focus = units.filter(u=>u.weight>1).sort((a,b)=>b.weight-a.weight).slice(0,6).map(u=>u.x);
+    const priority = focus.length ? Math.min(.85,weights[focus[0]]/(weights[focus[0]]+4)) : 0;
+    const normal = Object.keys(weights).filter(x=>!focus.includes(x));
+    const questions = [];
+    // Interleave review and general items. Leave a gap before repeating a key.
+    for (let i=0;i<Math.min(1000,count);i++) {
+      const review = focus.length && (i===0 || Math.random()<priority);
+      const pool = review || !normal.length ? focus : normal;
+      const spaced = pool.filter(x=>x!==questions.at(-1));
+      const alternate = pool===focus ? normal : focus;
+      const choices = spaced.length ? spaced : alternate.length ? alternate : pool;
+      let r = Math.random()*choices.reduce((n,x)=>n+weights[x],0);
+      questions.push(choices.find(x=>(r-=weights[x])<=0) || choices[0]);
+    }
+    return {mode,questions,weights,focus};
+  }
+
+  function clinicChart(rows,field,title,unit,color) {
+    const max = field==="accuracy"?100:Math.max(1,...rows.map(s=>s.speed));
+    const points = rows.map((s,i)=>[5+290*(rows.length===1 ? .5 : i/(rows.length-1)),64-58*s[field]/max]);
+    return `<div><div class="cl-line">${title}<b>${rows.length?rows.at(-1)[field]+unit:"—"}</b></div>
+      <svg viewBox="0 0 300 70" role="img" aria-label="${title}走勢圖" stroke="${color}">
+      <path d="M0 6H300M0 35H300M0 64H300" stroke="#315070" stroke-dasharray="4 4"/>
+      <polyline points="${points.join(" ")}" fill="none" stroke-width="2.5"/>
+      ${points.map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="3" fill="${color}"><title>${rows[i][field]}${unit}</title></circle>`).join("")}</svg></div>`;
+  }
+  const clinicButton = (action,label,primary=false) =>
+    `<button class="btn-${primary?"primary":"secondary"}" data-clinic="${action}">${label}</button>`;
+  function clinicView(html) {
+    const pane = $("flight-panel");
+    pane.innerHTML = `<div class="cl-wrap">${html}${clinicSaved?"":"<p>儲存失敗，資料僅保留到本次關閉。</p>"}</div>`;
+    pane.scrollTop = 0;
+  }
+  function clinicReport() {
+    const d = diagnoseClinic();
+    const rows = clinic.sessions.filter(clinicCount);
+    const last = rows.slice(-20);
+    const line = (a,b)=>`<div class="cl-line"><span>${a}</span><b>${b}</b></div>`;
+    const card = (title,items,format)=>`<section><h3>${title}</h3>${items.slice(0,5).map(format).join("") || "尚無足夠紀錄"}</section>`;
+    const test = clinicButton("test","開始診斷測驗",true);
+    const clear = clinicButton("clear","清除診療資料");
+    const heading = '<h2>診療室</h2>';
+    if (!rows.length && !d.units.length) {
+      clinicView(heading+`<section class="cl-center"><small>01　／　初次診斷</small><h3>尚無診療資料</h3>
+        <p>完成一場出擊，或先做約一分鐘的快速診斷測驗。</p>
+        <p>先打 12 個注音鍵，再用中文輸入法輸入 8 個字。<br>測驗後可查看常打錯的字、反應時間與練習建議。</p>
+        ${test}</section>${clear}`);
+      return;
+    }
+    clinicView(heading+`<div class="cl-head"><h3>診斷報告</h3><small>最近 ${rows.length} 場有效紀錄</small></div>
+      <section class="cl-advice"><b>練習建議</b>　${d.advice}
+      <div class="cl-head"><strong>針對性訓練 · 16 題</strong>${clinicButton("raw","練注音鍵位",true)}${clinicButton("ime","練中文字",true)}${clinicButton("test","重做診斷測驗")}</div></section>
+      <div class="cl-grid">
+      ${card("最弱項目 · 錯誤率",d.weak,u=>line(u.x+"　錯 "+u.errors+"／"+u.attempts+" 次",Math.round(100*u.rate)+"%"))}
+      ${card("常見混淆對",d.pairs,p=>line(p.expected+"　→　"+p.actual,p.count+" 次"))}
+      ${d.picks.length ? card("選字錯誤較多",d.picks,u=>line(u.x,u.pickErrors+" 次")) : ""}
+      ${d.slow.length ? card("反應較慢",d.slow,u=>line(u.x+"　"+u.timeCount+" 次",u.ms+" ms")) :
+        "<section><h3>反應較慢</h3>目前沒有特別慢的項目</section>"}
+      <section><h3>模式與句長 · 正確率</h3>${d.performance.map(s=>line(s.label,clinicPct(s))).join("")||"尚無出擊紀錄"}</section>
+      <section class="cl-trend"><h3>正確率與速度走勢　<small>近 20 場</small></h3><div>
+      ${clinicChart(last,"accuracy","正確率","%","#60f4e1")}
+      ${clinicChart(last.filter(s=>s.input==="raw"),"speed","注音","鍵／分","#ffce87")}
+      ${clinicChart(last.filter(s=>s.input!=="raw"),"speed","中文","字／分","#8cbcff")}</div></section></div>
+      <p>排行至少需 3 次紀錄。連續答對 5 次且錯誤率降至 20% 以下，會減少複習次數。</p>
+      <p>已掌握　${d.mastered.map(u=>u.x).join("、")||"尚無"}</p>${clear}`);
+  }
+
+  // A fixed-length exercise keeps the keyboard accessible on touch screens.
+  let clinicGame = null;
+  function startClinic(action) {
+    const test = action==="test";
+    const mode = test ? "raw" : action;
+    const {questions,focus} = test ? {questions:shuffle(Array.from("ㄅㄆㄓㄗㄔㄘㄕㄙㄧㄨㄢˇ")),focus:[]} : buildClinicDrill({mode});
+    clinicGame = {test,mode,focus,questions,index:0,round:clinicRound(),start:performance.now(),results:[]};
+    clinicExercise();
+  }
+  function clinicExercise() {
+    const g = clinicGame, raw = g.mode==="raw";
+    clinicView(`<div class="cl-head"><h2>${g.test?"診斷測驗":"針對性訓練"}</h2>${clinicButton("exit","返回報告")}</div>
+      <section class="cl-target">
+      <small>${g.test?(raw?"第一階段":"第二階段")+"　／　":""}${clinicModes[g.mode]}　<span id="cl-progress"></span></small>
+      <progress id="cl-bar" max="${g.questions.length}"></progress>
+      <strong id="cl-question"></strong>
+      <div id="cl-feedback" role="status">${raw?"切換至英文鍵盤，或點下方的注音鍵":"開啟中文輸入法，輸入上方的字"}</div>
+      ${raw?"":'<input autocomplete="off" id="cl-input" aria-label="中文輸入法" placeholder="在這裡輸入中文字">'}</section>
+      ${raw?`<div class="cl-keys">${clinicKeys.map(x=>`<button class="btn-secondary" data-symbol="${x}">${x}<small>${clinicLabels[ZHUYIN_TO_CODE[x]] || "空白"}</small></button>`).join("")}</div>`:""}`);
+    clinicPrompt();
+    const input = $("cl-input");
+    if (!input) return;
+    let composing = false, committed = null;
+    input.addEventListener("compositionstart",()=>{ composing = true; });
+    input.addEventListener("compositionend",e=>{
+      composing = false;
+      committed = {text:e.data,at:performance.now()};
+      input.value = "";
+      clinicAnswer(e.data);
+    });
+    input.oninput = e=>{
+      if (composing || e.isComposing || !input.value) return;
+      const value = input.value;
+      input.value = "";
+      // Some IMEs emit one last input event after compositionend.
+      if (committed?.text===value && performance.now()-committed.at<80) return;
+      clinicAnswer(value);
+    };
+    input.focus({preventScroll:true});
+    input.closest(".cl-target").scrollIntoView({block:"nearest"});
+  }
+  function clinicPrompt() {
+    const g = clinicGame;
+    $("cl-progress").textContent = (g.index+1)+" / "+g.questions.length;
+    $("cl-bar").value = g.index;
+    $("cl-question").textContent = g.questions[g.index];
+  }
+  function clinicAnswer(actual) {
+    const g = clinicGame;
+    if (!g || !actual || (g.mode==="ime" && !clinicHan(actual))) return;
+    const x = g.questions[g.index], ok = x===actual;
+    const pick = !ok && g.mode==="ime" && wrongPickKind(actual,x,"");
+    clinicAttempt(g.round,g.mode,x,actual,ok,null,pick);
+    const feedback = $("cl-feedback");
+    feedback.textContent = ok ? "命中　"+x : "打成了 "+actual+"，請再試一次";
+    feedback.style.color = ok?"#77ffdc":"#ffb7a4";
+    if (!ok) return;
+    if (++g.index < g.questions.length) return clinicPrompt();
+    const before = {...clinic[g.mode]};
+    const stats = g.round[g.mode];
+    const focus = g.test ? buildClinicDrill({mode:g.mode,count:0}).focus : g.focus;
+    const priority = focus.filter(x=>stats[x]);
+    const normal = Object.keys(stats).filter(x=>!focus.includes(x)).sort((a,b)=>stats[b].errors-stats[a].errors);
+    const item = x => `<div class="cl-line">${x}　錯 ${stats[x].errors} 次<b>${before[x]?clinicPct(before[x]):"首次"} → ${clinicPct(stats[x])}</b></div>`;
+    const activity = g.test ? "診斷測驗" : "針對性訓練";
+    const baseline = clinicTotal(before);
+    const result = settleClinic(g.round,activity,g.mode,"單字",(performance.now()-g.start)/1000);
+    const delta = clinicAcc(result)-clinicAcc(baseline);
+    const change = !clinicCount(baseline) ? "首次練習" :
+      `${delta>0?"進步 +":delta<0?"退步 −":"持平 "}${Math.abs(delta)} 個百分點`;
+    g.results.push(`<section><h3>${clinicModes[g.mode]} · 訓練前 → 訓練後</h3>
+      <p>同輸入方式累計正確率（訓練前）與本回合比較 · <b>${change}</b></p>
+      <div class="cl-line">正確率 <b>${clinicPct(baseline)} → ${clinicPct(result)}</b></div>
+      <div class="cl-line">本回合錯誤數 <b>${result.errors}</b></div>
+      <h3>個別項目 · 歷史 → 本回合</h3>
+      ${priority.length ? "<small>弱點項目</small>"+priority.map(item).join("") : ""}
+      ${normal.length ? `<details><summary>一般項目（${normal.length}）</summary>${normal.map(item).join("")}</details>` : ""}</section>`);
+    if (g.test && g.mode==="raw") {
+      Object.assign(g,{mode:"ime",questions:shuffle(Array.from("星空飛船天地日月")),index:0,round:clinicRound(),start:performance.now()});
+      return clinicExercise();
+    }
+    clinicGame = null;
+    clinicView(`<h2>再診斷</h2><div class="cl-head">${clinicButton("exit","查看診斷報告",true)}${clinicButton(g.test?"test":g.mode,"再練一次")}</div>${g.results.join("")}`);
+  }
+  document.addEventListener("keydown",e=>{
+    if (clinicGame?.mode!=="raw" || e.isComposing || e.ctrlKey || e.altKey || e.metaKey) return;
+    const x = clinicSymbol(e.code);
+    if (x) {
+      e.preventDefault();
+      if (!e.repeat) clinicAnswer(x);
+    }
+  });
+  function replaceClinic(data) {
+    clinic = readClinic(data);
+    saveClinic();
+    if (flight.panel==="clinic" && !clinicGame) clinicReport();
+  }
+  window.__clinic = {
+    data:()=>structuredClone(clinic),seed:replaceClinic,reset:()=>replaceClinic(clinicBlank()),
+    diagnose:()=>structuredClone(diagnoseClinic()),buildDrill:buildClinicDrill
+  };
+
   const FLIGHT_PANELS = {
+    clinic:"診療室",
     bridge:"首頁總覽", map:"戰役星圖", endless:"無盡模式", records:"飛行員紀錄", settings:"設定"
   };
 
@@ -4905,7 +5304,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
       }
       if (g.panel === "settings" && settingsFrom === undefined) return;
       const previous = settingsFrom ?? (g.phase === "briefing" ? "brief/" + g.lessonIndex : g.panel);
-      g.settingsFrom = /^(bridge|map|endless|records|brief\/\d+)$/.test(previous) ? previous : "bridge";
+      g.settingsFrom = /^(bridge|map|endless|records|clinic|brief\/\d+)$/.test(previous) ? previous : "bridge";
     }
     g.settingsOverlay = false;
     if (["active","paused"].includes(g.phase)) finishFlight(true);
@@ -5464,6 +5863,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
   }
 
   function showFlightPanel(panel, scrollToMission = true) {
+    clinicGame = null;
     cancelMapMotion();
     $("leave-confirm").close();
     const g = flight;
@@ -5562,6 +5962,8 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
         slider.valueAsNumber = Math.min(100,Math.max(1,slider.valueAsNumber + (event.key === "PageUp" ? 10 : -10)));
         slider.oninput();
       };
+    } else if (panel === "clinic") {
+      clinicReport();
     } else if (panel === "records") {
       renderRecords(pane);
       pane.querySelector("h2").insertAdjacentHTML("afterend", '<p>查看出擊表現、注音弱點與練習趨勢。</p><button class="btn-primary" data-route="bridge">返回首頁 <kbd>Enter</kbd></button>');
@@ -5596,6 +5998,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
           <h2>宇宙戰艦</h2>
           <p class="campaign-progress">第 ${recommended+1}／${MISSIONS.length} 關　${esc(MISSIONS[recommended].title)}</p>
           <button class="btn-primary" data-mission="${recommended}">${recommended ? "繼續戰役" : "開始戰役"} <kbd>Enter</kbd></button>
+          <button class="bridge-clinic btn-secondary" data-route="clinic">＋ 診療室</button>
         </div>
         <div class="bridge-links">${modules.map(([route,title,description,action,color,path],i) =>
           `<article style="--accent:${color}"><svg aria-hidden="true" viewBox="0 0 36 36"><path d="${path}"/></svg>
@@ -5606,6 +6009,14 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
     pane.onclick = event => {
       const button = event.target.closest("button");
       if (!button || button.disabled) return;
+      if (button.dataset.symbol) return clinicAnswer(button.dataset.symbol);
+      const action = button.dataset.clinic;
+      if (action === "exit") return navigateFlight("clinic");
+      if (action === "clear") {
+        if (confirm("確定清除所有診療資料？戰役進度與飛行員紀錄會保留。")) window.__clinic.reset();
+        return;
+      }
+      if (action) return startClinic(action);
       if ("mission" in button.dataset) {
         const index = Number(button.dataset.mission);
         if (panel === "map") travelToMission(index);
@@ -6068,7 +6479,10 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
     const enemy = g.lock || g.wrongPick?.enemy || composingTarget || recentMiss?.enemy;
     const target = g.enemies.includes(enemy) ? enemy : null;
     if (g.typedTarget !== target) {
-      if (g.typedTarget) g.typedTarget.typing.hidden = true;
+      if (g.typedTarget) {
+        g.typedTarget.typing.hidden = true;
+        g.typedTarget.tag.classList.remove("charging");
+      }
       g.typedTarget = target;
     }
     if (!target) return;
@@ -6082,10 +6496,17 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
     const radius = Math.max(0,Math.min(target.squad ? 2 : target.line ? 3 : 7,Math.floor((width-198)/72)));
     const snapshot = g.lastHit?.enemy === target && g.lastHit.cursor === cursor && g.lastHit.raw === g.raw ?
       g.lastHit : null;
-    const state = JSON.stringify([cursor,g.composing,composing,miss?.ch,miss?.expected,pick?.ch,pick?.expected,pick?.kind,radius,g.raw]);
+    const state = JSON.stringify([cursor,g.composing,g.partialMatch,composing,miss?.ch,miss?.expected,pick?.ch,pick?.expected,pick?.kind,radius,g.raw]);
     body.hidden = false;
     if (target.typingState === state) return;
     target.typingState = state;
+    target.tag.classList.toggle("charging",g.composing);
+    if (g.composing) {
+      const length = Math.max(1,target.readings?.[cursor]?.length || 1);
+      const power = g.partialMatch ? Math.min(1,composing.trim().length/length) : 0;
+      target.tag.style.setProperty("--charge-gap",(-12+9*power)+"px");
+      target.tag.style.setProperty("--charge-glow",(5+18*power)+"px");
+    }
 
     const goalChars = snapshot?.targetChars ?? (g.raw ?
       (target.codes || []).map(rawStepSymbol).map(ch => ch === "␣" ? "一聲" : ch) :
@@ -6343,6 +6764,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
     const sector=lessonIndex===13 && Object.hasOwn(SECTOR_BANK,requested) ? requested : null;
     if (!demo) flightHash(mission.endless ? "endless" : "brief/" + lessonIndex);
     Object.assign(g, {
+      clinicRound:demo ? null : clinicRound(),
       phase:"active", mission, demo, warpAt:demo || checkpoint ? null : performance.now(), returnPanel:mission.endless ? "endless" : "map",
       difficulty:demo ? DIFFICULTIES.standard : DIFFICULTIES[store.settings.flightDifficulty], raw:mission.kind === "raw",
       tutorial:lessonIndex >= 0 && lessonIndex < 6, lessonIndex,
@@ -6525,6 +6947,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
     const cancelComposition = g.composing;
     if (cancelComposition || (g.committed && reason !== "switch")) g.ignoreInputUntil = performance.now() + 150;
     g.composing = false;
+    g.typedTarget?.tag.classList.remove("charging");
     if (cancelComposition) g.imeCommitFrame = 1;
     g.compositionText = "";
     g.pendingPreedit = undefined;
@@ -6583,11 +7006,12 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
     if (!g.lock && value.replace(/[\s˙]/g,"")) setFlightLock(nearestEnemy(matches));
     const target = g.lock;
     g.partialMatch = Boolean(target && value && matches(target));
+    paintFlightTyped();
     if (target) {
       updateFlightTag(target);
       if (g.partialMatch) target.flashUntil = Math.max(target.flashUntil,g.time+.08);
     }
-    flightStatus((g.partialMatch ? "鎖定　" : "組字中　") + value);
+    flightStatus((g.partialMatch ? "鎖定蓄力中　" : "組字中　") + value);
   }
 
   function focusFlightInput() {
@@ -6638,7 +7062,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
         backFlight();
       }
       if (event.key === "Enter" && !event.isComposing && flight.phase !== "active" &&
-          !event.target.closest("[data-route],#flight-back,#flight-return,#sound-toggle,input,select,textarea,[contenteditable],#map-view-toggle,#flight-share button,#flight-panel[data-view=map] .mission-node,#flight-panel[data-view=records] :is([data-route=map],.sortie-history-row,.sortie-history-detail button,.history-back,.sortie-trend button)")) {
+          !event.target.closest("[data-clinic],[data-symbol],[data-route],#flight-back,#flight-return,#sound-toggle,input,select,textarea,[contenteditable],#map-view-toggle,#flight-share button,#flight-panel[data-view=map] .mission-node,#flight-panel[data-view=records] :is([data-route=map],.sortie-history-row,.sortie-history-detail button,.history-back,.sortie-trend button)")) {
         const primary = [...$("view-game").querySelectorAll(".btn-primary")].find(button => button.offsetWidth && !button.disabled);
         if (primary) {
           event.preventDefault();
@@ -6703,6 +7127,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
       const g = flight;
       if (!g.composing) { input.value = g.wrongPick?.ch || ""; return; }
       g.composing = false;
+      g.typedTarget?.tag.classList.remove("charging");
       g.imeCommitFrame = 1;
       if (!g.lock && g.pendingPreedit) composeLock(g.pendingPreedit);
       g.pendingPreedit = undefined;
@@ -6787,7 +7212,9 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
     tag.className = "flight-tag";
     const score = document.createElement("small");
     score.className = "enemy-base-score";
-    tag.append(score);
+    const sight = document.createElement("span");
+    sight.className = "ime-sight";
+    tag.append(score,sight);
     const word = document.createElement("strong");
     const hint = document.createElement("span");
     hint.className = "target-steps";
@@ -7060,6 +7487,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
     if (!target) return false;
     if (CODE_TO_ZHUYIN[code]) beginTargetInput(target);
     const expected = target.codes[target.rawOffset];
+    clinicAttempt(g.clinicRound,"raw",clinicSymbol(expected),clinicSymbol(code),!!enemy);
     const statCode = expected || code;
     const stats = CODE_TO_ZHUYIN[statCode] ?
       store.zyKeyStats[statCode] ||= {hits:0, errors:0, timeSum:0, timeCount:0} : null;
@@ -7196,8 +7624,8 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
   }
 
   function wrongPickMessage({ch,expected,kind,reading}) {
-    return (kind === "tone" ? `聲調不對，應為 ${describeTypedChar(expected)}（${reading}）` :
-      `選錯字：是『${describeTypedChar(expected)}』不是『${describeTypedChar(ch)}』`) + "，按退格重選";
+    const reason = kind === "tone" ? "聲調不對" : "選錯字";
+    return `${reason}，應為 ${expected}（${reading}）／你選了 ${ch}，按退格重選`;
   }
 
   function clearWrongPick() {
@@ -7231,6 +7659,30 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
     g.lastJudgment = `${kind === "tone" ? "聲調不同" : "選錯字"}（${expected}／${ch}）`;
   }
 
+  // Keep the burst alive even when the hit removes the target immediately.
+  function confirmIME(enemy) {
+    const layer = $("flight-labels");
+    const origin = layer.getBoundingClientRect();
+    const box = (enemy.passage.querySelector("mark") || enemy.word).getBoundingClientRect();
+    const ring = document.createElement("span");
+    ring.className = "ime-confirm";
+    ring.style.left = box.left+box.width/2-origin.left+"px";
+    ring.style.top = box.top+box.height/2-origin.top+"px";
+    if (!motionReduced.matches) {
+      for (let i=0;i<12;i++) {
+        const spark = document.createElement("i");
+        spark.style.setProperty("--angle",i*30+"deg");
+        spark.style.setProperty("--distance",i%2?"28px":"42px");
+        ring.append(spark);
+      }
+    }
+    layer.append(ring);
+    if (motionReduced.matches) setTimeout(()=>ring.remove(),350);
+    else ring.onanimationcancel = ring.onanimationend = event => {
+      if (event.target === ring) ring.remove();
+    };
+  }
+
   function fireIME(value, readings = []) {
     const g = flight;
     if (g.composing) return;
@@ -7255,6 +7707,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
         beginTargetInput(target);
         const expected = nextCharacter(target);
         const kind = wrongPickKind(ch,expected,reading,nextReading(target));
+        clinicAttempt(g.clinicRound,"ime",expected,ch,false,target,kind);
         if (kind) markWrongPick(target,ch,expected,kind);
         else {
           setFlightLock(target);
@@ -7267,6 +7720,8 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
         break;
       }
       beginTargetInput(enemy);
+      if (clinicHan(ch)) confirmIME(enemy);
+      clinicAttempt(g.clinicRound,"ime",nextCharacter(enemy),ch,true,enemy);
       g.lastJudgment = `命中（${ch}）`;
       enemy.missMessage = "";
       g.correct++;
@@ -7892,6 +8347,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
   function finishFlight(abandoned = false) {
     const g = flight;
     if (!["active","paused"].includes(g.phase)) return;
+    clinicFlight(g);
     g.phase = "ended";
     flightEffect("pause");
     $("flight-input").disabled = true;
@@ -9208,7 +9664,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
     }
     const loss = Math.min(g.hp,amount);
     flight.hp -= loss;
-    flight.combo = 0;
+    if (!g.composing) g.combo = 0;
     flight.slowUntil = flight.time + .58;
     flight.comboAnimation?.cancel();
     sound("impact");
@@ -14076,6 +14532,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
   // Keep the current sortie in the tab across reloads, outside the progress store.
   const FLIGHT_CHECKPOINT_KEY = "typing-trainer:flight-checkpoint";
   const CHECKPOINT_FIELDS = [
+    "clinicRound",
     "time","motionTime","hp","score","combo","bestCombo","kills","bossKills","errors","wrongPicks",
     "lastKillAt","reactionKill","reactionSumMs","reactionCount","consecutiveErrors","correct","scoredUnits","completed","required","playedTime","wave",
     "topic","queue","cruiserQueue","usedExtras","cruiserBudget","battleshipAt","unspawned","spawned","openingLeft","spawnAt","sentenceSpawnAt","nextWaveAt","warningUntil",
@@ -14107,6 +14564,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
     Object.assign(g,{openingLeft:0,dangerAt:0,spawnAt:g.time,warpAt:null},
       Object.fromEntries(CHECKPOINT_FIELDS.filter(key => Object.hasOwn(checkpoint.state,key))
         .map(key => [key,checkpoint.state[key]])));
+    if (g.clinicRound) g.clinicRound.last = null;
     if (g.mission.endless) {
       g.unspawned = Infinity;
       g.openingLeft = 0;
