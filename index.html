@@ -1169,6 +1169,86 @@ html,body { margin:0; background:#030818; color:#edfaff; }
   .cl-advice strong { width:100% }
   #view-game .cl-wrap button:not([data-symbol]) { font-size:14px; padding:8px 12px }
 }
+#view-game[data-home=true] #flight-panel { align-items:flex-start; padding-block:16px 32px }
+#flight-panel .bridge-hero { padding:0 0 18px }
+#view-game #flight-panel .bridge-hero h2 { font-size:clamp(32px,4vw,52px); margin:4px 0 }
+#view-game #flight-panel .bridge-hero p { margin:0 0 10px }
+.bridge-hero .orbit { max-height:100% }
+.home-grid,.home-lists,.home-metrics,.book-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px }
+.home-grid { margin-bottom:16px; font-size:15px; line-height:1.6; color:#c8def5; font-variant-numeric:tabular-nums }
+.home-grid section { padding:14px 20px; border-radius:14px; border:1px solid #34526d; background:linear-gradient(115deg,#102945f7,#09172bef) }
+#home-plan { border-color:#358e95; background:linear-gradient(115deg,#0d373ff5,#0a1c32f7) }
+#home-title { background:radial-gradient(ellipse at top right,#46356180,transparent 70%),#101c35 }
+#flight-panel .home-grid h3,#home-book header { display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap; margin:0 0 6px; color:white; font-size:18px }
+.home-grid small { color:#aec6e2; font-size:14px; letter-spacing:0 }
+.home-grid h3 small,.home-lists b,.home-metrics small { color:var(--ice) }
+.home-grid progress { width:30%; height:8px; accent-color:#5ce6d2; float:right; margin-top:9px }
+#view-game .home-grid button,#view-game #home-book header button { margin:8px 0 4px; font-size:15px; border-radius:8px; min-height:38px; padding:6px 16px }
+.home-metrics { grid-template-columns:repeat(3,minmax(0,1fr)); margin:8px 0; text-align:center; border-block:1px solid #314960; padding:6px 0 }
+.home-metrics b,#home-title strong { display:block; font-size:23px; color:white }
+.home-metrics .decline,.home-lists div+div b { color:#ffc28d }
+.home-lists ul { list-style:none; margin:2px 0; padding:0; font-size:14px }
+[data-rarity="普通"] { --tier:#b7d7ed }
+[data-rarity="稀有"] { --tier:#55e9ff }
+[data-rarity="史詩"] { --tier:#dfaaff }
+[data-rarity="傳說"] { --tier:#ffcf64 }
+#home-title strong,#home-title strong small,.book-grid b { color:var(--tier) }
+#home-book { width:min(960px,94vw); max-height:86dvh; padding:0 14px 14px; border:1px solid #4884a5; border-radius:16px; color:white; background:#08172b; overscroll-behavior:contain }
+#home-book::backdrop { background:#020a19cc }
+#home-book header { position:sticky; top:0; padding:8px 0; background:#08172b; z-index:1 }
+#book-heading { margin-right:auto }
+.book-grid { grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr)) }
+#view-game .book-grid button { white-space:normal; background:#112742; border:1px solid var(--tier); border-radius:9px; padding:10px; font-size:16px; text-align:left }
+#view-game .book-grid button:disabled { opacity:.8; background:#0d1d32; border-color:#29415a; border-top-color:var(--tier) }
+.book-grid small { display:block; color:#c4d5e9; font-size:13px }
+@media(max-width:850px) {
+  .home-grid { grid-template-columns:1fr }
+  .home-grid section { padding:12px 14px }
+}
+@media(max-width:540px) {
+  .home-lists { grid-template-columns:1fr; gap:4px }
+  .home-grid { font-size:14px }
+  .home-grid small { font-size:13px }
+  .home-grid progress { width:24% }
+  #book-heading { width:100% }
+}
+
+/* Compact launch cards keep the four destinations within reach on the bridge. */
+.bridge-links article { padding:12px; gap:8px }
+.bridge-links article svg { position:absolute; width:24px; top:12px; left:12px }
+.bridge-links article h3 { margin:0 0 0 32px; font-size:16px; line-height:24px }
+.bridge-links article :is(p,small) { display:none }
+#view-game #flight-panel .bridge-links article button { position:static; min-height:38px; font-size:14px; margin:0; padding:6px 10px }
+@media(max-width:850px) {
+  .bridge-card { display:flex; flex-direction:column; min-width:0 }
+  .home-grid { display:contents }
+  .home-grid section,.bridge-links { margin-bottom:12px }
+  #home-plan { order:1 }
+  #home-status,#home-analysis,#home-title { order:2 }
+  .bridge-links { order:3 }
+  .bridge-links { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px }
+  .bridge-links article { padding:8px; gap:4px }
+  .bridge-links article svg { width:19px; top:10px; left:8px }
+  .bridge-links article h3 { margin-left:24px; font-size:14px; letter-spacing:0 }
+  #view-game #flight-panel .bridge-links article button { font-size:13px; padding:6px }
+}
+/* Phone: two-column dashboard so the plan, status, strengths and title fit on the first screen with the launch cards. */
+@media(max-width:540px) {
+  .bridge-hero { padding:0 0 6px }
+  #view-game #flight-panel .bridge-hero h2 { font-size:28px; margin:2px 0 }
+  .bridge-hero .orbit { width:42%; top:50% }
+  .home-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-bottom:8px }
+  .home-grid section { padding:8px 9px; font-size:12px; line-height:1.4 }
+  #flight-panel .home-grid h3 { font-size:14px; margin-bottom:3px }
+  .home-grid small { font-size:11px }
+  .home-metrics b,#home-title strong { font-size:18px }
+  .home-metrics { margin:4px 0; padding:3px 0 }
+  .home-lists ul { font-size:12px }
+  #view-game .home-grid button { margin:4px 0 2px; font-size:12px; min-height:32px; padding:4px 8px }
+  .home-grid progress { width:100%; float:none; display:block; margin-top:2px; height:6px }
+  .bridge-links { margin-bottom:6px }
+  #home-status h3 small { display:block; width:100% }
+}
 </style>
 </head>
 <body>
@@ -4115,7 +4195,9 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
       .filter(([,item]) => Number.isFinite(item) && item >= 0));
     data.lessons = {en:mapOf(data.lessons?.en), zy:mapOf(data.lessons?.zy)};
     data.history = rowsOf(data.history);
-    data.games = rowsOf(data.games);
+    const games = Array.isArray(data.games) ? data.games : [];
+    data.games = rowsOf(games.map(g => Number.isFinite(g?.at) && Math.abs(g.at)<=8.64e15
+      ? {...g,at:new Date(g.at).toISOString()} : g));
     data.xp = Number.isFinite(data.xp) && data.xp >= 0 ? data.xp : 0;
     data.badges = plainOf(data.badges);
     data.lawClears = plainOf(data.lawClears);
@@ -5103,6 +5185,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
         settleClinic(round,"遊戲診斷",mode,length,(run.rounds[i+1]?.start ?? g.playedTime)-start,true);
     }
     saveClinic();
+    updateHomeTitle();
     showFlightPanel("clinic");
   }
 
@@ -5405,6 +5488,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
     const activity = g.test ? "診斷測驗" : "針對性訓練";
     const baseline = clinicTotal(before);
     const result = settleClinic(g.round,activity,g.mode,"單字",seconds);
+    updateHomeTitle();
     const delta = clinicAcc(result)-clinicAcc(baseline);
     const change = !clinicCount(baseline) ? "首次練習" :
       `${delta>0?"進步 +":delta<0?"退步 −":"持平 "}${Math.abs(delta)} 個百分點`;
@@ -5434,6 +5518,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
     clinic = readClinic(data);
     saveClinic();
     if (flight.panel==="clinic" && !clinicGame) clinicReport();
+    if (flight.panel==="bridge" && flight.phase==="ready") showFlightPanel("bridge");
   }
   window.__clinic = {
     gamePlan:clinicPlan,
@@ -6171,6 +6256,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
           <button class="btn-primary" data-mission="${recommended}">${recommended ? "繼續戰役" : "開始戰役"} <kbd>Enter</kbd></button>
           <button class="bridge-clinic btn-secondary" data-route="clinic">＋ 診療室</button>
         </div>
+        ${homeMarkup()}
         <div class="bridge-links">${modules.map(([route,title,description,action,color,path],i) =>
           `<article style="--accent:${color}"><svg aria-hidden="true" viewBox="0 0 36 36"><path d="${path}"/></svg>
             <small>0${i+1}</small><h3>${title}</h3><p>${description}</p>
@@ -6180,6 +6266,12 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
     pane.onclick = event => {
       const button = event.target.closest("button");
       if (!button || button.disabled) return;
+      if (button.hasAttribute("data-home-book")) return openHomeBook();
+      if (button.hasAttribute("data-home-test")) return startClinicBattle();
+      if (button.hasAttribute("data-home-start")) {
+        const plan=homeSummary().plan;
+        return plan.action==="campaign"?navigateFlight("brief/"+plan.mission):startClinicBattle(plan.mode);
+      }
       if (button.dataset.symbol) return clinicAnswer(button.dataset.symbol);
       const action = button.dataset.clinic;
       if (action === "exit") return navigateFlight("clinic");
@@ -6213,6 +6305,233 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
     [1,"候補學員"], [2,"少尉"], [4,"中尉"], [7,"上尉"], [11,"少校"],
     [16,"中校"], [22,"上校"], [30,"星艦指揮官"]
   ];
+
+  // Each specialty has ten service milestones. IDs stay independent of translated names.
+  const homeRoles = {
+    sharp:["光速領航員","高速航行仍有九成五準確度"],
+    rush:["彗星追風手","習慣高速出擊，下一步練準度"],
+    careful:["星盾守護者","放慢節奏，換來精準命中"],
+    steady:["定軌工程師","場間正確率相差不超過兩個百分點"],
+    swing:["躍遷試飛員","場間正確率相差至少十五個百分點"],
+    streak:["守望艦長","連續練習七天以上"],
+    dawn:["晨曦觀星家","偏愛清晨出航"],
+    day:["日冕巡航員","偏愛白天出航"],
+    evening:["暮星掌舵手","偏愛晚上出航"],
+    night:["月影偵察兵","偏愛深夜出航"],
+    picks:["字海尋寶家","反覆探索中文候選字"],
+    growth:["升空推進師","近期正確率提升至少八個百分點"],
+    raw:["音符導航官","專攻注音鍵位"],
+    ime:["星語譯碼員","專攻中文輸入法"],
+    sentence:["電文編纂官","專攻句子輸入"],
+    long:["遠征通訊官","擅長投入長句練習"],
+    short:["短波傳令兵","喜歡短句快報"],
+    retry:["不屈先鋒","戰役失利後再次出擊"],
+    veteran:["銀河探索家","長期投入艦隊練習"],
+    scout:["星圖測繪員","正在探索自己的練習節奏"]
+  };
+  const titleCatalog = [{id:"rookie",name:"剛報到的見習艦員",rarity:"普通",dimension:"rookie",description:"首次登上艦橋"}];
+  ["初航","銀翼","星火","流光","蒼穹","極光","星環","超新星","天河","無界"].forEach((prefix,i)=>{
+    const stages=[1,5,8,12,16,20,25,30,35,45];
+    for (const [dimension,[role,description]] of Object.entries(homeRoles)) {
+      const minimum=dimension==="veteran"?50+i*10:stages[i];
+      titleCatalog.push({id:dimension+"-"+i,name:prefix+role,dimension,minimum,
+        rarity:i<3?"普通":i<6?"稀有":i<8?"史詩":"傳說",description:description+"，累積至少 "+minimum+" 場"});
+    }
+  });
+  const titleKey="typing-trainer:titles:v1", earnedTitles=new Set();
+  let wornTitle=null;
+  try {
+    const saved=JSON.parse(localStorage.getItem(titleKey));
+    if (Array.isArray(saved?.unlocked)) {
+      for (const t of titleCatalog) if (saved.unlocked.includes(t.id)) earnedTitles.add(t.id);
+      if (earnedTitles.has(saved.equipped)) wornTitle=saved.equipped;
+    }
+  } catch {}
+  function saveTitles() {
+    try { localStorage.setItem(titleKey,JSON.stringify({unlocked:[...earnedTitles],equipped:wornTitle})); } catch {}
+  }
+
+  function homeProfile() {
+    const now=new Date(), monday=new Date(now), yesterday=new Date(now);
+    monday.setDate(now.getDate()-(now.getDay()+6)%7);
+    monday.setHours(0,0,0,0);
+    yesterday.setDate(now.getDate()-1);
+    const streak=[todayStr(now),todayStr(yesterday)].includes(store.streak.last)?Math.max(0,store.streak.count):0;
+    // Normal flights also write a clinic row. Match once and keep its sentence length.
+    const games=store.games.map(g=>({time:Date.parse(g.at),accuracy:g.acc,speed:g.speed,
+      input:g.raw || (typeof g.unit==="string" && g.unit.includes("鍵"))?"raw":"ime",won:g.won,endless:!!g.endlessDifficulty}))
+      .filter(g=>Number.isFinite(g.time)).sort((a,b)=>a.time-b.time);
+    const rows=[...games], events=[...games,...clinic.diagnoses];
+    for (const s of clinic.sessions) {
+      if (!clinicCount(s)) continue;
+      if (["戰役","無盡","弱點特訓"].includes(s.mode)) {
+        const match=games.findLast(g=>!g.length && Math.abs(g.time-s.time)<1500 && (g.input==="raw")===(s.input==="raw"));
+        if (match) { match.length=s.length; match.input=s.input; continue; }
+      }
+      rows.push(s);
+      // A diagnosis has several timed waves but only one completion.
+      if (s.mode!=="遊戲診斷" || !clinic.diagnoses.some(d=>Math.abs(d.time-s.time)<1500)) events.push(s);
+    }
+    rows.sort((a,b)=>a.time-b.time);
+    events.sort((a,b)=>a.time-b.time);
+    const recent=rows.slice(-10);
+    const mean=a=>a.reduce((sum,v)=>sum+v,0)/a.length;
+    function metric(list,key) {
+      const vals=list.map(r=>r[key]).filter(Number.isFinite).slice(-10);
+      const n=vals.length===1?1:Math.floor(vals.length/2);
+      if (!n) return {value:null,delta:null,n};
+      const value=mean(vals.slice(-n));
+      return {value:Math.round(value),delta:vals.length>n?Math.round(value-mean(vals.slice(-2*n,-n))):null,n};
+    }
+    const accuracy=metric(rows,"accuracy");
+    const raw=metric(rows.filter(r=>r.input==="raw"),"speed");
+    const ime=metric(rows.filter(r=>r.input!=="raw"),"speed");
+    const acc=recent.map(r=>r.accuracy).filter(Number.isFinite);
+    const spread=acc.length>=4?Math.max(...acc)-Math.min(...acc):null;
+    const dominant=values=>{
+      const counts=new Map();
+      for (const v of values) counts.set(v,(counts.get(v)||0)+1);
+      return [...counts].find(([,n])=>n>=3 && n>=values.length*.7)?.[0];
+    };
+    const period=dominant(events.slice(-10).map(e=>{
+      const h=new Date(e.time).getHours();
+      return h<5 || h>=23?"night":h<9?"dawn":h<18?"day":"evening";
+    }));
+    const mode=dominant(recent.map(r=>r.input)), length=dominant(recent.map(r=>r.length));
+    const picks=Math.max(Object.values(clinic.ime).reduce((n,s)=>n+s.pickErrors,0),
+      store.games.reduce((n,g)=>n+(Number.isFinite(g.wrongPicks)?g.wrongPicks:0),0));
+    const recentGames=events.slice(-10).filter(g=>typeof g.won==="boolean" && !g.endless);
+    const retries=recentGames.slice(0,-1).filter(g=>!g.won).length;
+    const count=events.length, weekly=events.filter(e=>e.time>=+monday && e.time<=+now).length;
+    const byKey=recent.at(-1)?.input==="raw", speed=(byKey?raw:ime).value, unit=byKey?"鍵／分":"字／分";
+    const pace=speed/(byKey?120:60);
+    const result={count,weekly,streak,accuracy,raw,ime,spread,period,mode,length,picks,retries};
+    const trait=(dimension,reason)=>({...result,dimension,reason});
+    const score="近期 "+speed+" "+unit+"，正確率 "+accuracy.value+"%";
+    if (!count) return trait("rookie","完成第一次診斷，找出你的航行風格。");
+    if (streak>=7) return trait("streak","連續 "+streak+" 天練習，天天回艦報到。");
+    if (retries) return trait("retry","已有 "+retries+" 次戰役失利後再次出擊。");
+    if (picks>=Math.max(3,count/4) && recent.some(r=>r.input!=="raw")) return trait("picks","累積 "+picks+" 次選字失誤，試試先核對聲調。");
+    if (accuracy.delta>=8) return trait("growth","正確率躍升 "+accuracy.delta+" 個百分點。");
+    if (spread>=15) return trait("swing","近 "+acc.length+" 筆正確率起伏達 "+Math.round(spread)+" 個百分點。");
+    if (pace>=1 && accuracy.value!==null) return trait(accuracy.value>=95?"sharp":"rush",score+"。");
+    if (speed!==null && pace<.5 && accuracy.value>=95) return trait("careful",score+"，穩穩前進。");
+    if (period==="night" || period==="dawn") return trait(period,homeRoles[period][1]+"，星空是你的練習場。");
+    if (length==="長句" || length==="短句") return trait(length==="長句"?"long":"short","近期至少七成紀錄是"+length+"。");
+    if (spread!==null && spread<=2) return trait("steady","近 "+acc.length+" 筆正確率只差 "+Math.round(spread)+" 個百分點。");
+    if (count>=50) return trait("veteran","已完成 "+count+" 場，航跡遍布星海。");
+    if (mode) return trait(mode,"近期至少七成紀錄來自"+clinicModes[mode]+"。");
+    if (period) return trait(period,homeRoles[period][1]+"，練習時段很固定。");
+    return trait("scout","已留下 "+count+" 場航行紀錄，繼續探索不同模式。");
+  }
+  function updateHomeTitle(p=homeProfile()) {
+    const t=titleCatalog.findLast(t=>t.dimension===p.dimension && (!t.minimum || t.minimum<=p.count));
+    // Reaching a milestone also records the earlier milestones of the same specialty.
+    const before=earnedTitles.size;
+    for (const lower of titleCatalog) if (lower.dimension===t.dimension && (lower.minimum||0)<=(t.minimum||0)) earnedTitles.add(lower.id);
+    if (earnedTitles.size!==before) saveTitles();
+    return {...t,reason:p.reason};
+  }
+  function homeSummary() {
+    const p=homeProfile(), title=updateHomeTitle(p);
+    const equipped=titleCatalog.find(t=>t.id===wornTitle) || title;
+    const d=diagnoseClinic();
+    const needsPractice=u=>!u.mastered && (u.rate>.05 || u.slow || u.pickErrors>=3);
+    const targets=d.units.filter(needsPractice)
+      .sort((a,b)=>b.weight-a.weight || b.errors-a.errors);
+    const focus=targets[0];
+    const strengths=d.units.filter(u=>u.attempts>=3 && u.rate<=.05 && !needsPractice(u))
+      .sort((a,b)=>a.rate-b.rate || b.attempts-a.attempts).slice(0,3)
+      .map(u=>(["一聲","ˊ","ˇ","ˋ","˙"].includes(u.x)?"聲調 ":"")+u.x+" 很穩，正確率 "+clinicPct(u));
+    const weaknesses=targets.slice(0,3).map(u=>{
+      const pair=d.pairs.find(q=>q.mode===u.mode && q.expected===u.x);
+      if (u.pickErrors) return "「"+u.x+"」選錯字 "+u.pickErrors+" 次";
+      if (pair) return "把 "+u.x+" 打成 "+pair.actual+" 共 "+pair.count+" 次";
+      return u.errors?"「"+u.x+"」錯 "+u.errors+" 次，正確率 "+clinicPct(u):"「"+u.x+"」較慢，平均 "+u.ms+" 毫秒";
+    });
+    for (const group of d.performance.slice().reverse()) {
+      if (strengths.length<3 && clinicCount(group)>=5 && clinicAcc(group)>=95)
+        strengths.push(group.label+" 正確率 "+clinicPct(group));
+    }
+    const last=clinic.diagnoses.reduce((a,b)=>!a || b.time>a.time?b:a,null);
+    const diagnosis=last?{date:todayStr(new Date(last.time)).replaceAll("-","/"),partial:last.partial,
+      covered:Object.values(last.categories).filter(s=>s.samples>0).length,total:Object.keys(clinicCategories).length}:null;
+    const index=RANKS.findLastIndex(([min])=>level()>=min), [base,rank]=RANKS[index];
+    const next=RANKS[index+1], goal=next?(next[0]-1)*120:level()*120;
+    const start=next?(base-1)*120:goal-120;
+    const milestone={label:next?next[1]:"等級 "+(level()+1),remaining:goal-store.xp,
+      percent:Math.floor(100*(store.xp-start)/(goal-start))};
+    const mission=recommendedMission(), stage="第 "+(mission+1)+" 關";
+    const plan=focus?{action:"training",mode:focus.mode,label:focus.mode==="raw"?"開始注音弱點戰鬥":"開始中文弱點戰鬥",
+      advice:"先用"+(focus.mode==="raw"?"注音":"中文")+"戰鬥練"+targets.filter(u=>u.mode===focus.mode).slice(0,2).map(u=>"「"+u.x+"」").join("、")+"，再挑戰"+stage+"。"}:
+      last || d.units.length || d.performance.length?{action:"campaign",mission,label:"挑戰"+stage,advice:"把練習成果帶進戰役，挑戰「"+MISSIONS[mission].title+"」。"}:
+      {action:"diagnosis",label:"開始遊戲診斷",advice:"先測注音鍵位和中文選字，找出最值得練的項目。"};
+    return {...p,title,equipped,strengths,weaknesses,diagnosis,rank,level:level(),milestone,plan,
+      weeklyGoal:5,weeklyPercent:Math.min(100,p.weekly*20)};
+  }
+  function homeTitleMarkup(s) {
+    const t=s.equipped;
+    return `<h3>個性稱號</h3><strong data-rarity="${esc(t.rarity)}">${esc(t.name)} <small>${esc(t.rarity)}</small></strong>
+      <div>${t.id===s.title.id?"":"目前風格 · "+esc(s.title.name)+"　"}${esc(s.title.reason)}</div>
+      <button class="btn-secondary" data-home-book>稱號圖鑑　${esc(earnedTitles.size)}／${esc(titleCatalog.length)}</button>`;
+  }
+  function homeMarkup() {
+    const s=homeSummary(), m=s.milestone, d=s.diagnosis;
+    const meter=(name,value)=>`<progress aria-label="${esc(name)}" max="100" value="${esc(value)}"></progress>`;
+    const metric=(label,v,suffix)=>`<div>${esc(label)}<b>${v.value===null?"—":esc(v.value+suffix)}</b>
+      <small class="${v.delta<0?"decline":""}">${v.delta===null?"待比較":esc((v.delta>0?"↑ ":v.delta<0?"↓ ":"→ ")+Math.abs(v.delta)+(suffix?" 百分點":""))}</small></div>`;
+    const list=items=>items.map(item=>`<li>${esc(item)}</li>`).join("");
+    return `<div class="home-grid">
+      <section id="home-plan"><h3>今日航行計畫 <small>連續練習 ${esc(s.streak)} 天</small></h3>
+        <div>${esc(s.plan.advice)}</div>
+        <button class="btn-primary" data-home-start>${esc(s.plan.label)}　→</button>
+        <div>本週出擊　${esc(s.weekly)}/5 場 · ${esc(s.weeklyPercent)}%${meter("本週出擊",s.weeklyPercent)}</div>
+        <div>距離${esc(m.label)}還差 ${esc(m.remaining)} XP${meter("下一里程碑",m.percent)}</div>
+      </section>
+      <section id="home-status"><h3>成績狀態 <small>等級 ${esc(s.level)} · ${esc(s.rank)}</small></h3>
+        <div class="home-metrics">${metric("正確率",s.accuracy,"%")}${metric("鍵／分",s.raw,"")}${metric("字／分",s.ime,"")}</div>
+        <small>最近至多 5 筆平均，與前一期比較</small>
+        <div>最近診斷　${d?esc(d.date+" · "+d.covered+"/"+d.total+" 類 · "+(d.partial?"部分":"完整")):"尚未診斷"}</div>
+      </section>
+      <section id="home-analysis"><h3>強項與弱點</h3>
+        <div class="home-lists"><div><b>強項</b><ul>${list(s.strengths)}</ul>${s.strengths.length?"":"再累積幾次準確命中"}</div>
+        <div><b>弱點</b><ul>${list(s.weaknesses)}</ul>${s.weaknesses.length?"":"尚未發現弱點"}</div></div>
+        ${!s.strengths.length && !s.weaknesses.length?'<button class="btn-secondary" data-home-test>開始遊戲診斷</button>':""}
+      </section>
+      <section id="home-title">${homeTitleMarkup(s)}</section>
+    </div><dialog id="home-book" aria-labelledby="book-heading"></dialog>`;
+  }
+  function equipHomeTitle(id) {
+    if (id!==null && !earnedTitles.has(id)) return false;
+    wornTitle=id;
+    saveTitles();
+    if ($("home-title")) $("home-title").innerHTML=homeTitleMarkup(homeSummary());
+    return true;
+  }
+  function openHomeBook() {
+    const book=$("home-book");
+    book.innerHTML=`<header><b id="book-heading">稱號圖鑑　${esc(earnedTitles.size)}/${esc(titleCatalog.length)}</b>
+      <button class="btn-secondary" data-auto>自動佩戴</button><button class="btn-secondary" data-close autofocus>關閉</button></header>
+      <div class="book-grid">${titleCatalog.map(t=>{
+        const unlocked=earnedTitles.has(t.id);
+        return `<button data-title="${esc(t.id)}" data-rarity="${esc(t.rarity)}" ${unlocked?"":"disabled"}>
+          <small>${esc(t.rarity)} · ${unlocked?t.id===wornTitle?"已裝備":"裝備":"未解鎖"}</small>
+          <b>${unlocked?esc(t.name):"???"}</b><small>${esc(t.description)}</small></button>`;
+      }).join("")}</div>`;
+    book.onclick=e=>{
+      const button=e.target.closest("button");
+      if (!button || button.disabled) return;
+      if (!button.hasAttribute("data-close")) equipHomeTitle(button.dataset.title || null);
+      book.close();
+      $("home-title").querySelector("button").focus();
+    };
+    book.showModal();
+    book.scrollTop=0;
+  }
+  window.__home={
+    profile:homeProfile,summary:homeSummary,plan:()=>homeSummary().plan,title:()=>updateHomeTitle(),
+    titles:()=>structuredClone(titleCatalog),unlocked:()=>[...earnedTitles],equip:equipHomeTitle
+  };
 
   const PILOT_AXES = [
     {key:"speed", label:"速度", unit:"", score:(value,metrics) => value/(metrics?.unit?.includes("鍵") ? 120 : 60)},
@@ -7223,7 +7542,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
     document.addEventListener("keydown", event => {
       if (event.defaultPrevented || event.repeat || event.ctrlKey || event.altKey || event.metaKey) return;
       // Let the modal handle Escape (cancel) and its own focused buttons.
-      if ($("leave-confirm").open) return;
+      if ($("leave-confirm").open || $("home-book")?.open) return;
       // Esc cancels an IME composition; it must not also pause the sortie.
       if (event.key === "Escape" && !event.isComposing && closeTitleTier()) {
         event.preventDefault();
@@ -7235,7 +7554,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
         backFlight();
       }
       if (event.key === "Enter" && !event.isComposing && flight.phase !== "active" &&
-          !event.target.closest("[data-clinic],[data-symbol],[data-route],#flight-back,#flight-return,#sound-toggle,input,select,textarea,[contenteditable],#map-view-toggle,#flight-share button,#flight-panel[data-view=map] .mission-node,#flight-panel[data-view=records] :is([data-route=map],.sortie-history-row,.sortie-history-detail button,.history-back,.sortie-trend button)")) {
+          !event.target.closest("[data-home-book],[data-home-start],[data-home-test],[data-clinic],[data-symbol],[data-route],#flight-back,#flight-return,#sound-toggle,input,select,textarea,[contenteditable],#map-view-toggle,#flight-share button,#flight-panel[data-view=map] .mission-node,#flight-panel[data-view=records] :is([data-route=map],.sortie-history-row,.sortie-history-detail button,.history-back,.sortie-trend button)")) {
         const primary = [...$("view-game").querySelectorAll(".btn-primary")].find(button => button.offsetWidth && !button.disabled);
         if (primary) {
           event.preventDefault();
@@ -8592,6 +8911,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
           combo20:g.bestCombo >= 20, flawless:won && !g.errors && !g.wrongPicks && g.hp === 100});
       saveStore();
     }
+    updateHomeTitle();
     // Replace the last combat frame before showing the translucent panel.
     drawFlightFrame(0);
     renderFlightResult(summary);
