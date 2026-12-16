@@ -1228,9 +1228,48 @@ html,body { margin:0; background:#030818; color:#edfaff; }
 }
 #view-game .bridge-clinic { margin-left:8px; border:1px solid #66eadf; color:#99fff3; background:#092540 }
 #cl-wave { grid-column:1/-1; margin:0; text-align:center; color:#7af5e0; font-size:14px; padding:3px }
+.cl-wrap { --signal:#9fc2df }
+.cl-wrap .cl-good,#home-analysis .cl-good { --signal:#76f4cc; color:var(--signal) }
+.cl-wrap .cl-fair { --signal:#ffda86; color:var(--signal) }
+.cl-wrap .cl-warn,#home-analysis .cl-warn { --signal:#ffab9d; color:var(--signal) }
+#home-analysis b { border-left:3px solid currentColor; padding-left:7px }
+.cl-bar { height:7px; background:#041325; border-radius:6px; margin:7px 0 }
+.cl-bar i { display:block; border-radius:inherit; background:var(--signal); height:100% }
+.cl-card,.cl-skills,.cl-tips,.cl-scan,.cl-compare { display:grid; gap:12px; grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr)) }
+.cl-wrap .cl-card { grid-template-columns:auto minmax(0,1fr); align-items:center; border-top:2px solid #65e4ff }
+.cl-card>small { grid-column:1/-1 }
+.cl-officer { display:flex; align-items:center; gap:12px }
+.cl-skills { grid-template-columns:repeat(2,minmax(0,1fr)) }
+.cl-skills>div { background:#071933; border:1px solid #29496a; border-radius:9px; padding:10px 12px }
+.cl-skill-head { display:flex; flex-wrap:wrap; gap:4px 14px; justify-content:space-between }
+.cl-skills .cl-grade { color:inherit; white-space:nowrap }
+.cl-tips strong { display:block; font-size:18px; color:#fff0c4 }
+.cl-next { margin:14px auto; text-align:center }
+#view-game .cl-next button { max-width:100%; white-space:normal; padding:12px; font-size:16px; border-radius:8px }
+.cl-heat>div { display:flex; gap:3px; max-width:620px; margin:4px auto; justify-content:center }
+.cl-heat span { width:8.5%; text-align:center; border-radius:5px; background:#061427; border-bottom:2px solid var(--signal); font-size:18px; color:var(--signal) }
+.cl-heat span.cl-good { background:rgba(13,191,126,.28); color:#adffe1 }
+.cl-heat span.cl-fair { background:rgba(255,183,20,.28); color:#ffebae }
+.cl-heat span.cl-warn { background:rgba(255,68,59,.32); color:#ffd2c9 }
+.cl-heat span small { display:block; color:inherit; font:12px/1.6 monospace; letter-spacing:0 }
+.cl-heat>div:last-child span { width:46% }
+.cl-scan>div,.cl-compare>div { background:#071933; border-radius:8px; padding:10px }
+.cl-scan { margin-top:12px; grid-template-columns:repeat(2,minmax(0,1fr)) }
+.cl-scan .cl-line { margin:0; border:0 }
+.cl-compare { grid-template-columns:repeat(2,minmax(0,1fr)) }
+@media(max-width:920px) {
+  .cl-wrap .cl-card { grid-template-columns:minmax(0,1fr) }
+  .cl-officer .crew { width:48px }
+  .cl-heat span small { font-size:10px }
+}
+@media(max-width:600px) {
+  .cl-scan,.cl-skills { grid-template-columns:minmax(0,1fr) }
+  .cl-tips,.cl-skills { gap:7px }
+  .cl-tips section { padding:8px 12px }
+}
 .cl-coverage .cl-line { margin-top:5px; font-size:14px }
 .cl-coverage .cl-line span { margin-left:auto }
-.cl-coverage .cl-line b { min-width:5em; text-align:right }
+.cl-coverage .cl-line b { color:#9fc2df; min-width:5em; text-align:right }
 .cl-wrap { max-width:1100px; margin:auto; color:#e3efff; line-height:1.55; overflow-wrap:anywhere }
 .cl-wrap section { padding:16px 20px; border:1px solid #315779; background:linear-gradient(115deg,#102946eb,#091932ed); border-radius:14px; min-width:0 }
 .cl-wrap > section { margin:14px 0 }
@@ -1242,7 +1281,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
 .cl-head :first-child { margin-right:auto }
 .cl-line { justify-content:space-between; padding:5px 0; border-top:1px solid #a6dfff1c; font-variant-numeric:tabular-nums }
 .cl-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px }
-.cl-trend { grid-column:span 2 }
+.cl-trend { grid-column:1/-1 }
 .cl-trend>div { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; font-size:14px }
 .cl-trend svg { width:100%; display:block }
 .cl-wrap .cl-advice { border-left:4px solid #63eedd }
@@ -5236,11 +5275,14 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
     const rows=Object.entries(result.categories);
     return `<section class="cl-coverage"><div class="cl-head"><h3>診斷涵蓋度 · ${result.partial?"部分診斷":"完整診斷"}</h3>
       <small>${new Date(result.time).toLocaleString("zh-TW")}</small></div>
-      <small>每艘擊墜算一題，答錯再改仍算錯題。反應時間從出題算到首次按鍵或送字。可信度依題數分級，3 題起普通，8 題起充足。</small>
-      ${rows.map(([name,s])=>`<div class="cl-line"><strong>${name} · ${s.samples} 題</strong>
-        <span>${s.samples?s.accuracy+"%　"+s.ms+" ms":""}${s.pickErrors?"　選錯 "+s.pickErrors+" 次":""}</span>
-        <b>${s.confidence}</b></div>
-        ${s.samples && (s.errors || s.samples<8)?`<small>建議　${clinicCategories[name]}</small>`:""}`).join("")}</section>`;
+      <small>每艘擊墜算一題，答錯再改仍算錯題。反應時間從出題算到首次按鍵或送字。滿 3 題才顯示正確率橫條。可信度依題數分級，3 題起普通，8 題起充足。</small>
+      <div class="cl-scan">${rows.map(([name,s])=>`<div>
+        <div class="cl-line"><strong>${name} · ${s.samples} 題</strong><b>可信度 · ${s.confidence}</b></div>
+        ${s.samples>=3?`<div class="cl-${clinicBand(s.accuracy)}">${clinicBar(s.accuracy)}</div>`:""}
+        ${s.samples?`<div>正確率 ${s.accuracy}% · 平均 ${s.ms} ms${s.pickErrors?"　選錯 "+s.pickErrors+" 次":""}
+        ${s.samples>=3?`<b class="cl-${clinicBand(s.accuracy)}">${clinicRating(s.accuracy)}</b>`:""}</div>`:""}
+        <small>${s.samples<8?"再測 "+(8-s.samples)+" 題就充足。":"題數充足。"}${s.errors || s.samples<8?"建議　"+clinicCategories[name]:"全對，保持節奏！"}</small>
+      </div>`).join("")}</div></section>`;
   }
 
   function startClinicBattle(mode) {
@@ -5502,12 +5544,14 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
 
   function clinicChart(rows,field,title,unit,color) {
     const max = field==="accuracy"?100:Math.max(1,...rows.map(s=>s.speed));
+    const delta=rows.length>1 ? rows.at(-1)[field]-rows.at(-2)[field] : null;
+    const trend=delta===null?"資料不足":delta===0?"持平":delta>0?"上升":"下降";
     const points = rows.map((s,i)=>[5+290*(rows.length===1 ? .5 : i/(rows.length-1)),64-58*s[field]/max]);
     return `<div><div class="cl-line">${title}<b>${rows.length?rows.at(-1)[field]+unit:"—"}</b></div>
       <svg viewBox="0 0 300 70" role="img" aria-label="${title}走勢圖" stroke="${color}">
       <path d="M0 6H300M0 35H300M0 64H300" stroke="#315070" stroke-dasharray="4 4"/>
       <polyline points="${points.join(" ")}" fill="none" stroke-width="2.5"/>
-      ${points.map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="3" fill="${color}"><title>${rows[i][field]}${unit}</title></circle>`).join("")}</svg></div>`;
+      ${points.map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="3" fill="${color}"><title>${rows[i][field]}${unit}</title></circle>`).join("")}</svg><small>${rows.length<2?"資料不足，再練一場":"與前一場相比："+trend}<br>${field==="accuracy"?"越高＝錯得越少":"越高＝打得越快"}</small></div>`;
   }
   const clinicButton = (action,label,primary=false) =>
     `<button class="btn-${primary?"primary":"secondary"}" data-clinic="${action}">${label}</button>`;
@@ -5516,12 +5560,68 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
     pane.innerHTML = `<div class="cl-wrap">${html}${clinicSaved?"":"<p>儲存失敗，資料僅保留到本次關閉。</p>"}</div>`;
     pane.scrollTop = 0;
   }
+  const clinicBar = value => `<div class="cl-bar" aria-hidden="true"><i style="width:${value}%"></i></div>`;
+  const clinicRating = pct => pct>=95?"好":pct>=85?"普通":"待加強";
+  const clinicBand = pct => pct>=95?"good":pct>=85?"fair":"warn";
+  function clinicAbilities(d,rows) {
+    const t=profileTitle(homeProfile());
+    function ability(label,items) {
+      const n=items.reduce((sum,u)=>sum+clinicCount(u),0);
+      const errors=items.reduce((sum,u)=>sum+u.errors,0);
+      if (n<5) return `<div><strong>${label} · 資料不足</strong>${clinicBar(0)}<small>再累積 ${5-n} 次輸入就能評級。</small></div>`;
+      const pct=Math.round(100*(n-errors)/n);
+      const grade=pct>=98?"S":pct>=95?"A":pct>=85?"B":pct>=70?"C":"D";
+      return `<div class="cl-${clinicBand(pct)}"><div class="cl-skill-head"><strong>${label} ${pct}%</strong>
+        <b class="cl-grade">${grade} · ${clinicRating(pct)}</b></div>
+        ${clinicBar(pct)}<small>${n} 次輸入錯 ${errors} 次。${pct>=95?"保持節奏！":label==="長句"?"分段核對再送出。":label==="中文"?"送出前看一眼字形。":"先找對鍵再加速。"}</small></div>`;
+    }
+    const raw=d.units.filter(u=>u.mode==="raw");
+    const timed=raw.filter(u=>u.timeCount>0 && u.timeSum>0);
+    const count=timed.reduce((sum,u)=>sum+u.timeCount,0);
+    const avg=count?Math.round(timed.reduce((sum,u)=>sum+u.timeSum,0)/count):0;
+    const reaction=count<5
+      ? `<div class="cl-reaction"><strong>反應速度 · 資料不足</strong>${clinicBar(0)}<small>再累積 ${5-count} 次注音計時。</small></div>`
+      : `<div class="cl-reaction"><div class="cl-skill-head"><strong>反應速度</strong><b>平均 ${avg} 毫秒 · ${avg<=600?"快":avg<=1000?"普通":"偏慢"}</b></div>
+        ${clinicBar(Math.max(0,100-avg/50))}<small>注音計時 ${count} 次，含首次反應或按鍵間隔。0.6 秒內算快，超過 0.6 秒到 1 秒算普通，超過 1 秒算偏慢。越快條越長（0 秒滿條，5 秒空條）。</small></div>`;
+    const pair=d.pairs[0], pick=d.picks[0], slow=d.slow[0], weak=d.weak[0];
+    const tips=[];
+    if (pair) tips.push([`把 ${pair.expected} 打成 ${pair.actual}（${pair.count} 次）`,pair.mode==="raw"?"輪流按這兩鍵，感受手指移動的方向。":"先核對聲調，再比對字形。"]);
+    if (pick) tips.push([`「${pick.x}」選錯 ${pick.pickErrors} 次`,"在候選列找到目標字，再按確認。"]);
+    if (slow) tips.push([`「${slow.x}」反應較慢`,`平均 ${slow.ms} 毫秒，至少是同模式中位數的 1.5 倍。先單獨練熟。`]);
+    if (tips.length<2 && weak && weak.x!==pair?.expected) tips.push([`「${weak.x}」錯了 ${weak.errors} 次`,"先挑戰連續答對 5 次。"]);
+    if (tips.length<2 && d.mastered.length) tips.push([`已掌握「${d.mastered[0].x}」`,"已連對至少 5 次，可以減少複習了。"]);
+    if (tips.length<2) tips.push(["挑戰連對 5 次","放慢第一輪的速度，第二輪再加速。"]);
+    if (tips.length<2) tips.push(["偵察混淆鍵","完成遊戲診斷，找出容易按錯的鍵。"]);
+    const mode=(pair || pick || slow || weak || d.units[0])?.mode || (rows.at(-1)?.input==="raw"?"raw":"ime");
+    return `<section class="cl-card"><div class="cl-officer">${crewPortrait(t)}<div><h3>艦員能力卡</h3><b>${esc(t.name)}</b></div></div>
+      <div class="cl-skills">${ability("注音",raw)}
+      ${ability("中文",d.units.filter(u=>u.mode==="ime"))}${ability("長句",rows.filter(s=>s.length==="長句"))}${reaction}</div>
+      <small>累計正確率 · 長句取近期場次　｜　S ≥98%　A ≥95%　B ≥85%　C ≥70%　D 低於 70%</small></section>
+      <div class="cl-tips">${tips.map(([title,hint])=>`<section><strong>${title}</strong><small>${hint}</small></section>`).join("")}</div>
+      <div class="cl-next">${clinicButton("battle-"+mode,"下一步：練這個 → "+(mode==="raw"?"注音":"中文")+"戰鬥 · 16 題",true)}</div>`;
+  }
+
+  function clinicHeat(d) {
+    const keys=new Map(d.units.filter(u=>u.mode==="raw").map(u=>[u.x,u]));
+    function key(x,label) {
+      const u=keys.get(x);
+      const band=!u || u.attempts<3?"none":clinicBand(clinicAcc(u));
+      const mark={good:"✓",fair:"•",warn:"!",none:"–"}[band];
+      const hint=band==="none"?"資料不足":clinicPct(u);
+      return `<span class="cl-${band}" title="${x} · ${hint}"><small>${label} ${mark}</small>${x}</span>`;
+    }
+    return `<section class="cl-heat"><h3>注音鍵盤 · 正確率</h3>
+      <small><b class="cl-good">✓ 好 ≥95%</b>　<b class="cl-fair">• 普通 ≥85%</b>　<b class="cl-warn">! 待加強 &lt;85%</b>　– 不足 3 次</small>
+      ${KEY_LAYOUT.map(row=>`<div>${row.filter(k=>k[3]).map(([code,label,,x])=>key(x,label)).join("")}</div>`).join("")}
+      <div>${key("一聲","空白")}</div></section>`;
+  }
+
   function clinicReport() {
     const d = diagnoseClinic();
     const rows = clinic.sessions.filter(clinicCount);
     const last = rows.slice(-20);
     const line = (a,b)=>`<div class="cl-line"><span>${a}</span><b>${b}</b></div>`;
-    const card = (title,items,format)=>`<section><h3>${title}</h3>${items.slice(0,5).map(format).join("") || "尚無足夠紀錄"}</section>`;
+    const card = (title,hint,items,format)=>`<section><h3>${title}</h3><small>${hint}</small>${items.slice(0,5).map(format).join("") || "<div>尚無足夠紀錄</div>"}</section>`;
     const test = clinicButton("game","開始遊戲診斷",true)+" "+clinicButton("test","簡易測驗");
     const latest = clinic.diagnoses.at(-1);
     const history = clinic.diagnoses.length>1 ? '<details><summary>歷次遊戲診斷</summary>'+
@@ -5536,18 +5636,23 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
       return;
     }
     clinicView(heading+`<div class="cl-head"><h3>診斷報告</h3><small>最近 ${rows.length} 場有效紀錄</small></div>
+      ${clinicAbilities(d,rows)}
+      ${clinicHeat(d)}
       <div class="cl-head">${test}</div>
-      ${clinicCoverage(latest)}${history}
       <section class="cl-advice"><b>練習建議</b>　${d.advice}
       <div class="cl-head"><strong>針對性訓練 · 16 題</strong>${clinicButton("battle-raw","注音戰鬥",true)}${clinicButton("battle-ime","中文戰鬥",true)}
       ${clinicButton("raw","單題練注音")}${clinicButton("ime","單題練中文")}</div></section>
+      ${clinicCoverage(latest)}${history}
       <div class="cl-grid">
-      ${card("最弱項目 · 錯誤率",d.weak,u=>line(u.x+"　錯 "+u.errors+"／"+u.attempts+" 次",Math.round(100*u.rate)+"%"))}
-      ${card("常見混淆對",d.pairs,p=>line(p.expected+"　→　"+p.actual,p.count+" 次"))}
-      ${d.picks.length ? card("選字錯誤較多",d.picks,u=>line(u.x,u.pickErrors+" 次")) : ""}
-      ${d.slow.length ? card("反應較慢",d.slow,u=>line(u.x+"　"+u.timeCount+" 次",u.ms+" ms")) :
+      ${card("最弱項目 · 錯誤率","比例越高，越值得先練。",d.weak,u=>{
+        const pct=clinicAcc(u);
+        return line(u.x+"　錯 "+u.errors+"／"+u.attempts+" 次",`<span class="cl-${clinicBand(pct)}">${100-pct}% · ${clinicRating(pct)}</span>`);
+      })}
+      ${card("常見混淆對","左邊是目標，右邊是誤打的字或鍵。",d.pairs,p=>line(p.expected+"　→　"+p.actual,p.count+" 次"))}
+      ${d.picks.length ? card("選字錯誤較多","數字是選錯次數，送出前再確認字形。",d.picks,u=>line(u.x,u.pickErrors+" 次")) : ""}
+      ${d.slow.length ? card("反應較慢","平均反應時間達同模式中位數的 1.5 倍。",d.slow,u=>line(u.x+"　"+u.timeCount+" 次",u.ms+" ms")) :
         "<section><h3>反應較慢</h3>目前沒有特別慢的項目</section>"}
-      <section><h3>模式與句長 · 正確率</h3>${d.performance.map(s=>line(s.label,clinicPct(s))).join("")||"尚無出擊紀錄"}</section>
+      <section><h3>模式與句長 · 正確率</h3>${d.performance.map(s=>line(s.label,clinicPct(s)+(clinicCount(s)<5?" · 資料不足":" · "+clinicRating(clinicAcc(s))))).join("")||"尚無出擊紀錄"}</section>
       <section class="cl-trend"><h3>正確率與速度走勢　<small>近 20 場</small></h3><div>
       ${clinicChart(last,"accuracy","正確率","%","#60f4e1")}
       ${clinicChart(last.filter(s=>s.input==="raw"),"speed","注音","鍵／分","#ffce87")}
@@ -5633,7 +5738,10 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
     const change = !clinicCount(baseline) ? "首次練習" :
       `${delta>0?"進步 +":delta<0?"退步 −":"持平 "}${Math.abs(delta)} 個百分點`;
     g.results.push(`<section><h3>${clinicModes[g.mode]} · 訓練前 → 訓練後</h3>
-      <p>同輸入方式累計正確率（訓練前）與本回合比較 · <b>${change}</b></p>
+      <p>同輸入方式累計正確率（訓練前）與本回合比較 · <b class="${!clinicCount(baseline)?"":delta>0?"cl-good":delta<0?"cl-warn":"cl-fair"}">${change}</b></p>
+      <div class="cl-compare"><div>訓練前 ${clinicPct(baseline)}${clinicBar(clinicAcc(baseline)||0)}</div>
+      <div class="cl-${clinicBand(clinicAcc(result))}">訓練後 ${clinicPct(result)}${clinicBar(clinicAcc(result))}</div></div>
+      <small>${!clinicCount(baseline)?"這次是起點，下回就能比較。":delta<0?"放慢速度，先把錯過的項目連對 5 次。":delta>0?"答對的比例提高了，再練一輪看看能否保持。":"正確率和以前一樣，試著減少一次失誤。"}</small>
       <div class="cl-line">正確率 <b>${clinicPct(baseline)} → ${clinicPct(result)}</b></div>
       <div class="cl-line">本回合錯誤數 <b>${result.errors}</b></div>
       <h3>個別項目 · 歷史 → 本回合</h3>
@@ -6623,8 +6731,9 @@ score 算盤蛛 近期戰役分數突破先前紀錄 記分小助手 積分獵�
     if (period) return trait(period);
     return trait("scout","已留下 "+count+" 場航行紀錄，繼續探索不同模式。");
   }
+  const profileTitle=p=>titleCatalog.findLast(t=>t.dimension===p.dimension && (!t.minimum || t.minimum<=p.count));
   function updateHomeTitle(p=homeProfile()) {
-    const t=titleCatalog.findLast(t=>t.dimension===p.dimension && (!t.minimum || t.minimum<=p.count));
+    const t=profileTitle(p);
     // Reaching a milestone also records the earlier milestones of the same specialty.
     const before=earnedTitles.size;
     earnedTitles.add("rookie");
@@ -6881,8 +6990,8 @@ score 算盤蛛 近期戰役分數突破先前紀錄 記分小助手 積分獵�
         <div>最近診斷　${d?esc(d.date+" · "+d.covered+"/"+d.total+" 類 · "+(d.partial?"部分":"完整")):"尚未診斷"}</div>
       </section>
       <section id="home-analysis"><h3>強項與弱點</h3>
-        <div class="home-lists"><div><b>強項</b><ul>${list(s.strengths)}</ul>${s.strengths.length?"":"再累積幾次準確命中"}</div>
-        <div><b>弱點</b><ul>${list(s.weaknesses)}</ul>${s.weaknesses.length?"":"尚未發現弱點"}</div></div>
+        <div class="home-lists"><div><b class="cl-good">★ 強項 · 表現好</b><ul>${list(s.strengths)}</ul>${s.strengths.length?"":"再累積幾次準確命中"}</div>
+        <div><b class="cl-warn">◎ 弱點 · 需加強</b><ul>${list(s.weaknesses)}</ul>${s.weaknesses.length?"":"尚未發現弱點"}</div></div>
         ${!s.strengths.length && !s.weaknesses.length?'<button class="btn-secondary" data-home-test>開始遊戲診斷</button>':""}
       </section>
       <section id="home-title">${homeTitleMarkup(s)}</section>
