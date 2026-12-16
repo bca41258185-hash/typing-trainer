@@ -1197,7 +1197,13 @@ html,body { margin:0; background:#030818; color:#edfaff; }
 #home-book::backdrop { background:#020a19cc }
 #home-book header { position:sticky; top:0; padding:8px 0; background:#08172b; z-index:1 }
 #book-heading { margin-right:auto }
-.book-grid { grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr)) }
+.book-grid { grid-template-columns:minmax(0,1fr) }
+.book-character { min-width:0; color:#bcd2eb; font-size:14px }
+.book-character > b { color:white; font-size:17px }
+.book-stages { display:grid; grid-template-columns:repeat(5,minmax(134px,1fr)); gap:6px; overflow-x:auto; padding:8px 2px }
+.book-grid button[aria-pressed="true"] { outline:2px solid #74ffdd; outline-offset:-3px }
+.book-grid > button { justify-self:center; min-width:180px }
+#home-title h3 small { font-size:13px; color:#bcd2eb }
 #view-game .book-grid button { white-space:normal; background:#112742; border:1px solid var(--tier); border-radius:9px; padding:10px; font-size:16px; text-align:center }
 #view-game .book-grid button:disabled { opacity:.8; background:#0d1d32; border-color:#29415a; border-top-color:var(--tier) }
 .crew { display:block; width:64px; height:auto; max-width:100%; border-radius:20% }
@@ -1209,7 +1215,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
 #home-title .crew { float:right; width:clamp(48px,14vw,72px); margin-left:8px }
 .book-grid .crew { margin:0 auto 6px }
 @media(max-width:520px) {
-  .book-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px }
+  .book-stages { grid-template-columns:repeat(5,126px) }
   #view-game .book-grid button { font-size:14px; padding:6px; min-width:0 }
   .book-grid .crew { width:52px }
 }
@@ -1257,6 +1263,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
   .home-metrics b,#home-title strong { font-size:18px }
   #home-title .crew { width:48px; margin-left:4px }
   #home-title strong { font-size:15px }
+  #home-title h3 small { font-size:11px }
   .home-metrics { margin:4px 0; padding:3px 0 }
   .home-lists ul { font-size:12px }
   #view-game .home-grid button { margin:4px 0 2px; font-size:12px; min-height:32px; padding:4px 8px }
@@ -6321,37 +6328,60 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
     [16,"中校"], [22,"上校"], [30,"星艦指揮官"]
   ];
 
-  // Each specialty has ten service milestones. IDs stay independent of translated names.
-  const homeRoles = {
-    sharp:["光速領航員","高速航行仍有九成五準確度"],
-    rush:["彗星追風手","習慣高速出擊，下一步練準度"],
-    careful:["星盾守護者","放慢節奏，換來精準命中"],
-    steady:["定軌工程師","場間正確率相差不超過兩個百分點"],
-    swing:["躍遷試飛員","場間正確率相差至少十五個百分點"],
-    streak:["守望艦長","連續練習七天以上"],
-    dawn:["晨曦觀星家","偏愛清晨出航"],
-    day:["日冕巡航員","偏愛白天出航"],
-    evening:["暮星掌舵手","偏愛晚上出航"],
-    night:["月影偵察兵","偏愛深夜出航"],
-    picks:["字海尋寶家","反覆探索中文候選字"],
-    growth:["升空推進師","近期正確率提升至少八個百分點"],
-    raw:["音符導航官","專攻注音鍵位"],
-    ime:["星語譯碼員","專攻中文輸入法"],
-    sentence:["電文編纂官","專攻句子輸入"],
-    long:["遠征通訊官","擅長投入長句練習"],
-    short:["短波傳令兵","喜歡短句快報"],
-    retry:["不屈先鋒","戰役失利後再次出擊"],
-    veteran:["銀河探索家","長期投入艦隊練習"],
-    scout:["星圖測繪員","正在探索自己的練習節奏"]
-  };
-  const titleCatalog = [{id:"rookie",name:"剛報到的見習艦員",rarity:"普通",dimension:"rookie",description:"首次登上艦橋"}];
-  ["初航","銀翼","星火","流光","蒼穹","極光","星環","超新星","天河","無界"].forEach((prefix,i)=>{
-    const stages=[1,5,8,12,16,20,25,30,35,45];
-    for (const [dimension,[role,description]] of Object.entries(homeRoles)) {
-      const minimum=dimension==="veteran"?50+i*10:stages[i];
-      titleCatalog.push({id:dimension+"-"+i,name:prefix+role,dimension,minimum,
-        rarity:i<3?"普通":i<6?"稀有":i<8?"史詩":"傳說",description:description+"，累積至少 "+minimum+" 場"});
-    }
+  // Each line contains a personality and five individually named milestones.
+  const characters=`
+sharp 雙翼隼 高速輸入仍有九成五準確度 逐風學徒 穿雲快手 破音速的神射手 流星編隊長 與光並肩的人
+rush 追風豹 喜歡把速度推向極限 跑道上的新秀 疾行信使 閃電急先鋒 彗尾追獵者 超越時光的旅人
+careful 瞄準貓 放慢腳步也要按得準 鏡片研磨工 細心校準員 靜心觀測師 一眼定星位 毫釐之間的宗師
+steady 節拍熊 各場正確率相差不超過兩個百分點 節拍小幫手 定速鼓手 伴航樂師 星軌指揮家 永恆的節拍
+swing 雲霄蝠 正確率起伏大也樂於嘗試 滑翔新手 氣流試飛員 翻滾特技師 風暴領舞者 駕馭亂流之王
+streak 守望獅 連續七天以上回艦練習 值日小兵 準時接班人 長明燈守衛 不缺席的艦長 歲月守望者
+dawn 晨鳴雀 喜歡在清晨練習 早起的甲板工 晨霧探路人 破曉號角手 迎日領航官 喚醒群星的歌者
+day 日輪蜥 偏愛白天出航 向陽小水手 採光技師 正午巡航員 烈日艦隊長 太陽之心
+evening 暮霞狐 常在晚上回艦 暮色點燈人 晚風舵手 霞光引路人 長夜燈塔長 萬家燈火的守護者
+night 月影狼 深夜是你最常練習的時段 守夜學徒 月下斥候 夜幕潛行者 星夜巡察使 黑暗中的北極星
+picks 淘金鼠 常在同音字之間尋找答案 字砂採集員 同音尋蹤客 字礦鑑定師 辭海淘金王 讀懂千字的慧眼
+growth 新芽鹿 近期正確率進步至少八個百分點 育苗小工 新枝照料員 花園培育師 讓星球開花的人 銀河造林者
+raw 聽音兔 常練注音鍵位 聽音小童 鍵盤調音員 聲韻演奏家 聲韻樂團首席 天籟織夢師
+ime 譯碼鯨 常用中文輸入法練習 收字學徒 中文抄錄員 密文解讀師 星際通譯官 萬語共鳴者
+sentence 羽筆鶴 喜歡練習不同長度的句子 摘句新人 隨艦寫手 電文編輯 星港總主筆 銀河史詩作者
+long 遠洋鯊 偏好長句輸入 長信抄寫員 跨海郵差 遠征通訊官 長篇紀事家 續寫星河的人
+short 快遞蜂 偏好短句輸入 便箋小助手 短波報務員 快訊傳令官 一語破題的名筆 千里傳音使
+retry 鐵拳獾 戰役失利後再度出擊 跌倒又站起的新兵 再出發的勇士 逆風突圍手 百折不撓的先鋒 永不沉沒的旗艦
+veteran 白鬚象 累積了豐富的出航經驗 舊港水手 航海日誌保管員 資深嚮導 星海長老 活著的航行史
+scout 羅盤靈貓 正在摸索適合自己的節奏 好奇的小水手 航線記錄員 邊境測繪師 未知星域開拓者 星圖之外的旅人
+reverse 回旋燕 正確率下滑後又回到高點 轉向練習生 低谷攀升者 逆流舵手 翻盤戰術家 改寫結局的人
+perfect 水晶鵝 連續多場幾乎沒有失誤 擦亮玻璃的小工 晶砂篩選員 無瑕切割師 完美稜鏡的匠人 純淨之光
+burst 火花貂 十分鐘內密集練習多場 點火員 火苗看守人 引擎增壓師 瞬燃推進官 超新星的脈動
+marathon 長征龜 近期累積大量輸入 背包行者 補給隊員 遠征隊健將 橫渡星海的船長 天涯遠行者
+weekend 露營浣熊 偏愛週末練習 週末背包客 野營嚮導 假日觀星員 星野營地主理人 收藏星期天的人
+combo 連珠蛇 擅長連續命中 串珠小徒 連環巧手 連擊表演家 不斷線的魔術師 無盡連鎖之主
+shield 盾甲犀 護盾剩兩成以下仍能獲勝 盾牌修補工 危急救援兵 最後防線的衛士 絕境護航長 屹立不搖的堡壘
+diagnosis 白袍鴞 反覆診斷自己的表現 問診志工 病歷整理員 隨艦檢驗師 弱點分析主任 洞察指尖的名醫
+drill 鍛造牛 經常針對弱點特訓 風箱學徒 補強技工 鍛鋼師傅 千錘百鍊的教頭 化弱為強的鑄星師
+campaign 戰旗馬 持續挑戰戰役關卡 扛旗新兵 前線傳令員 突擊小隊長 戰區司令 星海遠征元帥
+endless 深潛魟 經常挑戰無盡模式 淺灘潛水員 深水探測手 海溝調查官 深淵領航者 無底之海的王
+boss 破城龍 多次擊破頭目 城門偵察兵 巨艦追蹤員 破陣猛將 要塞征服者 巨人剋星
+stars 摘星猴 多次拿下三星評價 撿星星的小孩 星砂收藏家 三星獎章得主 群星策展人 點亮整片夜空的人
+reaction 電光蛙 對新目標反應迅速 警鈴值班員 敏捷接球手 瞬間攔截員 迅雷前哨長 早閃電一步的人
+words 拼詞鴨 常以詞語為練習單位 詞卡小販 配對遊戲高手 詞庫管理員 辭典總編 詞林大學士
+explore 彩翼蝶 近期三種輸入模式都試過 破繭新生 跨區訪客 多路線探險家 三界巡遊使 穿梭萬象的彩翼
+accel 渦輪鷹 同類輸入速度明顯提升 踩油門的新手 加速測試員 渦輪改裝師 極速紀錄保持人 打破光速的飛鷹
+cleanpick 慧眼鷺 多次選字都沒有選錯 挑字學徒 校對小編 辨字專家 一字千金的評審 明察秋毫的文宗
+win 凱旋虎 接連贏得戰役 初嘗勝果的士兵 乘勝追擊手 常勝隊長 凱旋大將軍 不敗的傳奇
+score 算盤蛛 近期戰役分數突破先前紀錄 記分小助手 積分獵人 排行榜挑戰者 刷新紀錄的名將 巔峰之上的王者
+`.trim().split("\n").map(row=>{
+    const [id,name,description,...names]=row.split(" ");
+    return {id,name,description,names};
+  });
+  const homeRoles=Object.fromEntries(characters.map(c=>[c.id,c]));
+  const milestones=[1,5,12,25,45];
+  const titleCatalog=[{id:"rookie",name:"剛報到的見習艦員",rarity:"普通",dimension:"rookie",character:"rookie",
+    stage:0,minimum:0,description:"首次登上艦橋",reason:"首次登上艦橋，準備出航。"}];
+  for (const {id:character,description,names} of characters) names.forEach((name,i)=>{
+    const minimum=milestones[i];
+    titleCatalog.push({id:character+":"+(i+1),character,dimension:character,stage:i+1,name,minimum,
+      rarity:["普通","稀有","稀有","史詩","傳說"][i],description,reason:description+"，累積至少 "+minimum+" 場。"});
   });
   const titleKey="typing-trainer:titles:v1", earnedTitles=new Set();
   let wornTitle=null;
@@ -6373,7 +6403,9 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
     yesterday.setDate(now.getDate()-1);
     const streak=[todayStr(now),todayStr(yesterday)].includes(store.streak.last)?Math.max(0,store.streak.count):0;
     // Normal flights also write a clinic row. Match once and keep its sentence length.
-    const games=store.games.map(g=>({time:Date.parse(g.at),accuracy:g.acc,speed:g.speed,
+    const games=store.games.map(g=>({mission:g.mode,flight:true,time:Date.parse(g.at),accuracy:g.acc,speed:g.speed,
+      bestCombo:g.bestCombo ?? g.combo,shieldLeft:g.shieldLeft,bossKills:g.bossKills,stars:g.stars,score:g.score,
+      pickCorrect:g.pickCorrect,wrongPicks:g.wrongPicks,reactionMs:g.reactionMs,
       input:g.raw || (typeof g.unit==="string" && g.unit.includes("鍵"))?"raw":"ime",won:g.won,endless:!!g.endlessDifficulty}))
       .filter(g=>Number.isFinite(g.time)).sort((a,b)=>a.time-b.time);
     const rows=[...games], events=[...games,...clinic.diagnoses];
@@ -6381,7 +6413,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
       if (!clinicCount(s)) continue;
       if (["戰役","無盡","弱點特訓"].includes(s.mode)) {
         const match=games.findLast(g=>!g.length && Math.abs(g.time-s.time)<1500 && (g.input==="raw")===(s.input==="raw"));
-        if (match) { match.length=s.length; match.input=s.input; continue; }
+        if (match) { match.length=s.length; match.input=s.input; match.mode=s.mode; match.hits=s.hits; continue; }
       }
       rows.push(s);
       // A diagnosis has several timed waves but only one completion.
@@ -6421,28 +6453,62 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
     const byKey=recent.at(-1)?.input==="raw", speed=(byKey?raw:ime).value, unit=byKey?"鍵／分":"字／分";
     const pace=speed/(byKey?120:60);
     const result={count,weekly,streak,accuracy,raw,ime,spread,period,mode,length,picks,retries};
-    const trait=(dimension,reason)=>({...result,dimension,reason});
-    const score="近期 "+speed+" "+unit+"，正確率 "+accuracy.value+"%";
+    const trait=(dimension,reason=homeRoles[dimension].description+"。")=>({...result,dimension,reason});
     if (!count) return trait("rookie","完成第一次診斷，找出你的航行風格。");
-    if (streak>=7) return trait("streak","連續 "+streak+" 天練習，天天回艦報到。");
+    const last=recent.at(-1), flights=recent.filter(r=>r.flight), battles=flights.filter(r=>!r.endless);
+    const frequent=test=>recent.filter(test).length>=3;
+    const times=events.slice(-10), latest=times.at(-1);
+    const training=r=>["弱點特訓","針對性訓練"].includes(r.mode);
+    const testing=r=>["診斷測驗","遊戲診斷"].includes(r.mode) || !!r.categories;
+    // Prefer recent distinctive feats over general habits. Compare like units for speed.
+    if (testing(latest) && times.filter(testing).length>=2) return trait("diagnosis");
+    if (last && training(last) && frequent(training)) return trait("drill");
+    if (last?.won && last.shieldLeft>0 && last.shieldLeft<=20) return trait("shield");
+    if (last?.flight && last.bossKills && flights.reduce((n,g)=>n+(g.bossKills||0),0)>=2) return trait("boss");
+    if (last?.stars===3 && frequent(r=>r.stars===3)) return trait("stars");
+    if (last?.bestCombo>=30) return trait("combo","單場最高連擊達 "+last.bestCombo+" 次。");
+    if (last?.reactionMs>0 && last.reactionMs<=500) return trait("reaction");
+    if (last?.pickCorrect>=15 && last.wrongPicks===0) return trait("cleanpick");
+    if (last===battles.at(-1) && battles.length>=4) {
+      if (last.score>Math.max(...battles.slice(0,-1).map(g=>g.score))) return trait("score");
+      if (new Set(battles.map(g=>g.mission).filter(Boolean)).size>=4) return trait("campaign");
+      if (battles.slice(-4).every(g=>g.won)) return trait("win");
+    }
     if (retries) return trait("retry","已有 "+retries+" 次戰役失利後再次出擊。");
+    if (acc.length>=3 && acc.slice(-3).every(a=>a>=99)) return trait("perfect");
+    if (acc.length>=3 && acc.at(-3)-acc.at(-2)>=8 && acc.at(-1)>acc.at(-3)) return trait("reverse");
+    // Titles reflect the saved run even when the dashboard's current streak expires.
+    if (store.streak.count>=7) return trait("streak","曾連續練習 "+store.streak.count+" 天，天天回艦報到。");
     if (picks>=Math.max(3,count/4) && recent.some(r=>r.input!=="raw")) return trait("picks","累積 "+picks+" 次選字失誤，試試先核對聲調。");
+    if (times.length>=5 && latest.time-times.at(-5).time<=600000) return trait("burst");
+    if (recent.reduce((n,r)=>n+(r.hits||0),0)>=1500) return trait("marathon");
     if (accuracy.delta>=8) return trait("growth","正確率躍升 "+accuracy.delta+" 個百分點。");
+    const velocity=byKey?raw:ime;
+    if (velocity.n>=2 && velocity.delta>=(byKey?30:15)) return trait("accel","近期加快了 "+velocity.delta+" "+unit+"。");
     if (spread>=15) return trait("swing","近 "+acc.length+" 筆正確率起伏達 "+Math.round(spread)+" 個百分點。");
-    if (pace>=1 && accuracy.value!==null) return trait(accuracy.value>=95?"sharp":"rush",score+"。");
-    if (speed!==null && pace<.5 && accuracy.value>=95) return trait("careful",score+"，穩穩前進。");
-    if (period==="night" || period==="dawn") return trait(period,homeRoles[period][1]+"，星空是你的練習場。");
-    if (length==="長句" || length==="短句") return trait(length==="長句"?"long":"short","近期至少七成紀錄是"+length+"。");
+    if (accuracy.value!==null && speed!==null) {
+      const score="近期 "+speed+" "+unit+"，正確率 "+accuracy.value+"%。";
+      if (pace>=1) return trait(accuracy.value>=95?"sharp":"rush",score);
+      if (pace<.5 && accuracy.value>=95) return trait("careful",score);
+    }
+    if (dominant(times.map(e=>[0,6].includes(new Date(e.time).getDay())))) return trait("weekend");
+    if (period==="night" || period==="dawn") return trait(period);
+    if (new Set(recent.map(r=>r.input)).size===3) return trait("explore");
+    if (length==="詞語") return trait("words");
+    if (length==="長句" || length==="短句") return trait(length==="長句"?"long":"short");
     if (spread!==null && spread<=2) return trait("steady","近 "+acc.length+" 筆正確率只差 "+Math.round(spread)+" 個百分點。");
+    if (dominant(recent.map(r=>r.mode==="無盡" || (r.endless && !training(r))))) return trait("endless");
+    if (battles.length>=5 && battles.length>=recent.length*.7) return trait("campaign");
     if (count>=50) return trait("veteran","已完成 "+count+" 場，航跡遍布星海。");
     if (mode) return trait(mode,"近期至少七成紀錄來自"+clinicModes[mode]+"。");
-    if (period) return trait(period,homeRoles[period][1]+"，練習時段很固定。");
+    if (period) return trait(period);
     return trait("scout","已留下 "+count+" 場航行紀錄，繼續探索不同模式。");
   }
   function updateHomeTitle(p=homeProfile()) {
     const t=titleCatalog.findLast(t=>t.dimension===p.dimension && (!t.minimum || t.minimum<=p.count));
     // Reaching a milestone also records the earlier milestones of the same specialty.
     const before=earnedTitles.size;
+    earnedTitles.add("rookie");
     for (const lower of titleCatalog) if (lower.dimension===t.dimension && (lower.minimum||0)<=(t.minimum||0)) earnedTitles.add(lower.id);
     if (earnedTitles.size!==before) saveTitles();
     return {...t,reason:p.reason};
@@ -6484,7 +6550,50 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
     return {...p,title,equipped,strengths,weaknesses,diagnosis,rank,level:level(),milestone,plan,
       weeklyGoal:5,weeklyPercent:Math.min(100,p.weekly*20)};
   }
-  // Accent hue, expression, badge linework (16 × 16).
+  // Outer shell paths double as the locked silhouettes. Keep ears, crests and fins outside the visor.
+  const shells={
+    rookie:"M10 44V28Q38 -9 66 28V44L56 55H20Z",
+    sharp:"M17 51L4 14 25 24 38 7 51 24 72 14 59 51Z",
+    rush:"M15 54L6 27 20 28 8 8 30 16 27 5 61 18 68 46 56 55Z",
+    careful:"M10 51L13 6 30 18H46L65 5 67 51 38 62Z",
+    steady:"M12 49V28C-5 9 21 1 26 15H50C55 1 81 9 64 28V49Q38 70 12 49",
+    swing:"M15 52Q19 39 5 41L5 9 26 23Q38 10 50 23L71 9V41Q57 39 61 52Z",
+    streak:"M16 58L5 43 11 34 4 23 23 20 20 7 33 12 45 4 52 16 69 13 65 32 73 43 55 61Z",
+    dawn:"M11 45Q5 28 26 19L18 7 35 15 39 4 45 17 59 8 54 23Q76 42 53 55H23Z",
+    day:"M9 49L4 36 13 31 5 17 24 21 26 6 40 16 53 6 55 22 73 20 63 34 72 48 38 60Z",
+    evening:"M14 50Q5 21 5 5L33 22H43L71 5Q71 21 62 50L38 61Z",
+    night:"M13 52L7 29 15 31 21 5 36 18 54 6 68 40 61 53 38 63Z",
+    picks:"M18 54L18 36C-17 21 27 -12 31 19H45C49 -12 93 21 58 36V54Z",
+    growth:"M14 51L15 34 6 21 22 25 10 8 17 6 24 15 27 5 34 22H43L50 5 53 15 60 6 67 8 55 25 71 21 61 34 62 51Z",
+    raw:"M17 54Q5 38 23 25C3 -3 35 -3 34 21H42C41 -3 73 -3 53 25Q71 38 59 54Z",
+    ime:"M6 40Q10 14 35 17Q27 17 22 5L38 12 54 5Q49 17 41 17Q66 13 71 40L59 55H17Z",
+    sentence:"M16 53Q2 21 38 12L66 5 54 16 70 15 58 24Q72 44 54 56Z",
+    long:"M12 50L4 31 19 33Q19 15 50 4L47 20Q62 23 60 33L73 31 63 51Z",
+    short:"M10 48Q6 23 25 20L12 10 16 5 32 19H44L60 5 64 10 51 20Q70 23 66 48L38 59Z",
+    retry:"M11 52L6 19 18 10 30 15 47 15 62 10 71 19 65 53 38 64Z",
+    veteran:"M19 54C-2 66 -1 4 22 19Q38 1 54 19C77 4 78 66 57 54Z",
+    scout:"M13 51L6 14 22 17Q38 5 54 17L70 14 63 51 39 60Z",
+    reverse:"M11 49L4 6 30 21 38 14 46 21 72 6 65 49 52 55 38 50 24 55Z",
+    perfect:"M15 53Q4 17 28 16L38 4 48 16Q72 17 61 53L38 62Z",
+    burst:"M14 53L8 30Q26 31 20 10L31 20 44 4 46 16 63 7 59 25 71 21 63 49 42 59Z",
+    marathon:"M8 47L13 21 30 10H46L63 21 68 47 53 58H23Z",
+    weekend:"M12 49L5 29 17 28 29 8H47L59 28 71 29 64 49 38 59Z",
+    combo:"M24 58C-3 40 3 10 24 12L38 6 52 12C73 10 79 40 52 58Z",
+    shield:"M6 48V18L27 23 38 3 49 23 70 18V48L38 61Z",
+    diagnosis:"M10 47L6 8Q38 24 70 8L66 47Q38 72 10 47",
+    drill:"M14 50Q-1 36 7 5L21 22Q38 9 55 22L69 5Q77 36 62 50L38 61Z",
+    campaign:"M15 52V9L27 18 39 5 62 6 54 17 67 12 62 51 38 64Z",
+    endless:"M17 50L3 17 28 23 32 7 38 19 44 7 48 23 73 17 59 50 38 63Z",
+    boss:"M12 53L5 39 14 33 5 24 20 24 14 4 31 17 38 8 45 17 62 4 56 24 71 24 62 33 71 39 64 53Z",
+    stars:"M13 50C-3 50 1 23 15 29Q19 15 32 16Q48 15 33 5Q56 4 53 20L61 29C75 23 79 50 63 50L38 61Z",
+    reaction:"M9 52Q2 43 11 31C5 5 32 5 34 22H42C44 5 71 5 65 31Q74 43 67 52Z",
+    words:"M9 49Q7 14 32 16L24 6 40 12 54 5 49 18Q73 25 65 49L38 60Z",
+    explore:"M16 57C0 54 13 38 11 34C-7 -7 26 6 38 26C50 6 83 -7 65 34C63 38 76 54 60 57Z",
+    accel:"M13 51L4 25 18 29 5 12 30 19 19 5 57 14 72 27 60 31 65 47 38 59Z",
+    cleanpick:"M16 54Q8 24 30 18L12 5 41 15 31 4 60 20 65 49 41 59Z",
+    win:"M12 52L5 38 15 39Q-2 4 25 13L38 10 51 13Q78 4 61 39L71 38 64 52 38 62Z",
+    score:"M17 54L4 50 15 40 4 27 18 29 9 10 26 21 30 5 38 17 46 5 50 21 67 10 58 29 72 27 61 40 72 50 59 54Z"
+  };
   const crewStyles={
     rookie:[168,"bright","M8 1l2 5 5 2-5 2-2 5-2-5-5-2 5-2Z"],
     sharp:[186,"focus","M2 3l6 5-6 5M9 3l6 5-6 5"],
@@ -6506,14 +6615,36 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
     short:[194,"wink","M2 8h1m2-3q3 3 0 6m4-8q5 5 0 10m3-12q6 7 0 14"],
     retry:[356,"focus","M2 7a6 6 0 1 1 1 5M1 2l1 5 5-2"],
     veteran:[266,"star","M1 12L5 4l6 6 4-7M1 11v2M4 4h2m4 6h2m2-7h1"],
-    scout:[155,"bright","M8 1v3M2 15L8 4l6 11M3 9q5 5 10 0"]
+    scout:[155,"bright","M8 1v3M2 15L8 4l6 11M3 9q5 5 10 0"],
+    reverse:[221,"wink","M2 3l5 9 7-9M8 3h6v6"],
+    perfect:[177,"star","M8 1l6 7-6 7-6-7ZM8 1v14"],
+    burst:[18,"focus","M1 8h5L4 2l6 5 5-3-3 6 2 4-7-2-4 3Z"],
+    marathon:[96,"calm","M2 5l6-4 6 4v6l-6 4-6-4ZM6 5l4 6"],
+    weekend:[33,"happy","M1 14L8 2l7 12ZM5 14l3-6 3 6"],
+    combo:[74,"focus","M6 4Q0 0 1 8q1 7 7 0t7 0q0 6-5 4"],
+    shield:[230,"calm","M2 2h12v7l-6 6-6-6ZM8 3v9"],
+    diagnosis:[357,"bright","M6 1h4v5h5v4h-5v5H6v-5H1V6h5Z"],
+    drill:[8,"focus","M2 2h12v5H2ZM8 7v8"],
+    campaign:[346,"wink","M3 15V1l11 4-11 4"],
+    endless:[254,"calm","M1 5q3-4 7 0t7 0M1 11q3-4 7 0t7 0"],
+    boss:[282,"focus","M1 3l4 6 3-7 3 7 4-6-2 10H3Z"],
+    stars:[51,"star","M8 1l2 5h5l-4 4 1 5-4-3-4 3 1-5-4-4h5Z"],
+    reaction:[110,"bright","M1 9h4l2-7 3 12 2-5h3"],
+    words:[37,"happy","M1 3h5l2 2 2-2h5v10H1ZM8 5v8"],
+    explore:[290,"star","M8 8Q0-5 2 8q-2 12 6 0 8 12 6 0 2-13-6 0Z"],
+    accel:[203,"focus","M1 12Q8-7 15 12M8 13l4-7"],
+    cleanpick:[148,"calm","M1 8Q8-2 15 8 8 18 1 8ZM8 6v4"],
+    win:[27,"focus","M3 2h10Q12 12 8 10 4 12 3 2M8 10v4M4 14h8"],
+    score:[320,"wink","M2 14V9m6 5V5m6 9V1"]
   };
   function crewPortrait(t,locked=false) {
     if (!t) return "";
     const start='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" aria-hidden="true" class="crew';
-    if (locked) return start+' silhouette"><rect width="80" height="80" rx="16" fill="#243e59"/><path fill="#091629" d="M9 75Q10 59 26 56Q18 52 18 48H12V31H16C16 1 64 1 64 31H68V48H62Q62 52 54 56Q70 59 71 75Z"/></svg>';
-    const role=t.dimension, [h,look,badge]=crewStyles[role], level=Number(t.id.split("-")[1]||0);
-    const seed=[...t.id].reduce((n,c)=>(n*31+c.charCodeAt())>>>0,0);
+    const role=t.character, shell=shells[role], level=t.stage;
+    const body="M9 78Q11 53 38 54T67 78";
+    if (locked) return start+` silhouette"><rect width="80" height="80" rx="16" fill="#345170"/><path fill="#091629" d="${shell}"/><path fill="#091629" d="${body}"/></svg>`;
+    const [h,look,badge]=crewStyles[role];
+    const seed=characters.findIndex(c=>c.id===role)+1;
     const ink="#10172e", snow="#f4fbff", gold="#ffda71";
     // Convert the three phase-shifted HSL channels to portable SVG hex colors.
     const tone=(l,shift=0)=>"#"+[0,8,4].map(n=>{
@@ -6521,38 +6652,32 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
       const value=l-.82*Math.min(l,100-l)*Math.max(-1,Math.min(k-3,9-k,1));
       return Math.round(value*2.55).toString(16).padStart(2,"0");
     }).join("");
-    const neon=tone(70), trim=level>=7?gold:snow, suit=tone(role==="night"?24:39,level%2?22:-18);
-    const skin=["#ffdbb5","#d98c60","#ffbd90","#99583e","#ffe3ce"][seed%5];
-    const hair=["#392845",tone(32), "#914139","#fbbe56","#d4e3fa",tone(54,38)][seed%6];
+    const neon=tone(70), trim=level===5?gold:snow, suit=tone(36,-18);
+    const skin=tone(55), face=["#ffdbb5","#e79967","#fff2d3","#bf7654",tone(82)][seed%5];
+    const hair=["#392845",tone(32),"#914139","#fbbe56","#d4e3fa",tone(54,38)][seed%6];
     const path=(d,f=ink,s="none",w=2)=>`<path d="${d}" fill="${f}" stroke="${s}" stroke-width="${w}"/>`;
     const line=(d,s=ink,w=2)=>path(d,"none",s,w);
     const dot=(x,y,r,f,s="none")=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" stroke="${s}" stroke-width="2"/>`;
     const pair=art=>art+`<g transform="translate(76 0) scale(-1 1)">${art}</g>`;
     const star=(x,y,r)=>path(`M${x} ${y-r}l1 ${r-1} ${r-1} 1 -${r-1} 1 -1 ${r-1} -1 -${r-1} -${r-1} -1 ${r-1} -1Z`,snow);
     let art=star(10,19,4)+star(68,11,3)+star(70,49,4);
-    if (level>=6) art+=`<ellipse cx="38" cy="14" rx="29" ry="8" stroke="${trim}" stroke-width="3" fill="none"/>`;
-    if (level>=8) art+=pair(path("M18 54L5 29l1 18 5 1-4 2 10 10",gold));
-    if (level===9) art+=pair(star(10,10,6)+star(15,24,4));
-    // Flight suit, mantle and service bars.
-    art+=path("M9 78Q11 53 38 54T67 78",suit,ink);
-    if (level>=4) art+=pair(path("M31 55Q9 52 5 72l12 5 18-18",level>=7?"#cc345c":neon,ink));
+    if (level>=4) art+=`<circle cx="38" cy="37" r="32" stroke="${level===5?gold:"#eaafff"}" stroke-width="5" fill="none"/>`;
+    art+=path(body,suit,ink);
+    if (level>=3) art+=pair(path("M35 57L5 37 6 75 23 78Z",level===5?"#d72e59":tone(51,145),ink));
     art+=pair(path("M38 72L19 59l6-7 13 6",trim,ink));
-    if (level>=2) art+=path("M10 65l13-7 3 6-15 7Z",level>=5?gold:neon,ink);
-    for(let i=0;i<Math.ceil(level/3);i++) art+=line(`M${23+5*i} 70l-2 4`,trim,3);
-    // Helmet shell and jaw.
-    art+=path("M13 39C9 0 67 0 63 39L57 50H19Z",suit,ink);
+    if (level>=2) art+=pair(path("M6 67l4-9 13-4 7 10-19 8Z",level>=4?trim:neon,ink));
+    for(let i=1;i<level;i++) art+=line(`M${14+5*i} 70l-2 4`,trim,3);
+    art+=path(shell,skin,ink);
+    // Inset visor, contrasting bangs and markings leave the shell contour visible.
     const jaw=["Q38 72 17 46","L51 57Q38 64 25 57L17 46","C59 66 17 66 17 46"][seed%3];
-    art+=path("M17 46V32C17 9 59 9 59 32V46"+jaw,skin,ink);
-    const fringe=[
-      "Q44 33 31 24L17 38","L50 25 38 32 39 25 17 35",
-      "Q52 27 50 22Q38 36 17 33","L45 30 43 24 33 32 32 24 17 37"
-    ][(seed+level*2)%4];
-    art+=path("M17 38C5 3 67 0 59 35"+fringe+"Z",hair,ink);
-    if (role==="rush") art+=path("M16 32Q6 24 7 10l13 9-1-12 12 10Q55 4 58 27L36 22 22 29","#ff6726",ink)+line("M15 20l8 4 9-5",gold,3);
-    else if (role==="streak" || level%3===2) art+=path("M14 24L11 15 38 7 65 15 62 24Z",trim,ink)+path("M14 24H62Q39 36 14 24",ink)+star(38,17,6);
-    else if (level%3===1 || role==="rookie") art+=path("M13 34C6 1 69 1 63 34L50 21H26Z",neon,ink)+line("M31 14h14",snow,3);
-    else art+=line("M19 23Q23 16 31 16",neon,3);
-    art+=pair(dot(15,41,7,suit,ink)+dot(15,41,3,neon));
+    art+=path("M17 46V34C17 16 59 16 59 34V46"+jaw,face,ink);
+    const fringe=["Q44 33 31 24L17 38","L50 25 38 32 39 25 17 35",
+      "Q52 27 50 22Q38 36 17 33","L45 30 43 24 33 32 32 24 17 37"][seed%4];
+    art+=path("M17 38C10 14 62 12 59 35"+fringe+"Z",hair,ink);
+    if (role==="rookie") art+=path("M13 34C6 1 69 1 63 34L50 21H26Z",neon,ink)+star(38,15,5);
+    if (role==="streak") art+=path("M14 24L11 15 38 7 65 15 62 24Z",snow,ink)+star(38,16,6);
+    if (level>=3) art+=path("M16 51Q38 66 60 51L54 64 38 69 22 64Z",tone(51,145),ink);
+    if (level>=2) art+=pair(dot(15,41,7,suit,ink)+dot(15,41,3,neon));
     const eye=look==="happy"?line("M23 41q4-8 8 0",ink,3):
       look==="calm"?line("M23 39l8 1",ink,3):
       look==="star"?dot(27,40,5,ink)+star(27,40,4):
@@ -6580,20 +6705,42 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
       case "retry": art+=line("M46 51l9-5",snow,6)+line("M49 49l3-1","#d78c61",4); break;
       case "veteran": art+=pair(line("M18 30l2-8 7-4",snow,4))+star(65,28,6); break;
       case "scout": art+=lens+line("M55 46l6 6",gold,4); break;
+      case "reverse": art+=pair(path("M14 31l18 8-4 6Z",suit))+line("M30 20l8 6 8-6",snow,3); break;
+      case "perfect": art+=pair(dot(27,40,9,"none",suit))+path("M32 46h12l-6 8Z",gold,ink); break;
+      case "burst": art+=path("M15 33l24-7-8 7 27-6-39 14Z",gold,ink); break;
+      case "marathon": art+=path("M12 30l9-10 17-7 17 7 9 10Z",suit,ink)+line("M38 14v14M23 21l5 7m25-7-5 7",neon,3); break;
+      case "weekend": art+=path("M5 27h66l-9 6H14Z",gold,ink)+pair(path("M20 34l14 3-4 9-9-2Z",ink)); break;
+      case "combo": art+=pair(line("M10 26l7 6m-7 3 6 6",gold,3))+line("M38 50v5l-4 3m4-3 4 3","#e63966",3); break;
+      case "shield": art+=path("M22 30L38 6l6 24-6 7Z",snow,ink)+path("M21 45l17 5 17-5-5 11-12 5-12-5Z",suit,ink); break;
+      case "diagnosis": art+=pair(dot(27,40,10,"none",ink))+line("M38 14v14m-7-7h14","#ff4860",5); break;
+      case "drill": art+=path("M25 46h26v9H25Z",hair,ink)+dot(38,55,5,"none",gold); break;
+      case "campaign": art+=path("M27 17L54 8 39 31Z",gold,ink)+pair(line("M19 33l6 12",suit,4)); break;
+      case "endless": art+=path("M12 32Q38 39 64 32L50 49 38 43 26 49Z",ink)+pair(line("M21 37l10 4",neon,3)); break;
+      case "boss": art+=pair(path("M26 46l6 10 2-10Z",snow,ink))+line("M25 18l13 10 13-10",gold,4); break;
+      case "stars": art+=dot(38,50,8,gold,ink)+line("M34 50q4 4 8 0"); break;
+      case "reaction": art+=pair(dot(23,23,8,snow,ink)+dot(23,24,4,ink)+dot(25,22,1.6,snow))+path("M17 34Q38 29 59 34V45Q38 67 17 45Z",neon,ink)+line("M25 44q13 10 26 0",ink,3)+pair(dot(34,39,1.6,ink)); break;
+      case "words": art+=path("M19 49Q38 40 57 49Q38 63 19 49","#ff9238",ink); break;
+      case "explore": art+=pair(dot(14,23,6,gold,ink)+dot(13,45,4,neon))+star(38,29,7); break;
+      case "accel": art+=path("M11 31l27 4 27-4-12 9-15-4-15 4Z",suit)+path("M31 44l14 3-13 9Z",gold,ink); break;
+      case "cleanpick": art+=path("M32 45l29 4-26 5Z",gold,ink)+line("M21 26l20-6",snow,4); break;
+      case "win": art+=pair(line("M11 33l9 4-9 4m3 5 7 2",ink,3))+line("M29 19h18m-13 5h8M38 16v12",ink,3); break;
+      case "score": art+=pair(dot(26,25,5,ink)+dot(26,25,2,neon)+dot(17,31,3,ink)); break;
     }
+    if (level>=4) art+=pair(path("M18 59L5 34l1 18 5 1-4 2 10 10",trim,ink));
+    if (level===5) art+=path("M22 8l9 6 7-10 7 10 9-6-4 13H26Z",gold,ink)+star(38,15,5);
     art+=dot(62,62,13,ink,neon)+`<g transform="translate(54 54)">${line(badge,neon,2.2)}</g>`;
     const frame=({"普通":"#90a9bd","稀有":"#439aff","史詩":"#ce86ff","傳說":gold})[t.rarity];
     const rim='<rect x="2" y="2" width="76" height="76" rx="15"';
     return start+`" data-rarity="${t.rarity}" stroke-linejoin="round" stroke-linecap="round">
       ${rim} fill="${tone(role==="night"?12:21,level*11)}"/>${art}
       ${rim} fill="none" stroke="${frame}" stroke-width="3"/>
-      ${level>=8?rim+' class="crew-glint" fill="none" stroke="white" stroke-width="3" pathLength="100" stroke-dasharray="12 88"/>':""}</svg>`;
+      ${level===5?rim+' class="crew-glint" fill="none" stroke="white" stroke-width="3" pathLength="100" stroke-dasharray="12 88"/>':""}</svg>`;
   }
 
   function homeTitleMarkup(s) {
     const t=s.equipped;
-    return `${crewPortrait(t)}<h3>個性稱號</h3><strong data-rarity="${esc(t.rarity)}">${esc(t.name)} <small>${esc(t.rarity)}</small></strong>
-      <div>${t.id===s.title.id?"":"目前風格 · "+esc(s.title.name)+"　"}${esc(s.title.reason)}</div>
+    return `${crewPortrait(t)}<h3>個性稱號${t.stage?`<small>${homeRoles[t.character].name} · 第 ${t.stage} 段／5</small>`:""}</h3><strong data-rarity="${esc(t.rarity)}">${esc(t.name)} <small>${esc(t.rarity)}</small></strong>
+      <div>${esc(t.id===s.title.id?s.title.reason:t.reason)}</div>
       <button class="btn-secondary" data-home-book>稱號圖鑑　${esc(earnedTitles.size)}／${esc(titleCatalog.length)}</button>`;
   }
   function homeMarkup() {
@@ -6630,15 +6777,21 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
     return true;
   }
   function openHomeBook() {
-    const book=$("home-book"), active=homeSummary().equipped.id;
+    const book=$("home-book"), {equipped}=homeSummary(), active=equipped.id;
+    const ordered=characters.slice().sort((a,b)=>Number(b.id===equipped.character)-Number(a.id===equipped.character));
     book.innerHTML=`<header><b id="book-heading">稱號圖鑑　${esc(earnedTitles.size)}/${esc(titleCatalog.length)}</b>
       <button class="btn-secondary" data-auto>自動佩戴</button><button class="btn-secondary" data-close autofocus>關閉</button></header>
-      <div class="book-grid">${titleCatalog.map(t=>{
-        const unlocked=earnedTitles.has(t.id);
-        return `<button data-title="${esc(t.id)}" data-rarity="${esc(t.rarity)}" ${unlocked?"":"disabled"}>
-          ${crewPortrait(t,!unlocked)}<small>${esc(t.rarity)} · ${unlocked?t.id===active?"已裝備":"裝備":"未解鎖"}</small>
-          <b>${unlocked?esc(t.name):"???"}</b><small>${esc(t.description)}</small></button>`;
-      }).join("")}</div>`;
+      <div class="book-grid">${tile(titleCatalog[0])}${ordered.map(c=>`
+        <section class="book-character" data-character="${c.id}">
+          <b>${c.name}</b> · ${c.description}
+          <div class="book-stages">${titleCatalog.filter(t=>t.character===c.id).map(tile).join("")}</div>
+        </section>`).join("")}</div>`;
+    function tile(t) {
+      const unlocked=earnedTitles.has(t.id), equipped=t.id===active;
+      return `<button data-title="${t.id}" data-rarity="${t.rarity}" aria-pressed="${equipped}" ${unlocked?"":"disabled"}>
+        ${crewPortrait(t,!unlocked)}<small>${t.stage?"第 "+t.stage+" 段 · ":""}${t.rarity}</small>
+        <b>${unlocked?t.name:t.minimum+" 場"}</b><small>${unlocked?equipped?"已裝備":"裝備":"未解鎖"}</small></button>`;
+    }
     book.onclick=e=>{
       const button=e.target.closest("button");
       if (!button || button.disabled) return;
@@ -6648,8 +6801,15 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
     };
     book.showModal();
     book.scrollTop=0;
+    const selected=book.querySelector('.book-stages [aria-pressed="true"]');
+    if (selected) {
+      const row=selected.parentElement;
+      row.scrollLeft=selected.getBoundingClientRect().right-row.getBoundingClientRect().right+4;
+    }
   }
   window.__home={
+    characters:()=>structuredClone(characters),
+    lockedPortrait:id=>crewPortrait(titleCatalog.find(t=>t.id===id),true),
     portrait:id=>crewPortrait(titleCatalog.find(t=>t.id===id)),
     portraits:()=>titleCatalog.map(t=>({id:t.id,svg:crewPortrait(t)})),
     profile:homeProfile,summary:homeSummary,plan:()=>homeSummary().plan,title:()=>updateHomeTitle(),

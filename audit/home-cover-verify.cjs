@@ -10,15 +10,29 @@ function seed(kind) {
   for(let i=0;i<10;i++) {
     const time = new Date(now);
     time.setDate(now.getDate()-20+i);
-    time.setHours(kind==='night'?1:12,0,0,0);
-    const input = kind==='long'?'sentence':kind==='raw' || (kind==='cover' && i%2)?'raw':'ime';
-    const hits = ({sharp:98,rush:78,careful:99,steady:93,swing:i%2?96:68,
+    if(kind==='weekend') time.setTime(+new Date(now.getFullYear(),now.getMonth(),now.getDate()-now.getDay()-7*(10-i)));
+    time.setHours(({night:1,dawn:6,evening:20})[kind]??12,0,0,0);
+    const mixed=['day','evening','explore'].includes(kind);
+    const input = ['long','short','sentence'].includes(kind)?'sentence':mixed?(kind==='explore' && i===0?'sentence':i%2?'raw':'ime'):kind==='raw' || (kind==='cover' && i%2)?'raw':'ime';
+    const hits = ({sharp:98,rush:78,careful:97,perfect:100,reverse:i===8?65:i===9?94:91,steady:93,swing:i%2?96:68,
       growth:i<5?72:94,cover:i<5?84:94})[kind] ?? 89+i%5;
-    const speed = ({sharp:110,rush:108,careful:19,raw:79,cover:i%2?90+i:50-i})[kind] ?? 44;
-    const stamp=kind==='cover' && i>=7 ? +now-(9-i) : +time;
-    clinic.sessions.push({time:stamp,mode:'戰役',input,length:kind==='long'?'長句':'單字',hits,errors:100-hits,speed});
+    const speed = ({sharp:110,rush:108,careful:19,raw:79,accel:i<5?20:44,cover:i%2?90+i:50-i})[kind] ?? 44;
+    const stamp=kind==='burst'?+now-10000+i*1000:kind==='cover' && i>=7 ? +now-(9-i) : +time;
+    const mode=({drill:'弱點特訓',diagnosis:'診斷測驗',endless:'無盡'})[kind]||'戰役';
+    const length=({long:'長句',short:'短句',words:'詞語',sentence:i%2?'短句':'長句'})[kind]||'單字';
+    const n=kind==='marathon'?2:1;
+    clinic.sessions.push({time:stamp,mode,input,length,hits:hits*n,errors:(100-hits)*n,speed});
+    const feats={combo:{bestCombo:35},shield:{shieldLeft:10},boss:{bossKills:1},stars:{stars:3},
+      reaction:{reactionMs:350},cleanpick:{pickCorrect:18,wrongPicks:0},win:{},score:{score:i+1},campaign:{}};
+    if(feats[kind]) store.games.push({
+      at:new Date(stamp).toISOString(),raw:false,won:true,mode:kind==='campaign'?'關卡'+i:'戰役',speed,acc:hits,...feats[kind]});
     if(kind==='retry' || kind==='cover') store.games.push({at:new Date(stamp).toISOString(),
       raw:input==='raw',won:kind!=='retry' || i!==7,speed,acc:hits});
+  }
+  if(kind==='scout') clinic.sessions.length=1;
+  if(kind==='veteran') {
+    const recent=clinic.sessions.slice();
+    for(let i=1;i<=4;i++) clinic.sessions.unshift(...recent.map(r=>({...r,time:r.time-i*10*86400000})));
   }
   if(kind==='picks') clinic.ime.船={hits:3,errors:7,pickErrors:6};
   if(kind==='cover') {
@@ -77,14 +91,59 @@ async function portraitSheet(p,catalog) {
   await sheet.setViewportSize({width:1600,height:900});
   const css=await p.evaluate(()=>Array.from(document.styleSheets,s=>Array.from(s.cssRules,
     r=>r.cssText).filter(text=>text.includes('.crew') || text.includes('crew-shine')).join('\n')).join('\n'));
+  const characters=await p.evaluate(()=>__home.characters());
+  assert.equal(characters.length,40);
+  assert.equal(new Set(characters.map(c=>c.id)).size,40);
   const rows=catalog.map((t,i)=>({...t,svg:portraits[i].svg}));
-  const roles=[...new Set(rows.map(t=>t.dimension))];
-  const cells=roles.map(role=>rows.filter(t=>t.dimension===role).map(t=>
-    `<article>${t.svg}<b>${t.name}</b><small>${t.rarity}</small></article>`).join('')).join('');
+  const groups=characters.map(c=>{
+    const stages=rows.filter(t=>t.character===c.id);
+    assert(c.name && c.description);
+    assert.deepEqual(stages.map(t=>t.stage),[1,2,3,4,5]);
+    assert.deepEqual(stages.map(t=>t.minimum),[1,5,12,25,45]);
+    assert.deepEqual(stages.map(t=>t.rarity),['普通','稀有','稀有','史詩','傳說']);
+    for(const edge of [name=>name.slice(-2),name=>name.slice(0,2)])
+      assert(new Set(stages.map(t=>edge(t.name))).size>=3,c.id);
+    return {...c,stages};
+  });
+  const stats=await p.evaluate(async groups=>{
+    const canvas=document.createElement('canvas');
+    canvas.width=canvas.height=56;
+    const ctx=canvas.getContext('2d',{willReadFrequently:true});
+    async function pixels(svg){
+      const img=new Image();
+      img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+      await img.decode();
+      ctx.clearRect(0,0,56,56);
+      ctx.drawImage(img,0,0,56,56);
+      return ctx.getImageData(0,0,56,56).data;
+    }
+    // Mean absolute difference across all RGBA channels, on a 0–255 scale.
+    function diff(a,b){
+      let sum=0;
+      for(let i=0;i<a.length;i++) sum+=Math.abs(a[i]-b[i]);
+      return sum/a.length;
+    }
+    const pairs=[],bases=[],masks=[];
+    let evolution=Infinity,locked=Infinity;
+    for(const {name,stages} of groups){
+      const images=await Promise.all(stages.map(t=>pixels(t.svg)));
+      for(let i=1;i<5;i++) for(let j=0;j<i;j++) evolution=Math.min(evolution,diff(images[i],images[j]));
+      const mask=await pixels(__home.lockedPortrait(stages[0].id));
+      for(const other of bases) pairs.push({name,other:other.name,distance:diff(images[0],other.image)});
+      for(const other of masks) locked=Math.min(locked,diff(mask,other));
+      bases.push({name,image:images[0]});
+      masks.push(mask);
+    }
+    return {nearest:pairs.sort((a,b)=>a.distance-b.distance).slice(0,5),evolution,locked};
+  },groups);
+  console.log('56px portrait distances',stats);
+  assert(stats.nearest[0].distance>=12 && stats.evolution>3 && stats.locked>0);
+  const cell=t=>`<article>${t.svg}<b>${t.name}</b><small>${t.rarity}</small></article>`;
+  const cells=groups.map(c=>`<h3>${c.name}</h3>`+c.stages.map(cell).join('')).join('');
   await sheet.setContent(`<!doctype html><meta charset="utf-8"><style>${css}
-    body{background:#071326;color:white;font:14px sans-serif;display:grid;grid-template-columns:repeat(10,1fr);gap:6px}
+    body{background:#071326;color:white;font:14px sans-serif;display:grid;grid-template-columns:150px repeat(5,1fr);gap:6px}
     article{background:#112742;border-radius:10px;text-align:center;padding:10px 0}
-    article:first-child{grid-column:1/-1}
+    h3{align-self:center;text-align:center}
     article .crew{width:100px;margin:0 auto 6px}
     small{display:block;color:#bbd7ee;margin-top:3px}
   </style>${cells}`);
@@ -96,6 +155,11 @@ async function portraitSheet(p,catalog) {
   assert(await sheet.locator('svg[data-rarity="傳說"]').evaluateAll(nodes=>
     nodes.every(n=>!n.getAnimations({subtree:true}).length)));
   await sheet.screenshot({path:'review/title-portraits-sheet.png',fullPage:true});
+  await sheet.evaluate(html=>{
+    document.body.innerHTML=html;
+    document.body.style.gridTemplateColumns='repeat(8,1fr)';
+  },groups.map(c=>cell({...c.stages[0],name:c.name})).join(''));
+  await sheet.screenshot({path:'review/title-characters-sheet.png',fullPage:true});
   await sheet.close();
 }
 async function verify(browser,size) {
@@ -110,13 +174,13 @@ async function verify(browser,size) {
   assert.match(await p.innerText('#home-title'),/剛報到的見習艦員/);
   assert.match(await p.innerText('[data-home-start]'),/開始遊戲診斷/);
   const catalog=await p.evaluate(()=>__home.titles());
-  assert(catalog.length>=200);
+  assert.equal(catalog.length,201);
   await checkCard(p,'rookie');
   if(size==='desktop') await portraitSheet(p,catalog);
   for(const key of ['name','id']) assert.equal(new Set(catalog.map(t=>t[key])).size,catalog.length);
   for(const t of catalog) {
     assert(/^\p{Script=Han}+$/u.test(t.name) && !/[舰员见习刚报领护跃飞师测绘图译码传编远寻宝银无环]/u.test(t.name),t.name);
-    assert(['普通','稀有','史詩','傳說'].includes(t.rarity) && t.dimension && t.description);
+    assert(['普通','稀有','史詩','傳說'].includes(t.rarity) && t.character && t.dimension && t.description && t.reason);
   }
   await shot(p,'empty-'+size);
   await p.click('[data-home-start]');
@@ -142,6 +206,21 @@ async function verify(browser,size) {
   await p.click('[data-home-book]');
   assert.equal(await p.locator('[data-title]').count(),catalog.length);
   const unlocked=await p.evaluate(()=>__home.unlocked());
+  const groups=await p.locator('.book-character').evaluateAll(nodes=>nodes.map(n=>({
+    character:n.dataset.character,ids:Array.from(n.querySelectorAll('[data-title]'),b=>b.dataset.title)
+  })));
+  assert.equal(groups.length,40);
+  for(const {character,ids} of groups) {
+    assert.equal(ids.length,5);
+    assert.deepEqual(ids,catalog.filter(t=>t.character===character).map(t=>t.id));
+  }
+  assert.deepEqual(unlocked,['rookie',...catalog.filter(t=>t.character===s.title.character && t.stage<=s.title.stage).map(t=>t.id)]);
+  assert(await p.locator('.book-grid [data-title]').evaluateAll(buttons=>buttons.every(b=>{
+    const template=document.createElement('template'), id=b.dataset.title;
+    template.innerHTML=b.disabled?__home.lockedPortrait(id):__home.portrait(id);
+    return b.querySelector('svg').isEqualNode(template.content.firstElementChild) &&
+      (b.disabled || b.innerText.includes(__home.titles().find(t=>t.id===id).name));
+  })));
   assert.equal(await p.locator('[data-title]:enabled').count(),unlocked.length);
   assert((await p.innerText('#book-heading')).includes(unlocked.length+'/'+catalog.length));
   assert.equal(await p.evaluate(()=>__home.equip(document.querySelector('[data-title]:disabled').dataset.title)),false);
@@ -165,6 +244,13 @@ async function verify(browser,size) {
   await p.click('[data-home-book]');
   const before=await p.locator('#home-title svg.crew').evaluate(el=>el.outerHTML);
   assert.notEqual(s.title.id,'rookie');
+  const earlier=unlocked[1];
+  await p.click('[data-title="'+earlier+'"]');
+  await checkCard(p,earlier);
+  await p.reload();
+  await checkCard(p,earlier);
+  await p.click('[data-home-book]');
+  assert.equal(await p.locator('[aria-pressed="true"][data-title]').getAttribute('data-title'),earlier);
   await p.click('[data-title="rookie"]');
   await checkCard(p,'rookie');
   assert.notEqual(await p.locator('#home-title svg.crew').evaluate(el=>el.outerHTML),before);
@@ -175,7 +261,9 @@ async function verify(browser,size) {
   clean(p);
   await p.context().close();
 }
-const kinds=['sharp','rush','careful','steady','swing','streak','night','picks','growth','long','raw','retry'];
+const kinds=['sharp','rush','careful','steady','swing','streak','night','picks','growth','long','raw','retry',
+  'day','dawn','evening','ime','sentence','short','veteran','scout','reverse','perfect','burst','marathon','weekend','combo',
+  'shield','diagnosis','drill','campaign','endless','boss','stars','reaction','words','explore','accel','cleanpick','win','score'];
 async function main() {
   const browser=await launch();
   try {
@@ -185,11 +273,14 @@ async function main() {
     for(const kind of kinds) {
       const {title}=await install(p,kind);
       assert.equal(title.dimension,kind);
-      ids.add(title.id);
+      ids.add(title.character);
+      const earned=await p.evaluate(()=>__home.unlocked());
+      for(let stage=1;stage<=title.stage;stage++) assert(earned.includes(kind+':'+stage));
+      assert(earned.includes('sharp:2'));
       await p.reload();
       assert.deepEqual(await p.evaluate(()=>__home.title()),title);
     }
-    assert(ids.size>=8);
+    assert.equal(ids.size,40);
     await p.evaluate(()=>__clinic.seed({ime:{船:{hits:2,errors:8,pickErrors:6}}}));
     assert.equal(await p.evaluate(()=>__home.plan().mode),'ime');
     await p.click('[data-home-start]');
