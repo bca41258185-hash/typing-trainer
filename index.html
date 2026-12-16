@@ -1198,8 +1198,21 @@ html,body { margin:0; background:#030818; color:#edfaff; }
 #home-book header { position:sticky; top:0; padding:8px 0; background:#08172b; z-index:1 }
 #book-heading { margin-right:auto }
 .book-grid { grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr)) }
-#view-game .book-grid button { white-space:normal; background:#112742; border:1px solid var(--tier); border-radius:9px; padding:10px; font-size:16px; text-align:left }
+#view-game .book-grid button { white-space:normal; background:#112742; border:1px solid var(--tier); border-radius:9px; padding:10px; font-size:16px; text-align:center }
 #view-game .book-grid button:disabled { opacity:.8; background:#0d1d32; border-color:#29415a; border-top-color:var(--tier) }
+.crew { display:block; width:64px; height:auto; max-width:100%; border-radius:20% }
+.crew[data-rarity="史詩"] { box-shadow:0 0 10px #bc65ff }
+@keyframes crew-shine { to { stroke-dashoffset:-100 } }
+@media(prefers-reduced-motion:no-preference) {
+  .crew-glint { animation:crew-shine 3s linear infinite }
+}
+#home-title .crew { float:right; width:clamp(48px,14vw,72px); margin-left:8px }
+.book-grid .crew { margin:0 auto 6px }
+@media(max-width:520px) {
+  .book-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px }
+  #view-game .book-grid button { font-size:14px; padding:6px; min-width:0 }
+  .book-grid .crew { width:52px }
+}
 .book-grid small { display:block; color:#c4d5e9; font-size:13px }
 @media(max-width:850px) {
   .home-grid { grid-template-columns:1fr }
@@ -1242,6 +1255,8 @@ html,body { margin:0; background:#030818; color:#edfaff; }
   #flight-panel .home-grid h3 { font-size:14px; margin-bottom:3px }
   .home-grid small { font-size:11px }
   .home-metrics b,#home-title strong { font-size:18px }
+  #home-title .crew { width:48px; margin-left:4px }
+  #home-title strong { font-size:15px }
   .home-metrics { margin:4px 0; padding:3px 0 }
   .home-lists ul { font-size:12px }
   #view-game .home-grid button { margin:4px 0 2px; font-size:12px; min-height:32px; padding:4px 8px }
@@ -6469,9 +6484,115 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
     return {...p,title,equipped,strengths,weaknesses,diagnosis,rank,level:level(),milestone,plan,
       weeklyGoal:5,weeklyPercent:Math.min(100,p.weekly*20)};
   }
+  // Accent hue, expression, badge linework (16 × 16).
+  const crewStyles={
+    rookie:[168,"bright","M8 1l2 5 5 2-5 2-2 5-2-5-5-2 5-2Z"],
+    sharp:[186,"focus","M2 3l6 5-6 5M9 3l6 5-6 5"],
+    rush:[12,"wink","M1 8L15 1 9 14Q0 17 1 8ZM5 11l2-2"],
+    careful:[162,"focus","M8 1l6 2v5q0 4-6 7-6-3-6-7V3ZM5 7l2 2 4-4"],
+    steady:[204,"calm","M1 5h14v6H1ZM6 8h4"],
+    swing:[309,"wink","M9 1L2 9h5l-1 6 8-9H9Z"],
+    streak:[25,"focus","M8 15Q0 14 3 6l3 2Q9 5 7 1q7 3 6 10-1 4-5 4ZM8 14v-3"],
+    dawn:[34,"happy","M1 12h14M4 10a4 4 0 0 1 8 0M8 1v2M1 4l2 2m10 0 2-2"],
+    day:[46,"bright","M5 8a3 3 0 1 0 6 0 3 3 0 1 0-6 0M8 1v1m0 12v1M1 8h1m12 0h1M3 3l1 1m8 8 1 1M3 13l1-1m8-8 1-1"],
+    evening:[333,"calm","M1 8h14M4 8a4 4 0 0 1 8 0M3 11h10m-8 3h6"],
+    night:[242,"calm","M10 1A7 7 0 1 0 15 11Q6 12 10 1Z"],
+    picks:[45,"star","M1 6l4-4h6l4 4-7 9ZM1 6h14M5 6l3 8 3-8"],
+    growth:[140,"happy","M2 8l6-6 6 6M2 14l6-6 6 6"],
+    raw:[318,"happy","M6 12V4l8-2v8M6 12a2 2 0 1 0-4 0 2 2 0 1 0 4 0M14 10a2 2 0 1 0-4 0 2 2 0 1 0 4 0"],
+    ime:[174,"focus","M4 4L1 8l3 4m8-8 3 4-3 4M10 2L6 14"],
+    sentence:[210,"bright","M1 3h14v10H1ZM1 4l7 5 7-5"],
+    long:[30,"calm","M2 5V2h10v9h2v3H3v-3h9M4 2v9M7 5h2M7 8h2"],
+    short:[194,"wink","M2 8h1m2-3q3 3 0 6m4-8q5 5 0 10m3-12q6 7 0 14"],
+    retry:[356,"focus","M2 7a6 6 0 1 1 1 5M1 2l1 5 5-2"],
+    veteran:[266,"star","M1 12L5 4l6 6 4-7M1 11v2M4 4h2m4 6h2m2-7h1"],
+    scout:[155,"bright","M8 1v3M2 15L8 4l6 11M3 9q5 5 10 0"]
+  };
+  function crewPortrait(t,locked=false) {
+    if (!t) return "";
+    const start='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" aria-hidden="true" class="crew';
+    if (locked) return start+' silhouette"><rect width="80" height="80" rx="16" fill="#243e59"/><path fill="#091629" d="M9 75Q10 59 26 56Q18 52 18 48H12V31H16C16 1 64 1 64 31H68V48H62Q62 52 54 56Q70 59 71 75Z"/></svg>';
+    const role=t.dimension, [h,look,badge]=crewStyles[role], level=Number(t.id.split("-")[1]||0);
+    const seed=[...t.id].reduce((n,c)=>(n*31+c.charCodeAt())>>>0,0);
+    const ink="#10172e", snow="#f4fbff", gold="#ffda71";
+    // Convert the three phase-shifted HSL channels to portable SVG hex colors.
+    const tone=(l,shift=0)=>"#"+[0,8,4].map(n=>{
+      const k=(n+(h+shift+360)/30)%12;
+      const value=l-.82*Math.min(l,100-l)*Math.max(-1,Math.min(k-3,9-k,1));
+      return Math.round(value*2.55).toString(16).padStart(2,"0");
+    }).join("");
+    const neon=tone(70), trim=level>=7?gold:snow, suit=tone(role==="night"?24:39,level%2?22:-18);
+    const skin=["#ffdbb5","#d98c60","#ffbd90","#99583e","#ffe3ce"][seed%5];
+    const hair=["#392845",tone(32), "#914139","#fbbe56","#d4e3fa",tone(54,38)][seed%6];
+    const path=(d,f=ink,s="none",w=2)=>`<path d="${d}" fill="${f}" stroke="${s}" stroke-width="${w}"/>`;
+    const line=(d,s=ink,w=2)=>path(d,"none",s,w);
+    const dot=(x,y,r,f,s="none")=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" stroke="${s}" stroke-width="2"/>`;
+    const pair=art=>art+`<g transform="translate(76 0) scale(-1 1)">${art}</g>`;
+    const star=(x,y,r)=>path(`M${x} ${y-r}l1 ${r-1} ${r-1} 1 -${r-1} 1 -1 ${r-1} -1 -${r-1} -${r-1} -1 ${r-1} -1Z`,snow);
+    let art=star(10,19,4)+star(68,11,3)+star(70,49,4);
+    if (level>=6) art+=`<ellipse cx="38" cy="14" rx="29" ry="8" stroke="${trim}" stroke-width="3" fill="none"/>`;
+    if (level>=8) art+=pair(path("M18 54L5 29l1 18 5 1-4 2 10 10",gold));
+    if (level===9) art+=pair(star(10,10,6)+star(15,24,4));
+    // Flight suit, mantle and service bars.
+    art+=path("M9 78Q11 53 38 54T67 78",suit,ink);
+    if (level>=4) art+=pair(path("M31 55Q9 52 5 72l12 5 18-18",level>=7?"#cc345c":neon,ink));
+    art+=pair(path("M38 72L19 59l6-7 13 6",trim,ink));
+    if (level>=2) art+=path("M10 65l13-7 3 6-15 7Z",level>=5?gold:neon,ink);
+    for(let i=0;i<Math.ceil(level/3);i++) art+=line(`M${23+5*i} 70l-2 4`,trim,3);
+    // Helmet shell and jaw.
+    art+=path("M13 39C9 0 67 0 63 39L57 50H19Z",suit,ink);
+    const jaw=["Q38 72 17 46","L51 57Q38 64 25 57L17 46","C59 66 17 66 17 46"][seed%3];
+    art+=path("M17 46V32C17 9 59 9 59 32V46"+jaw,skin,ink);
+    const fringe=[
+      "Q44 33 31 24L17 38","L50 25 38 32 39 25 17 35",
+      "Q52 27 50 22Q38 36 17 33","L45 30 43 24 33 32 32 24 17 37"
+    ][(seed+level*2)%4];
+    art+=path("M17 38C5 3 67 0 59 35"+fringe+"Z",hair,ink);
+    if (role==="rush") art+=path("M16 32Q6 24 7 10l13 9-1-12 12 10Q55 4 58 27L36 22 22 29","#ff6726",ink)+line("M15 20l8 4 9-5",gold,3);
+    else if (role==="streak" || level%3===2) art+=path("M14 24L11 15 38 7 65 15 62 24Z",trim,ink)+path("M14 24H62Q39 36 14 24",ink)+star(38,17,6);
+    else if (level%3===1 || role==="rookie") art+=path("M13 34C6 1 69 1 63 34L50 21H26Z",neon,ink)+line("M31 14h14",snow,3);
+    else art+=line("M19 23Q23 16 31 16",neon,3);
+    art+=pair(dot(15,41,7,suit,ink)+dot(15,41,3,neon));
+    const eye=look==="happy"?line("M23 41q4-8 8 0",ink,3):
+      look==="calm"?line("M23 39l8 1",ink,3):
+      look==="star"?dot(27,40,5,ink)+star(27,40,4):
+      line("M27 38v4",ink,6)+dot(28,38,1.3,snow);
+    art+=look==="wink"?eye+line("M53 37l-7 3 7 2",ink,3):pair(eye);
+    if (look==="focus") art+=pair(line("M22 33l10 3",ink,2.6));
+    art+=pair(line("M22 46h4","#ef716a",3));
+    art+=path(({focus:"M35 50l7-1",calm:"M35 50h6",happy:"M33 48h10q-5 12-10 0",wink:"M34 50q6 4 10-2"})[look]||"M34 49q4 5 8 0",look==="happy"?ink:"none",ink);
+    const lens=dot(49,39,9,"#7dfaff44",ink)+dot(49,39,7,"none",neon);
+    switch(role) {
+      case "sharp": art+=path("M12 32l26 3 26-3-7 14-14-1-5-5-5 5-14 1Z",ink,neon)+line("M24 36l-4 6m10-5-3 4M5 30h9M4 35h6",snow); break;
+      case "careful": art+=lens+line("M49 27v6m6 6h6M49 45v6",snow); break;
+      case "steady": art+=path("M23 17h30v8H23Z",ink)+line("M26 21h24",neon,4)+dot(38,21,3,snow,ink); break;
+      case "swing": art+=pair(path("M17 44L5 21l10 5 5 11",neon,ink)); break;
+      case "night": art+=path("M14 35C3 0 72 0 62 35L40 21Z","#272560",neon)+star(39,16,5); break;
+      case "day": case "dawn": case "evening":
+        art+=dot(38,21,role==="day"?10:8,gold,ink)+line("M20 23h36",suit,5)+line("M25 23h26",neon); break;
+      case "picks": art+=path("M27 18l11-6 11 6-11 11Z",neon,ink)+star(38,19,5); break;
+      case "growth": art+=pair(line("M7 30l7-7 5 5M7 22l7-7 5 5",neon,3)); break;
+      case "raw": art+=pair(dot(14,41,9,ink)+dot(14,41,6,neon))+line("M13 34C12 1 64 1 63 34",neon,4); break;
+      case "ime": art+=path("M16 34h44v11H16Z",ink)+line("M28 36l-5 4 5 3m20-7 5 4-5 3M40 36l-4 7",neon,3); break;
+      case "sentence": art+=pair(dot(27,40,8,"none",ink))+line("M35 39h6"); break;
+      case "short": case "long": art+=line("M15 42q-1 12 15 11M61 37l5-17",ink,3)+dot(30,53,3,neon,ink)+dot(66,20,4,neon,ink);
+        if(role==="short") art+=line("M70 15q5 5 0 10",neon,3); break;
+      case "retry": art+=line("M46 51l9-5",snow,6)+line("M49 49l3-1","#d78c61",4); break;
+      case "veteran": art+=pair(line("M18 30l2-8 7-4",snow,4))+star(65,28,6); break;
+      case "scout": art+=lens+line("M55 46l6 6",gold,4); break;
+    }
+    art+=dot(62,62,13,ink,neon)+`<g transform="translate(54 54)">${line(badge,neon,2.2)}</g>`;
+    const frame=({"普通":"#90a9bd","稀有":"#439aff","史詩":"#ce86ff","傳說":gold})[t.rarity];
+    const rim='<rect x="2" y="2" width="76" height="76" rx="15"';
+    return start+`" data-rarity="${t.rarity}" stroke-linejoin="round" stroke-linecap="round">
+      ${rim} fill="${tone(role==="night"?12:21,level*11)}"/>${art}
+      ${rim} fill="none" stroke="${frame}" stroke-width="3"/>
+      ${level>=8?rim+' class="crew-glint" fill="none" stroke="white" stroke-width="3" pathLength="100" stroke-dasharray="12 88"/>':""}</svg>`;
+  }
+
   function homeTitleMarkup(s) {
     const t=s.equipped;
-    return `<h3>個性稱號</h3><strong data-rarity="${esc(t.rarity)}">${esc(t.name)} <small>${esc(t.rarity)}</small></strong>
+    return `${crewPortrait(t)}<h3>個性稱號</h3><strong data-rarity="${esc(t.rarity)}">${esc(t.name)} <small>${esc(t.rarity)}</small></strong>
       <div>${t.id===s.title.id?"":"目前風格 · "+esc(s.title.name)+"　"}${esc(s.title.reason)}</div>
       <button class="btn-secondary" data-home-book>稱號圖鑑　${esc(earnedTitles.size)}／${esc(titleCatalog.length)}</button>`;
   }
@@ -6509,13 +6630,13 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
     return true;
   }
   function openHomeBook() {
-    const book=$("home-book");
+    const book=$("home-book"), active=homeSummary().equipped.id;
     book.innerHTML=`<header><b id="book-heading">稱號圖鑑　${esc(earnedTitles.size)}/${esc(titleCatalog.length)}</b>
       <button class="btn-secondary" data-auto>自動佩戴</button><button class="btn-secondary" data-close autofocus>關閉</button></header>
       <div class="book-grid">${titleCatalog.map(t=>{
         const unlocked=earnedTitles.has(t.id);
         return `<button data-title="${esc(t.id)}" data-rarity="${esc(t.rarity)}" ${unlocked?"":"disabled"}>
-          <small>${esc(t.rarity)} · ${unlocked?t.id===wornTitle?"已裝備":"裝備":"未解鎖"}</small>
+          ${crewPortrait(t,!unlocked)}<small>${esc(t.rarity)} · ${unlocked?t.id===active?"已裝備":"裝備":"未解鎖"}</small>
           <b>${unlocked?esc(t.name):"???"}</b><small>${esc(t.description)}</small></button>`;
       }).join("")}</div>`;
     book.onclick=e=>{
@@ -6529,6 +6650,8 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
     book.scrollTop=0;
   }
   window.__home={
+    portrait:id=>crewPortrait(titleCatalog.find(t=>t.id===id)),
+    portraits:()=>titleCatalog.map(t=>({id:t.id,svg:crewPortrait(t)})),
     profile:homeProfile,summary:homeSummary,plan:()=>homeSummary().plan,title:()=>updateHomeTitle(),
     titles:()=>structuredClone(titleCatalog),unlocked:()=>[...earnedTitles],equip:equipHomeTitle
   };

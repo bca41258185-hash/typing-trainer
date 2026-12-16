@@ -51,6 +51,53 @@ async function shot(p,name) {
 function clean(p) {
   assert.deepEqual(p.logs.filter(x=>/^(error|PAGEERROR):/.test(x)),[]);
 }
+async function checkCard(p,id) {
+  assert(await p.locator('#home-title svg.crew').evaluate((svg,id)=>{
+    const template=document.createElement('template');
+    template.innerHTML=__home.portrait(id);
+    return svg.isEqualNode(template.content.firstElementChild);
+  },id),id);
+}
+async function portraitSheet(p,catalog) {
+  const portraits=await p.evaluate(()=>__home.portraits());
+  assert.equal(portraits.length,201);
+  assert.deepEqual(portraits.map(t=>t.id),catalog.map(t=>t.id));
+  const {createHash}=require('node:crypto');
+  assert.equal(new Set(portraits.map(t=>createHash('sha256').update(t.svg).digest('hex'))).size,201);
+  for(const {svg} of portraits) assert.doesNotMatch(svg,/<image|href\s*=|url\(\s*["']?http/i);
+  assert.deepEqual(await p.evaluate(rows=>{
+    const parser=new DOMParser();
+    return rows.filter(({id,svg})=>{
+      const doc=parser.parseFromString(svg,'image/svg+xml'), root=doc.documentElement;
+      return doc.querySelector('parsererror') || root.localName!=='svg' || !root.getAttribute('viewBox') ||
+        root.getAttribute('aria-hidden')!=='true' || svg!==__home.portrait(id);
+    }).map(t=>t.id);
+  },portraits),[]);
+  const sheet=await p.context().newPage();
+  await sheet.setViewportSize({width:1600,height:900});
+  const css=await p.evaluate(()=>Array.from(document.styleSheets,s=>Array.from(s.cssRules,
+    r=>r.cssText).filter(text=>text.includes('.crew') || text.includes('crew-shine')).join('\n')).join('\n'));
+  const rows=catalog.map((t,i)=>({...t,svg:portraits[i].svg}));
+  const roles=[...new Set(rows.map(t=>t.dimension))];
+  const cells=roles.map(role=>rows.filter(t=>t.dimension===role).map(t=>
+    `<article>${t.svg}<b>${t.name}</b><small>${t.rarity}</small></article>`).join('')).join('');
+  await sheet.setContent(`<!doctype html><meta charset="utf-8"><style>${css}
+    body{background:#071326;color:white;font:14px sans-serif;display:grid;grid-template-columns:repeat(10,1fr);gap:6px}
+    article{background:#112742;border-radius:10px;text-align:center;padding:10px 0}
+    article:first-child{grid-column:1/-1}
+    article .crew{width:100px;margin:0 auto 6px}
+    small{display:block;color:#bbd7ee;margin-top:3px}
+  </style>${cells}`);
+  const glints=sheet.locator('svg[data-rarity="傳說"] .crew-glint');
+  assert.equal(await glints.count(),catalog.filter(t=>t.rarity==='傳說').length);
+  await sheet.emulateMedia({reducedMotion:'no-preference'});
+  assert(await glints.evaluateAll(nodes=>nodes.every(n=>getComputedStyle(n).animationName==='crew-shine')));
+  await sheet.emulateMedia({reducedMotion:'reduce'});
+  assert(await sheet.locator('svg[data-rarity="傳說"]').evaluateAll(nodes=>
+    nodes.every(n=>!n.getAnimations({subtree:true}).length)));
+  await sheet.screenshot({path:'review/title-portraits-sheet.png',fullPage:true});
+  await sheet.close();
+}
 async function verify(browser,size) {
   const phone=size==='phone', viewport=phone?{width:390,height:844}:{width:1280,height:800};
   const p=await open(browser,size==='2d'?'?renderer=2d':'','',viewport,{ctx:{isMobile:phone,hasTouch:phone}});
@@ -64,6 +111,8 @@ async function verify(browser,size) {
   assert.match(await p.innerText('[data-home-start]'),/開始遊戲診斷/);
   const catalog=await p.evaluate(()=>__home.titles());
   assert(catalog.length>=200);
+  await checkCard(p,'rookie');
+  if(size==='desktop') await portraitSheet(p,catalog);
   for(const key of ['name','id']) assert.equal(new Set(catalog.map(t=>t[key])).size,catalog.length);
   for(const t of catalog) {
     assert(/^\p{Script=Han}+$/u.test(t.name) && !/[舰员见习刚报领护跃飞师测绘图译码传编远寻宝银无环]/u.test(t.name),t.name);
@@ -88,19 +137,37 @@ async function verify(browser,size) {
   assert.match(await p.innerText('#home-analysis'),/ㄓ 打成 ㄗ/);
   assert.match(await p.innerText('#home-analysis'),/聲調 ˇ 很穩，正確率 98%/);
   await shot(p,'seeded-'+size);
+  await checkCard(p,s.title.id);
+  await shot(p,'portrait-'+size);
   await p.click('[data-home-book]');
   assert.equal(await p.locator('[data-title]').count(),catalog.length);
   const unlocked=await p.evaluate(()=>__home.unlocked());
   assert.equal(await p.locator('[data-title]:enabled').count(),unlocked.length);
   assert((await p.innerText('#book-heading')).includes(unlocked.length+'/'+catalog.length));
   assert.equal(await p.evaluate(()=>__home.equip(document.querySelector('[data-title]:disabled').dataset.title)),false);
-  if(size!=='2d') await shot(p,'titles-'+size);
+  assert(unlocked.length>0 && unlocked.length<201);
+  assert.equal(await p.locator('.book-grid [data-title] > svg.crew').count(),201);
+  assert.deepEqual(await p.locator('.book-grid [data-title]').evaluateAll((buttons,ids)=>
+    buttons.filter(b=>{
+      const svg=b.querySelector('svg.crew');
+      return !svg || b.disabled===ids.includes(b.dataset.title) ||
+        svg.classList.contains('silhouette')!==b.disabled;
+    }).map(b=>b.dataset.title),unlocked),[]);
+  assert.match(await p.innerText('[data-title="'+s.title.id+'"]'),/已裝備/);
+  if(size!=='2d') {
+    await shot(p,'titles-'+size);
+    await p.screenshot({path:'review/home-portrait-book-'+size+'.png'});
+  }
   await p.keyboard.press('Escape');
   assert(!(await p.isVisible('#home-book')));
   await p.click('[data-home-book]');
   await p.click('[data-close]');
   await p.click('[data-home-book]');
+  const before=await p.locator('#home-title svg.crew').evaluate(el=>el.outerHTML);
+  assert.notEqual(s.title.id,'rookie');
   await p.click('[data-title="rookie"]');
+  await checkCard(p,'rookie');
+  assert.notEqual(await p.locator('#home-title svg.crew').evaluate(el=>el.outerHTML),before);
   await p.reload();
   assert.match(await p.innerText('#home-title strong'),/見習艦員/);
   await p.click('[data-home-start]');
