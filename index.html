@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <link rel="icon" href="data:,">
 <title>勇志的注音打字訓練</title>
 <style>
@@ -352,6 +352,12 @@ html,body { margin:0; background:#030818; color:#edfaff; }
   display:flex; flex-direction:column; height:var(--viewport-height,100dvh); min-height:250px;
   border:0; border-radius:0; overflow:hidden;
 }
+/* Touch devices: pin the view to the visible (visual) viewport so the on-screen
+   keyboard never forces the battlefield off-screen, and keep clear of notches. */
+#view-game.touch {
+  min-height:0; transform:translateY(var(--vv-offset-top,0px));
+  padding-left:env(safe-area-inset-left); padding-right:env(safe-area-inset-right);
+}
 .flight-header, .flight-nav, .flight-hud { flex:none; }
 .flight-header { padding:12px clamp(12px,3vw,32px); }
 .flight-header h1 { margin:0; font-size:clamp(22px,4vw,36px); letter-spacing:.14em; }
@@ -471,8 +477,8 @@ html,body { margin:0; background:#030818; color:#edfaff; }
   .flight-message { width:min(90%,340px); bottom:2%; }
 }
 @media (max-height:500px) {
-  #view-game.in-flight { overflow-y:auto; }
-  #view-game.in-flight .flight-stage { min-height:250px; }
+  #view-game.in-flight:not(.touch) { overflow-y:auto; }
+  #view-game.in-flight:not(.touch) .flight-stage { min-height:250px; }
   .flight-header { padding-block:4px; }
   .flight-header h1 { font-size:22px; }
   .flight-nav { padding-block:3px; }
@@ -480,6 +486,101 @@ html,body { margin:0; background:#030818; color:#edfaff; }
   #view-game .flight-nav button { min-height:32px; padding-block:3px; }
   .flight-hud > div { padding-block:3px; }
 }
+
+/* ===== Mobile battle chrome (touch devices only) ===== */
+/* Compact mode: engaged when the visible viewport is short or the system
+   keyboard is open. Strips the heading/padding so the battlefield fits the
+   visible area and every enemy tag stays on-screen. */
+#view-game.touch.compact.in-flight #battle-heading,
+#view-game.touch.show-touchpad.in-flight #battle-heading { display:none; }
+#view-game.touch.show-touchpad.in-flight #main-nav { display:none; }
+#view-game.touch.show-touchpad.in-flight .flight-header p { display:none; }
+#view-game.touch.compact.in-flight .flight-stage { min-height:0; }
+#view-game.touch.compact.in-flight .flight-header { padding-block:2px; }
+#view-game.touch.compact.in-flight .flight-header h1 { font-size:17px; letter-spacing:.06em; }
+#view-game.touch.compact.in-flight .flight-header p { display:none; }
+#view-game.touch.compact.in-flight .flight-nav { padding-block:2px; gap:3px; }
+#view-game.touch.compact.in-flight #main-nav { display:none; }
+/* Keep the HUD to a single tight row (never let it wrap into a tall column). */
+#view-game.touch.compact.in-flight .flight-hud {
+  padding-block:1px; grid-template-columns:none;
+  display:flex; flex-wrap:nowrap; align-items:center; gap:4px; overflow:hidden;
+}
+#view-game.touch.compact.in-flight .flight-hud > div {
+  padding:1px 4px; flex:0 1 auto; min-width:0; gap:3px;
+}
+#view-game.touch.compact.in-flight .flight-hud small { font-size:10px; }
+#view-game.touch.compact.in-flight .flight-hud strong { font-size:14px; }
+#view-game.touch.compact.in-flight .flight-hud meter { display:none; }
+#view-game.touch.compact.in-flight :is(#flight-keyboard-note,#flight-next-key,#flight-lock-hint,#cl-wave) { display:none; }
+#view-game.touch.compact.in-flight :is(.flight-header,.flight-nav) :is(button,select) { min-height:30px; padding-block:2px; }
+/* Shrink enemy tags so several fit inside the reduced battlefield. */
+#view-game.touch.compact.in-flight .flight-tag { padding:1px 5px; gap:1px; }
+#view-game.touch.compact.in-flight .flight-tag:not(.locked) strong { font-size:20px; -webkit-text-stroke-width:2px; }
+#view-game.touch.compact.in-flight .flight-tag .target-step { font-size:15px; }
+#view-game.touch.compact.in-flight .flight-tag .target-step.tone { font-size:17px; }
+#view-game.touch.compact.in-flight .flight-tag .target-typing { font-size:15px; padding-top:1px; }
+/* Landscape phones are the tightest case: minimise header + target height. */
+#view-game.touch.landscape-compact.in-flight .flight-header { padding-block:1px; }
+#view-game.touch.landscape-compact.in-flight .flight-header h1 { font-size:13px; }
+#view-game.touch.landscape-compact.in-flight #flight-crumbs { display:none; }
+#view-game.touch.landscape-compact.in-flight .flight-tag.passage .target-line { font-size:17px; max-height:1.55em; }
+#view-game.touch.landscape-compact.in-flight .flight-tag:not(.locked) strong { font-size:18px; }
+
+/* On-screen zhuyin keypad for raw (鍵位) battles — flex:none so the stage
+   shrinks to fit above it and tags are never covered. */
+#flight-touchpad {
+  flex:none; display:none; flex-direction:column; gap:4px;
+  padding:5px 4px calc(5px + env(safe-area-inset-bottom));
+  background:#04101fF2; border-top:1px solid var(--rim,#4cded76b);
+  user-select:none; -webkit-user-select:none; touch-action:manipulation;
+  font-family:system-ui;
+}
+#view-game.show-touchpad #flight-touchpad { display:flex; }
+/* On a tall portrait phone the keypad stays an overlay above the bottom edge, so the
+   battlefield (and ship sizes) keep their original proportions. Only when the visible
+   area is short does the keypad take its own row and shrink the stage. */
+#view-game.touch.show-touchpad:not(.compact) #flight-touchpad {
+  position:fixed; left:0; right:0; bottom:0; z-index:9;
+}
+#view-game.show-touchpad #flight-keyboard-note { display:none; }
+#view-game.touch.compact.in-flight #attack-readout { bottom:auto; top:4px; left:6px; padding:2px 7px; font-size:12px; }
+#view-game.touch.show-touchpad.in-flight #attack-readout { bottom:auto; top:4px; }
+#flight-touchpad .tk-row { display:flex; gap:4px; justify-content:center; }
+#flight-touchpad .tk {
+  flex:1 1 0; min-width:0; min-height:40px; padding:2px;
+  display:flex; align-items:center; justify-content:center;
+  font-size:19px; font-weight:800; line-height:1;
+  color:#eafcff; background:#123047; border:1px solid #2f6b84; border-radius:7px;
+  cursor:pointer; -webkit-tap-highlight-color:transparent;
+}
+#flight-touchpad .tk:active { background:#1d4e6b; }
+#flight-touchpad .tk.tone { color:#ffd98a; }
+#flight-touchpad .tk.next { background:#fff7ca; color:#10243a; border-color:#f8bc51; box-shadow:0 0 10px #ffce6b; }
+#flight-touchpad .tk-space { flex:3 1 0; font-size:14px; color:#bfe9ff; }
+#flight-touchpad .tk-sys {
+  flex:1.4 1 0; font-size:13px; font-weight:700; color:#cdeefb;
+  background:#0b2233; border-color:#3a6b84;
+}
+#flight-touchpad .tk-sys[aria-pressed="true"] { background:#1d4e6b; color:#eafcff; }
+#flight-touchpad .tk-foot { gap:5px; }
+@media (max-height:430px) {
+  #flight-touchpad .tk { min-height:34px; font-size:16px; }
+  #flight-touchpad { padding-block:3px; gap:3px; }
+}
+
+/* Touch-friendly targeting: tapping an enemy tag locks it. */
+#view-game.touch .flight-tag { pointer-events:auto; }
+#view-game.touch .flight-tag :is(strong,.target-step,.target-typing,.target-line) { pointer-events:none; }
+/* Floating "release lock" button replaces the Tab key on touch. */
+#flight-release-lock {
+  position:absolute; z-index:8; right:8px; bottom:8px; display:none;
+  min-width:44px; min-height:44px; padding:6px 12px;
+  font-size:14px; font-weight:800; color:#06131f;
+  background:#ffe08a; border:1px solid #ffb347; border-radius:10px;
+  box-shadow:0 2px 10px #0008;
+}
+#view-game.touch.show-release #flight-release-lock { display:inline-flex; align-items:center; }
 
 /* Flight instrumentation and glass surfaces. */
 #view-game {
@@ -4024,6 +4125,14 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
       return this.last;
     }
   }
+  // A device is treated as "touch" (and gets the mobile battle chrome) when the
+  // primary pointer is coarse, or it has touch points on a narrow screen. Desktop
+  // (pointer:fine, no touch) and touch laptops on wide screens are unaffected.
+  const coarsePointer = matchMedia("(pointer: coarse)");
+  function isTouchFlight() {
+    return coarsePointer.matches ||
+      (navigator.maxTouchPoints > 0 && matchMedia("(max-width: 820px)").matches);
+  }
   const practiceBags=new Map();
   function practiceBag(key,items) {
     if(!practiceBags.has(key)) practiceBags.set(key,new QuestionBag(items,key));
@@ -4886,6 +4995,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
         <div id="flight-damage-vignette" aria-hidden="true"></div>
         <div id="attack-readout" hidden></div>
         <div class="flight-labels" id="flight-labels"></div>
+        <button id="flight-release-lock" type="button">放開鎖定</button>
         <input id="flight-input" aria-label="射擊輸入" tabindex="-1" disabled autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
         <p class="flight-sr-only" id="flight-status" role="status"></p>
         <div class="flight-warning" id="flight-warning" hidden>
@@ -4929,7 +5039,8 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
             <section id="flight-trend" class="sortie-trend" hidden></section>
           </div>
         </div>
-      </div>`;
+      </div>
+      <div id="flight-touchpad" aria-label="注音觸控鍵盤"></div>`;
     const canvas = $("flight-canvas");
     flight = {
       ctx:canvas.getContext("2d"), phase:"ready", panel:"bridge", time:0, motionTime:0, lastFrame:0,
@@ -4962,11 +5073,18 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
     size();
     new ResizeObserver(size).observe(canvas);
     const viewport = window.visualViewport;
-    viewport?.addEventListener("resize", () => {
-      flight.inputLayoutDirty = true;
+    const onViewportChange = () => {
       if ($("cl-input")) requestAnimationFrame(()=>$("cl-input")?.closest(".cl-target").scrollIntoView({block:"nearest"}));
-      $("view-game").style.setProperty("--viewport-height", viewport.scale === 1 ? viewport.height + "px" : "100dvh");
-    });
+      syncViewportMetrics();
+    };
+    viewport?.addEventListener("resize", onViewportChange);
+    // iOS pushes the page up (offsetTop) and scrolls the visual viewport when the
+    // keyboard opens — track scroll too so the view stays pinned to the visible area.
+    viewport?.addEventListener("scroll", onViewportChange);
+    window.addEventListener("resize", onViewportChange);
+    window.addEventListener("orientationchange", () => requestAnimationFrame(onViewportChange));
+    coarsePointer.addEventListener?.("change", onViewportChange);
+    syncViewportMetrics();
     syncFlightQuality();
     $("view-game").addEventListener("click",event => {
       const button = event.target.closest("button");
@@ -5690,7 +5808,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
     $("view-game").dataset.panel = "briefing";
     flightMessage(mission.title,"完成度與正確率各達 95% 即可過關。","開始任務");
     $("flight-result").innerHTML = `<p>練習內容　${esc(mission.hint)}</p>
-      <p>輸入方式　${mission.kind === "raw" ? "注音鍵位。請切到英文鍵盤。" : "中文輸入法"}</p>
+      <p>輸入方式　${mission.kind === "raw" ? (isTouchFlight() ? "注音鍵位。直接點畫面下方的注音鍵盤即可。" : "注音鍵位。請切到英文鍵盤。") : "中文輸入法"}</p>
       ${mission.kind === "boss" ? "<p class='brief-alert'>⚠ 母艦警示 · 逐字輸入句子以破除裝甲。</p>" : ""}
       ${Object.hasOwn(TOPIC_FIELDS,mission.type) && mission.kind !== "boss" ? topicPicker("brief-topic") : ""}
       <p>歷史最佳　${stars ? "★".repeat(stars) : "尚無星級紀錄"}</p>`;
@@ -6158,6 +6276,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
     clearFlightFeedback();
     $("view-game").classList.remove("in-flight");
     $("view-game").dataset.panel = panel;
+    syncTouchUI();
     syncFlightDifficulty();
     $("flight-hud").hidden = $("flight-warning").hidden = $("flight-message").hidden = true;
     const pane = $("flight-panel");
@@ -7442,6 +7561,31 @@ score 算盤蛛 近期戰役分數突破先前紀錄 記分小助手 積分獵�
   }
 
   function positionFlightPlate(enemy,x,y) {
+    // Touch: never let a tag spill below the (keyboard-reduced) battlefield.
+    if (flight.touchChrome && flight.canvasHeight) {
+      const tag = enemy.tag;
+      // Measure the unscaled plate; shrink it when it is taller than the (keyboard-reduced) battlefield.
+      const base = enemy.touchFitBase ?? (enemy.tagScale || 1);
+      const natural = tag.offsetHeight || (enemy.plate ? enemy.plate.bottom - enemy.plate.top : 0);
+      let scale = enemy.tagScale || 1;
+      if (natural && natural * base > flight.canvasHeight - 4) {
+        const fit = Math.max(.45, (flight.canvasHeight - 4) / natural);
+        if (enemy.touchFitBase === undefined) enemy.touchFitBase = base;
+        if (Math.abs(scale - fit) > .01) { tag.style.setProperty("--tag-scale", fit); enemy.tagScale = fit; flight.inputLayoutDirty = true; }
+        scale = fit;
+      } else if (enemy.touchFitBase !== undefined) {
+        scale = enemy.touchFitBase; enemy.touchFitBase = undefined;
+        tag.style.setProperty("--tag-scale", scale); enemy.tagScale = scale;
+      }
+      const h = natural * scale;
+      const maxY = flight.canvasHeight - h - 2;
+      y = Math.min(y, Math.max(0, maxY));
+      y = Math.max(0, y);
+      if (enemy.plate && Math.round(enemy.plate.top) !== Math.round(y)) {
+        const ph = h || (enemy.plate.bottom - enemy.plate.top);
+        enemy.plate.top = y; enemy.plate.bottom = y + ph; enemy.plate.y = y + ph / 2;
+      }
+    }
     if (enemy.tagX !== x) {
       enemy.tagX = x;
       enemy.tag.style.setProperty("--x",x+"px");
@@ -7674,11 +7818,12 @@ score 算盤蛛 近期戰役分數突破先前紀錄 記分小助手 積分獵�
     const input = $("flight-input");
     input.disabled = false;
     resetFlightInput("enable");
-    input.inputMode = g.raw && !matchMedia("(pointer: coarse)").matches ? "none" : "text";
+    syncRawInputMode();
     input.lang = g.raw ? "en" : "zh-Hant";
     input.placeholder = g.raw ? "在這裡輸入注音" : "在這裡輸入中文";
     input.setAttribute("aria-label",g.raw ? "注音射擊輸入" : "中文射擊輸入");
     paintNextKey();
+    syncTouchUI();
     focusFlightInput();
     flightStatus(g.mission.title + " · " + (g.raw ? "依鍵位出擊，請切到英文鍵盤。" :
       g.passage ? "依序輸入反白的文字及標點。" : "送出敵艦上的中文字即可射擊。"));
@@ -7689,6 +7834,7 @@ score 算盤蛛 近期戰役分數突破先前紀錄 記分小助手 積分獵�
     const next = g.phase === "active" && g.raw ? g.lock?.codes[g.lock.rawOffset] : undefined;
     const hint = $("flight-next-key");
     hint.hidden = !next;
+    paintTouchpad();
     if (!next) {
       hint.textContent = "";
       return;
@@ -7714,6 +7860,122 @@ score 算盤蛛 近期戰役分數突破先前紀錄 記分小助手 積分獵�
     paintNextKey();
     paintFlightTyped();
     if (g.composing) pinFlightPlate(enemy);
+    syncTouchUI();
+  }
+
+  // ---- Mobile battle chrome: on-screen zhuyin pad, lock release, viewport fit ----
+  function syncRawInputMode() {
+    const g = flight;
+    const input = $("flight-input");
+    if (!input) return;
+    const touch = isTouchFlight();
+    const useSystem = touch && g.raw && store.settings.rawSystemKeyboard === true;
+    if (g.raw) {
+      // Suppress the OS keyboard so the on-screen pad (or a physical keyboard)
+      // drives raw battles; only switch to "text" when the player opts in.
+      input.inputMode = useSystem ? "text" : "none";
+      input.readOnly = touch && !useSystem;
+    } else {
+      input.inputMode = "text";
+      input.readOnly = false;
+    }
+  }
+
+  function buildTouchpad() {
+    const pad = $("flight-touchpad");
+    if (!pad || pad.dataset.built) return;
+    pad.dataset.built = "1";
+    // 大千式排列：逐列取出帶注音的鍵。
+    for (const row of KEY_LAYOUT) {
+      const keys = row.filter(entry => entry[3]);
+      if (!keys.length) continue;
+      const rowEl = document.createElement("div");
+      rowEl.className = "tk-row";
+      for (const [code,,,zhuyin] of keys) {
+        const key = document.createElement("button");
+        key.type = "button";
+        key.className = "tk" + (/[ˇˋˊ˙]/.test(zhuyin) ? " tone" : "");
+        key.dataset.code = code;
+        key.textContent = zhuyin;
+        rowEl.appendChild(key);
+      }
+      pad.appendChild(rowEl);
+    }
+    const foot = document.createElement("div");
+    foot.className = "tk-row tk-foot";
+    const sys = document.createElement("button");
+    sys.type = "button"; sys.className = "tk tk-sys"; sys.id = "touchpad-system";
+    sys.textContent = "系統鍵盤";
+    const space = document.createElement("button");
+    space.type = "button"; space.className = "tk tk-space"; space.dataset.code = "Space";
+    space.textContent = "一聲（空白）";
+    foot.append(sys, space);
+    pad.appendChild(foot);
+    // pointerdown + preventDefault keeps the hidden input focused and stops the
+    // OS keyboard from popping up over the battlefield.
+    pad.addEventListener("pointerdown", event => {
+      const key = event.target.closest(".tk");
+      if (!key) return;
+      event.preventDefault();
+      if (key.id === "touchpad-system") { toggleSystemKeyboard(); return; }
+      if (key.dataset.code) fireRaw(key.dataset.code);
+    });
+  }
+
+  function toggleSystemKeyboard() {
+    store.settings.rawSystemKeyboard = !store.settings.rawSystemKeyboard;
+    saveStore();
+    syncRawInputMode();
+    syncTouchUI();
+    const input = $("flight-input");
+    if (store.settings.rawSystemKeyboard) input.focus({preventScroll:true});
+    else focusFlightInput();
+  }
+
+  function paintTouchpad() {
+    const pad = $("flight-touchpad");
+    if (!pad || !pad.dataset.built) return;
+    const g = flight;
+    const next = g.phase === "active" && g.raw && g.lock?.codes ? g.lock.codes[g.lock.rawOffset] : undefined;
+    for (const key of pad.querySelectorAll(".tk")) {
+      key.classList.toggle("next", !!next && key.dataset.code === next);
+    }
+  }
+
+  function syncTouchUI() {
+    const vg = $("view-game");
+    if (!vg) return;
+    const touch = isTouchFlight();
+    vg.classList.toggle("touch", touch);
+    const g = flight;
+    if (g) g.touchChrome = touch;
+    const messageOpen = !$("flight-message").hidden;
+    const inBattle = touch && g && g.phase === "active" && !messageOpen &&
+      vg.classList.contains("in-flight") && vg.dataset.panel === "battle";
+    const showPad = Boolean(inBattle && g.raw && store.settings.rawSystemKeyboard !== true);
+    if (showPad) buildTouchpad();
+    vg.classList.toggle("show-touchpad", showPad);
+    vg.classList.toggle("show-release", Boolean(touch && g && g.phase === "active" && g.lock && !messageOpen));
+    const sys = $("touchpad-system");
+    if (sys) sys.setAttribute("aria-pressed", String(store.settings.rawSystemKeyboard === true));
+    paintTouchpad();
+  }
+
+  function syncViewportMetrics() {
+    const vg = $("view-game");
+    if (!vg) return;
+    const vv = window.visualViewport;
+    const exact = vv && vv.scale === 1;
+    const h = exact ? vv.height : window.innerHeight;
+    vg.style.setProperty("--viewport-height", exact ? h + "px" : "100dvh");
+    vg.style.setProperty("--vv-offset-top", (vv ? vv.offsetTop : 0) + "px");
+    const touch = isTouchFlight();
+    const kbOpen = Boolean(exact && (window.innerHeight - vv.height) > 110);
+    const landscape = window.innerWidth > window.innerHeight;
+    vg.classList.toggle("compact", touch && (kbOpen || h < 520));
+    vg.classList.toggle("landscape-compact", touch && landscape && h < 450);
+    if (flight) flight.inputLayoutDirty = true;
+    syncTouchUI();
   }
 
   function resetFlightInput(reason) {
@@ -7807,6 +8069,25 @@ score 算盤蛛 近期戰役分數突破先前紀錄 記分小助手 積分獵�
     });
     stage.addEventListener("click", event => {
       if (isStageSurface(event.target)) focusFlightInput();
+    });
+    // Touch: tap an enemy tag to lock it (replaces keyboard targeting).
+    $("flight-labels").addEventListener("click", event => {
+      if (!isTouchFlight() || flight.phase !== "active") return;
+      const tag = event.target.closest(".flight-tag");
+      if (!tag) return;
+      const enemy = flight.enemies.find(item => item.tag === tag);
+      if (!enemy || enemy === flight.lock) return;
+      if (flight.composing) return; // never disturb an in-progress IME composition
+      setFlightLock(enemy);
+      focusFlightInput();
+    });
+    // Touch: on-screen "release lock" button replaces the Tab key.
+    $("flight-release-lock").addEventListener("click", () => {
+      if (!flight.lock) return;
+      resetFlightInput("release");
+      showToast("已釋放鎖定");
+      flightStatus("已釋放鎖定");
+      focusFlightInput();
     });
     document.addEventListener("focusout", () => {
       requestAnimationFrame(() => {
@@ -8814,6 +9095,7 @@ score 算盤蛛 近期戰役分數突破先前紀錄 記分小助手 積分獵�
     $("flight-result").hidden = $("flight-next").hidden = $("flight-share").hidden = $("flight-trend").hidden = true;
     $("flight-message").hidden = false;
     syncFlightNavigation();
+    syncTouchUI();
   }
 
   function switchReactionScore(ms) {
@@ -12918,6 +13200,7 @@ score 算盤蛛 近期戰役分數突破先前紀錄 記分小助手 積分獵�
     let smokeCloud, shield, enemyBeam, damageAge, fxTime, smokeCursor;
     let chipPose;
     let ringTexture, cornersTexture, perfSum, perfFrames, automaticLow;
+    let slowSum, slowFrames, slowWall = 0;
     let flameStart, flameEnd;
 
     function particleCloud(count,size,blending) {
@@ -14088,6 +14371,19 @@ score 算盤蛛 近期戰役分數突破先前紀錄 記分小助手 積分獵�
           perfSum = perfFrames = 0;
         }
       }
+      // Touch devices already run low by default; if they still can't sustain frames,
+      // drop to the 2D canvas renderer so the battle stays playable.
+      // Measure real wall-clock frame time (debug/test stepping advances a synthetic clock).
+      const wallNow = performance.now();
+      const wallDt = slowWall ? (wallNow - slowWall) / 1000 : 0;
+      slowWall = wallNow;
+      if (!paused && low && isTouchFlight() && window.__flightQuality.preference === "auto" && g.phase === "active" && wallDt > 0 && wallDt < .5) {
+        slowSum += wallDt;
+        if (++slowFrames >= 90) {
+          if (slowSum/slowFrames > 1/30) { fallbackFlight3d(); return false; }
+          slowSum = slowFrames = 0;
+        }
+      }
       ordered.length = 0;
       const closest = nearestEnemy(enemy => enemy.entry === 1);
       for (const [enemy,ship] of ships) updateEnemy(enemy,ship,g,dt,damping,reduced,closest);
@@ -14363,6 +14659,7 @@ score 算盤蛛 近期戰役分數突破先前紀錄 記分小助手 積分獵�
     function reset() {
       paused = false;
       recoil = shake = yaw = bank = fxTime = perfSum = perfFrames = smokeCursor = 0;
+      slowSum = slowFrames = 0; slowWall = 0;
       pilot.reset(); chase.reset();
       accumulator=substeps=steps=trauma=chase.zoomRate=fragmentCursor=0;
       dustKick.fill(0);
