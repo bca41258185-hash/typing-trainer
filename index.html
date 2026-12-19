@@ -1247,12 +1247,11 @@ html,body { margin:0; background:#030818; color:#edfaff; }
 .cl-next { margin:14px auto; text-align:center }
 #view-game .cl-next button { max-width:100%; white-space:normal; padding:12px; font-size:16px; border-radius:8px }
 .cl-heat>div { display:flex; gap:3px; max-width:620px; margin:4px auto; justify-content:center }
-.cl-heat span { width:8.5%; text-align:center; border-radius:5px; background:#061427; border-bottom:2px solid var(--signal); font-size:18px; color:var(--signal) }
+.cl-heat :is(span,.cl-zone) { width:8.5%; text-align:center; border-radius:5px; background:#061427; border-bottom:2px solid var(--signal); font-size:18px; color:var(--signal) }
 .cl-heat span.cl-good { background:rgba(13,191,126,.28); color:#adffe1 }
 .cl-heat span.cl-fair { background:rgba(255,183,20,.28); color:#ffebae }
 .cl-heat span.cl-warn { background:rgba(255,68,59,.32); color:#ffd2c9 }
-.cl-heat span small { display:block; color:inherit; font:12px/1.6 monospace; letter-spacing:0 }
-.cl-heat>div:last-child span { width:46% }
+.cl-heat :is(span,.cl-zone) small { display:block; color:inherit; font:12px/1.6 monospace; letter-spacing:0 }
 .cl-scan>div,.cl-compare>div { background:#071933; border-radius:8px; padding:10px }
 .cl-scan { margin-top:12px; grid-template-columns:repeat(2,minmax(0,1fr)) }
 .cl-scan .cl-line { margin:0; border:0 }
@@ -1260,7 +1259,7 @@ html,body { margin:0; background:#030818; color:#edfaff; }
 @media(max-width:920px) {
   .cl-wrap .cl-card { grid-template-columns:minmax(0,1fr) }
   .cl-officer .crew { width:48px }
-  .cl-heat span small { font-size:10px }
+  .cl-heat :is(span,.cl-zone) small { font-size:10px }
 }
 @media(max-width:600px) {
   .cl-scan,.cl-skills { grid-template-columns:minmax(0,1fr) }
@@ -1411,10 +1410,86 @@ html,body { margin:0; background:#030818; color:#edfaff; }
   .bridge-links { margin-bottom:6px }
   #home-status h3 small { display:block; width:100% }
 }
+#view-game[data-home=true] #flight-guide { display:none }
+#view-game #flight-guide,#view-game #finger-toggle,#view-game .cl-heat button,#finger-close {
+  flex:none; white-space:nowrap; padding:5px 10px; min-height:34px; border-radius:8px;
+  border:1px solid #437486; background:#102c43; color:#aafff6; font-size:14px;
+}
+#view-game #flight-panel .bridge-hero [data-finger-guide] { margin:6px 0 0 5px; padding-inline:12px; color:#adfff8 }
+#finger-guide { width:min(96vw,790px); max-width:none; max-height:94dvh; overflow:auto; padding:0; border:1px solid #47899c;
+  border-radius:16px; color:#e3fbff; background:#091b30; box-shadow:0 20px 80px #0009 }
+#finger-guide::backdrop { background:#010914cf }
+#finger-guide article { padding:clamp(6px,2vw,22px) }
+#finger-guide header { position:sticky; top:0; z-index:2; background:#091b30; padding-block:4px; display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:14px }
+#finger-guide strong { margin-right:auto; font-size:clamp(16px,3vw,22px) }
+#finger-guide label { font-size:14px }
+#finger-info { display:block; padding:10px; background:#112f46; border-radius:8px; color:#acfff6; line-height:1.6; overflow-wrap:anywhere }
+.fg-row { display:flex; justify-content:center; gap:2px; margin-bottom:3px }
+.fg-key { position:relative; flex:1; min-width:0; display:grid; place-items:center;
+  height:clamp(39px,6vw,52px); border:0; border-radius:5px; padding:6px 0 0;
+  background:var(--tone); color:#0a2034; font:bold clamp(14px,3vw,23px)/1 system-ui }
+.fg-key.split { margin-left:clamp(1px,.6vw,6px) }
+.fg-key.wide { flex:1.55; font-size:clamp(9px,2vw,15px); padding:0 }
+.fg-row .fg-key:only-child { max-width:42%; font-size:14px }
+.fg-key small { position:absolute; top:2px; left:3px; font: bold clamp(9px,1.6vw,13px)/1 monospace }
+.no-letters .fg-key small { display:none }
+.fg-key i { position:absolute; bottom:2px; width:5px; height:5px; background:currentColor; border-radius:50% }
+.fg-hands { display:block; margin:8px auto; width:min(100%,455px); fill:#102435; font:bold 23px system-ui; text-anchor:middle }
+.fg-hands rect { fill:var(--tone) }
+#finger-guide g { cursor:pointer }
+.fg-key.lit,.fg-hands .lit rect { background:#65fff1; fill:#65fff1; box-shadow:inset 0 0 0 2px white; stroke:white; stroke-width:2; filter:drop-shadow(0 0 3px #12ffd5) }
+#finger-hint { flex:none; display:grid; align-items:center; justify-content:center; column-gap:16px; background:#061527; border-top:1px solid #30546b; padding:4px }
+#finger-hint:has(#finger-mini:not([hidden])) { grid-template-columns:minmax(0,540px) min(29%,230px) }
+#finger-hint aside { grid-row:1; text-align:center }
+#finger-hint:has(#finger-mini:not([hidden])) aside { grid-column:2 }
+#finger-toggle { padding:4px 10px; font-size:14px; line-height:20px }
+#finger-target { display:block; margin-top:3px; font-size:15px; line-height:20px; color:#80fff3; font-weight:bold }
+#finger-mini:not([hidden]) { display:contents }
+#finger-mini .fg-board { grid-area:1 / 1 / 3 / 2; min-width:0 }
+#finger-mini .fg-row { margin:2px 0 }
+#finger-mini .fg-key { height:26px; font-size:17px; padding:0 0 0 8px }
+#finger-mini .fg-key.lit { background:#007269; color:white; z-index:1 }
+#finger-mini .wide { padding:0; font-size:11px }
+#finger-mini small { left:2px; top:2px; font-size:12px }
+#finger-mini i { width:3px; height:3px; bottom:1px }
+
+#finger-mini .split { margin-left:3px }
+#finger-mini .fg-hands { grid-column:2; grid-row:2; width:100%; margin:0 auto }
+#finger-mini g[data-finger]:not(.lit) rect { opacity:.82 }
+#finger-mini .lit rect { stroke-width:5 }
+#view-game:not(.in-flight) #finger-hint,#view-game.touch #finger-hint { display:none }
+@media(max-width:800px),(max-height:590px) { #finger-hint { display:none } }
+#view-game .cl-heat button[aria-pressed=true] { background:#91f7e8; color:#062335 }
+.cl-heat .cl-zone { background:var(--tone); color:#061527; min-width:0 }
+.cl-heat>div.cl-fingers { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr)); gap:6px }
+.cl-fingers b { border-left:4px solid var(--tone); padding-left:6px; font-size:14px }
+.cl-heat>div.cl-space :is(span,.cl-zone) { width:46% }
+@media(max-width:540px) {
+  #view-game .flight-navigation :is(#flight-back,#flight-guide,#sound-toggle) { padding-inline:4px; font-size:13px }
+  #view-game #flight-panel .bridge-hero :is(button.bridge-clinic,button.btn-primary,button[data-finger-guide]) { margin:4px 0; padding-inline:7px; font-size:14px }
+  #view-game .bridge-hero kbd { display:none }
+  .fg-row { gap:1px }
+  .fg-key.split { margin-left:1px }
+  .fg-key i { width:4px; height:4px }
+  #finger-guide header { gap:3px }
+  #finger-guide label { font-size:12px }
+  .cl-heat>div { gap:1px }
+  .cl-heat span { min-width:0 }
+}
 </style>
 </head>
 <body>
 <main id="view-game"></main>
+<dialog id="finger-guide" aria-labelledby="finger-title">
+  <article>
+    <header><strong id="finger-title">十指盲打指法圖</strong>
+      <label><input type="checkbox" id="finger-letters" checked>顯示英文／數字</label>
+      <button id="finger-close" aria-label="關閉指法圖" autofocus>✕</button>
+    </header>
+    <div id="finger-chart"></div>
+    <output id="finger-info"></output>
+  </article>
+</dialog>
 <script id="three-lib">/* three.js r149 (MIT) */
 /**
  * @license
@@ -1475,6 +1550,133 @@ html,body { margin:0; background:#030818; color:#edfaff; }
       ["KeyN","N","","ㄙ"],["KeyM","M","","ㄩ"],["Comma",",","<","ㄝ"],["Period",".",">","ㄡ"],["Slash","/","?","ㄥ"],["ShiftRight","Shift","",""]
     ]
   ];
+
+  const fingerNames = {lp:"左小指",lr:"左無名指",lm:"左中指",li:"左食指",ri:"右食指",rm:"右中指",rr:"右無名指",rp:"右小指",th:"拇指"};
+  const fingerHome = {lp:"A",lr:"S",lm:"D",li:"F",ri:"J",rm:"K",rr:"L",rp:";",th:"空白鍵"};
+  const guideRows = [...KEY_LAYOUT,[["Space","空白鍵","","一聲"]]];
+  const fingerHintKey = "typing-trainer:finger-hint";
+  let fingerEnabled = true;
+  try { fingerEnabled = localStorage.getItem(fingerHintKey)!=="off"; } catch {}
+
+  function fingerBoard(interactive) {
+    const tag = interactive ? "button" : "span";
+    return guideRows.map(row=>`<div class="fg-row">${row.map(([code,label,,symbol],i)=>{
+      const id=FINGER[code], wide=label.length>1;
+      const split=i && FINGER[row[i-1][0]]!==id;
+      return `<${tag} data-code="${code}" data-finger="${id}" style="--tone:var(--finger-${id})"
+        class="fg-key${split?" split":""}${wide?" wide":""}" title="${fingerNames[id]} · ${code==="Enter"?"Enter":label}">
+        ${code==="Space"?"一聲 空白鍵":symbol || (code==="Enter"?"Enter":label)}${symbol&&!wide?`<small>${label}</small>`:""}
+        ${["KeyF","KeyJ"].includes(code)?"<i></i>":""}</${tag}>`;
+    }).join("")}</div>`).join("");
+  }
+
+  function fingerHands(interactive) {
+    function digit(id,x,y,h,angle=0) {
+      return `<g data-finger="${id}" style="--tone:var(--finger-${id})" transform="translate(${x} ${y}) rotate(${angle})"
+        ${interactive?`role="button" tabindex="0" aria-label="${fingerNames[id]}"`:""}>
+        <rect x="-16" width="32" height="${h}" rx="16"/>
+        <text x="0" y="28" fill="#061527" stroke="var(--tone)" stroke-width="2" paint-order="stroke">${id==="th"?"拇":fingerHome[id]}</text>
+        ${["li","ri"].includes(id)?'<circle cx="0" cy="41" r="5" fill="#061527" stroke="white" stroke-width="2"/>':""}</g>`;
+    }
+    return `<svg class="fg-hands" viewBox="0 0 520 198" aria-label="左右手基準鍵">
+      ${[false,true].map(right=>{
+        const x=n=>right?520-n:n;
+        return `<path transform="translate(${right?520:0} 0) scale(${right?-1:1} 1)" fill="#25445b" stroke="#6392a8"
+          d="M28 85 Q28 74 44 74 H164 Q179 74 182 98 L196 121 Q192 145 157 165 H68 Q28 148 28 85Z"/>
+          ${["p","r","m","i"].map((f,i)=>digit((right?"r":"l")+f,x(44+i*39),[43,16,4,20][i],[62,85,96,84][i])).join("")}
+          ${digit("th",x(229),85,79,right?-39:39)}`;
+      }).join("")}
+      <g fill="#e9ffff">
+        <text x="105" y="190">左手</text>
+        <text x="260" y="190">空白鍵</text>
+        <text x="415" y="190">右手</text>
+      </g></svg>`;
+  }
+
+  function selectFinger(id) {
+    const guide=$("finger-guide");
+    guide.querySelectorAll("[data-finger]").forEach(el=>{
+      const on=el.dataset.finger===id;
+      el.classList.toggle("lit",on);
+      el.setAttribute("aria-pressed",String(on));
+    });
+    const keys=guideRows.flat().filter(([code])=>FINGER[code]===id)
+      .map(([code,label,,symbol])=>code==="Enter"?"Enter":symbol?symbol+"("+label+")":label);
+    $("finger-info").textContent=`${fingerNames[id]} · 基準鍵 ${fingerHome[id]} · ${keys.join(" ")}`;
+  }
+
+  function bindFingerGuide() {
+    const guide=$("finger-guide");
+    $("finger-chart").innerHTML=fingerBoard(true)+fingerHands(true);
+    $("finger-mini").innerHTML='<div class="fg-board">'+fingerBoard(false)+'</div>'+fingerHands(false);
+    selectFinger("li");
+    $("finger-letters").onchange=e=>guide.classList.toggle("no-letters",!e.target.checked);
+    $("finger-close").onclick=()=>guide.close();
+    guide.onclick=e=>{
+      if (e.target===guide) guide.close();
+      const item=e.target.closest("[data-finger]");
+      if (item) selectFinger(item.dataset.finger);
+    };
+    // Keep global shortcuts and the clinic's raw key listener outside the dialog.
+    window.addEventListener("keydown",e=>{
+      if (!guide.open) return;
+      e.stopPropagation();
+      const digit=e.target.closest("g[data-finger]");
+      if (e.key==="Escape") {
+        e.preventDefault();
+        guide.close();
+      } else if (digit && ["Enter"," "].includes(e.key)) {
+        e.preventDefault();
+        selectFinger(digit.dataset.finger);
+      }
+    },true);
+    document.addEventListener("click",e=>{
+      if (e.target.closest("[data-finger-guide]")) guide.showModal();
+      const tab=e.target.closest("[data-heat]");
+      if (tab) {
+        const heat=tab.closest(".cl-heat");
+        heat.querySelectorAll("[data-heat]").forEach(b=>b.setAttribute("aria-pressed",String(b===tab)));
+        heat.querySelectorAll("[data-chart]").forEach(p=>p.hidden=p.dataset.chart!==tab.dataset.heat);
+      }
+    });
+    guide.onclose=()=>{
+      if (flight.phase==="active") focusFlightInput();
+    };
+    $("finger-toggle").onclick=()=>{
+      fingerEnabled=!fingerEnabled;
+      try { localStorage.setItem(fingerHintKey,fingerEnabled?"on":"off"); } catch {}
+      paintNextKey();
+      focusFlightInput();
+    };
+  }
+
+  function paintFingerHint(next) {
+    const bar=$("finger-hint");
+    bar.hidden=flight.phase!=="active" || !flight.raw;
+    if (bar.hidden) return;
+    $("finger-toggle").textContent="即時手指："+(fingerEnabled?"開":"關");
+    $("finger-toggle").setAttribute("aria-pressed",String(fingerEnabled));
+    $("finger-mini").hidden=$("finger-target").hidden=!fingerEnabled;
+    if (!fingerEnabled) return;
+    const id=FINGER[next];
+    $("finger-target").textContent=id ? fingerNames[id]+" → "+clinicSymbol(next)+" ("+(next==="Space"?"空白鍵":KEY_LABELS[next])+")" : "等待鎖定";
+    bar.querySelectorAll("[data-finger]").forEach(el=>el.classList.toggle("lit",
+      el.dataset.code ? el.dataset.code===next : el.dataset.finger===id));
+  }
+
+  function clinicFingers(units) {
+    const stats=Object.keys(fingerNames).map(id=>{
+      const symbols=Object.keys(CODE_TO_ZHUYIN).filter(code=>FINGER[code]===id).map(clinicSymbol);
+      let hits=0, errors=0;
+      for (const u of units) if (u.mode==="raw" && symbols.includes(u.x)) {
+        hits+=u.hits;
+        errors+=u.errors;
+      }
+      const rate=hits+errors>=5 ? hits/(hits+errors) : null;
+      return {id,symbols,rate,label:rate===null?"資料不足":Math.round(rate*100)+"%"};
+    });
+    return stats;
+  }
 
   const ZH_DAILY = [
     "今天天氣很好，下班後我想去公園散步。",
@@ -4999,6 +5201,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
       <header class="flight-header flight-navigation">
         <button id="flight-back" class="btn-ghost">← 返回（Esc）</button>
         <nav id="flight-crumbs" aria-label="目前位置"></nav>
+        <button id="flight-guide" data-finger-guide aria-label="開啟指法圖">指法圖</button>
         <div id="flight-tools">
 
           <button id="sound-toggle" class="btn-ghost" type="button" aria-pressed="false"></button>
@@ -5079,6 +5282,10 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
           </div>
         </div>
       </div>
+      <section id="finger-hint" hidden>
+        <aside><button id="finger-toggle"></button><output id="finger-target"></output></aside>
+        <div id="finger-mini" aria-hidden="true"></div>
+      </section>
       <div id="flight-touchpad" aria-label="注音觸控鍵盤"></div>`;
     const canvas = $("flight-canvas");
     flight = {
@@ -5192,6 +5399,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
       $("leave-confirm").close();
       navigateFlight(flight.leaveTarget,flight.returnPanel,true);
     };
+    bindFingerGuide();
     $("flight-back").onclick = backFlight;
     $("flight-return").onclick = () => {
       if (flight.mission?.run && flight.phase==="paused") return finishFlight();
@@ -5592,6 +5800,12 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
     if (tips.length<2 && d.mastered.length) tips.push([`已掌握「${d.mastered[0].x}」`,"已連對至少 5 次，可以減少複習了。"]);
     if (tips.length<2) tips.push(["挑戰連對 5 次","放慢第一輪的速度，第二輪再加速。"]);
     if (tips.length<2) tips.push(["偵察混淆鍵","完成遊戲診斷，找出容易按錯的鍵。"]);
+    const weakest=d.fingers.filter(f=>f.rate!==null).sort((a,b)=>a.rate-b.rate)[0];
+    if (weakest && weakest.rate<.95) {
+      const {id,label,symbols}=weakest;
+      tips.unshift([fingerNames[id]+" 正確率 "+label,id==="th"?"一聲用拇指輕按空白鍵，其他手指留在基準鍵。":
+        `負責 ${symbols.join(" ")}。每次按完先回到 ${fingerHome[id]}，再伸指找下一鍵。`]);
+    }
     const mode=(pair || pick || slow || weak || d.units[0])?.mode || (rows.at(-1)?.input==="raw"?"raw":"ime");
     return `<section class="cl-card"><div class="cl-officer">${crewPortrait(t)}<div><h3>艦員能力卡</h3><b>${esc(t.name)}</b></div></div>
       <div class="cl-skills">${ability("注音",raw)}
@@ -5610,14 +5824,29 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
       const hint=band==="none"?"資料不足":clinicPct(u);
       return `<span class="cl-${band}" title="${x} · ${hint}"><small>${label} ${mark}</small>${x}</span>`;
     }
-    return `<section class="cl-heat"><h3>注音鍵盤 · 正確率</h3>
-      <small><b class="cl-good">✓ 好 ≥95%</b>　<b class="cl-fair">• 普通 ≥85%</b>　<b class="cl-warn">! 待加強 &lt;85%</b>　– 不足 3 次</small>
-      ${KEY_LAYOUT.map(row=>`<div>${row.filter(k=>k[3]).map(([code,label,,x])=>key(x,label)).join("")}</div>`).join("")}
-      <div>${key("一聲","空白")}</div></section>`;
+    function zone(code,label,x) {
+      return `<div class="cl-zone" style="--tone:var(--finger-${FINGER[code]})"><small>${label}</small>${x}</div>`;
+    }
+    return `<section class="cl-heat"><h3>注音鍵盤</h3>
+      <nav aria-label="鍵盤分析">
+        <button data-heat="accuracy" aria-pressed="true">錯誤率</button>
+        <button data-heat="finger" aria-pressed="false">指法分區</button>
+      </nav>
+      <small data-chart="accuracy">每鍵正確率</small>
+      <small data-chart="accuracy"><b class="cl-good">✓ 好 ≥95%</b>　<b class="cl-fair">• 普通 ≥85%</b>　<b class="cl-warn">! 待加強 &lt;85%</b>　– 不足 3 次</small>
+      ${KEY_LAYOUT.map(row=>`<div data-chart="accuracy">${row.filter(k=>k[3]).map(([code,label,,x])=>key(x,label)).join("")}</div>`).join("")}
+      <div class="cl-space" data-chart="accuracy">${key("一聲","空白")}</div>
+      ${KEY_LAYOUT.map(row=>`<div data-chart="finger" hidden>${row.filter(k=>k[3]).map(([code,label,,x])=>zone(code,label,x)).join("")}</div>`).join("")}
+      <div class="cl-space" data-chart="finger" hidden>${zone("Space","空白","一聲")}</div>
+      <small data-chart="finger" hidden>手指正確率 · 累計滿 5 次顯示</small>
+      <div class="cl-fingers" data-chart="finger" hidden>${d.fingers.map(({id,label})=>
+        `<b style="--tone:var(--finger-${id})">${fingerNames[id]} · ${label}</b>`).join("")}</div>
+    </section>`;
   }
 
   function clinicReport() {
     const d = diagnoseClinic();
+    d.fingers=clinicFingers(d.units);
     const rows = clinic.sessions.filter(clinicCount);
     const last = rows.slice(-20);
     const line = (a,b)=>`<div class="cl-line"><span>${a}</span><b>${b}</b></div>`;
@@ -5756,6 +5985,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
   }
   document.addEventListener("keydown",e=>{
     if (clinicGame?.mode!=="raw" || e.isComposing || e.ctrlKey || e.altKey || e.metaKey) return;
+    if (e.target.closest("[data-finger-guide]") && e.code==="Space") return;
     const x = clinicSymbol(e.code);
     if (x) {
       e.preventDefault();
@@ -5883,6 +6113,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
     ).join('<span class="crumb-divider" aria-hidden="true">›</span>');
     $("flight-crumbs").scrollLeft = $("flight-crumbs").scrollWidth;
     $("flight-tools").hidden = active;
+    if (!active) $("finger-hint").hidden=true;
     $("flight-crumbs").hidden = atMenu;
     $("view-game").dataset.home = String(atMenu);
     $("flight-battle-actions").hidden = !active || !g.mission.endless;
@@ -6504,6 +6735,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
           <p class="campaign-progress">第 ${recommended+1}／${MISSIONS.length} 關　${esc(MISSIONS[recommended].title)}</p>
           <button class="btn-primary" data-mission="${recommended}">${recommended ? "繼續戰役" : "開始戰役"} <kbd>Enter</kbd></button>
           <button class="bridge-clinic btn-secondary" data-route="clinic">＋ 診療室</button>
+          <button class="btn-secondary" data-finger-guide aria-label="開啟指法圖">指法圖</button>
         </div>
         ${homeMarkup()}
         <div class="bridge-links">${modules.map(([route,title,description,action,color,path],i) =>
@@ -7942,6 +8174,7 @@ score 算盤蛛 近期戰役分數突破先前紀錄 記分小助手 積分獵�
     const g = flight;
     const next = g.phase === "active" && g.raw ? g.lock?.codes[g.lock.rawOffset] : undefined;
     const hint = $("flight-next-key");
+    paintFingerHint(next);
     hint.hidden = !next;
     paintTouchpad();
     if (!next) {
@@ -8161,6 +8394,7 @@ score 算盤蛛 近期戰役分數突破先前紀錄 記分小助手 積分獵�
   }
 
   function focusFlightInput() {
+    if ($("finger-guide").open) return;
     const input = $("flight-input");
     if (flight.phase === "active" && !flight.composing && !document.hidden &&
         !input.disabled && $("flight-message").hidden && document.activeElement !== input) {
@@ -8207,7 +8441,7 @@ score 算盤蛛 近期戰役分數突破先前紀錄 記分小助手 積分獵�
       if (flight.phase !== "ended" || $("flight-message").hidden || !["Enter"," "].includes(event.key)) return;
       // Suppress native activation even when a replay/next button still has focus.
       if ($("leave-confirm").open) return;
-      if (event.target.closest("[data-route],#flight-back,#flight-return")) return;
+      if (event.target.closest("[data-finger-guide],[data-route],#flight-back,#flight-return")) return;
       if (event.key === " " && event.target.closest(".title-tier-trigger,.title-tier-popover,.sortie-trend")) return;
       event.preventDefault();
       event.stopPropagation();
@@ -8227,7 +8461,7 @@ score 算盤蛛 近期戰役分數突破先前紀錄 記分小助手 積分獵�
         backFlight();
       }
       if (event.key === "Enter" && !event.isComposing && flight.phase !== "active" &&
-          !event.target.closest("[data-home-book],[data-home-start],[data-home-test],[data-clinic],[data-symbol],[data-route],#flight-back,#flight-return,#sound-toggle,input,select,textarea,[contenteditable],#map-view-toggle,#flight-share button,#flight-panel[data-view=map] .mission-node,#flight-panel[data-view=records] :is([data-route=map],.sortie-history-row,.sortie-history-detail button,.history-back,.sortie-trend button)")) {
+          !event.target.closest("[data-finger-guide],[data-heat],[data-home-book],[data-home-start],[data-home-test],[data-clinic],[data-symbol],[data-route],#flight-back,#flight-return,#sound-toggle,input,select,textarea,[contenteditable],#map-view-toggle,#flight-share button,#flight-panel[data-view=map] .mission-node,#flight-panel[data-view=records] :is([data-route=map],.sortie-history-row,.sortie-history-detail button,.history-back,.sortie-trend button)")) {
         const primary = [...$("view-game").querySelectorAll(".btn-primary")].find(button => button.offsetWidth && !button.disabled);
         if (primary) {
           event.preventDefault();
