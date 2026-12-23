@@ -1962,6 +1962,7 @@ html[data-art-style=cream] #view-game #flight-panel .ng-entry .ng-lang button[ar
 #flight-stage[data-lang=en] .flight-tag strong{font-family:ui-monospace,Consolas,monospace;letter-spacing:.06em;text-transform:none;white-space:pre}
 #flight-stage[data-lang=en] :is(.target-steps,.ng-weakbar,.ng-clinic,.ng-next){display:none!important}
 .ng-entry { position:absolute; right:5%; top:50%; transform:translateY(-50%); width:clamp(150px,15vw,224px); z-index:2; }
+.ng-entry.ng-lang-only .ng-lang { display:flex; width:100%; height:44px; margin:0; border:1px solid #6fe7ff66; border-radius:10px; overflow:hidden; background:#06122be0; }
 #ng-entry { position:relative; display:grid; justify-items:start; gap:7px; width:100%; min-height:0; padding:16px 16px 15px; text-align:left; cursor:pointer;
   color:#eafcff; background:#061025c9; border:1px solid transparent; border-radius:12px; box-shadow:0 10px 30px #0008; isolation:isolate; font:inherit; letter-spacing:.04em; }
 #ng-entry::before { content:""; position:absolute; inset:-1px; z-index:-1; border-radius:13px; padding:1.5px;
@@ -6377,6 +6378,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
   const EVO_MAX=3, EVO_COMBO=[0,6,15,26], EVO_WAVE=[0,2,4,Infinity], EVO_KILLS=[0,12,30,60];
   const EVO_UNFOLD=.45, EVO_GRACE=4, EVO_DROP_DELAY=1.2, EVO_OVERDRIVE=4, EVO_BEACON_GAP=[18,24];
   const EVO_LABELS=["EVO 0","EVO I","EVO II","EVO III · MAX"];
+  const evoLabel=(g,t)=>(g?.en?EVO_LABELS:["零階","一階","二階","三階 · 滿"])[t];
   function newEvo(){
     return {tier:0,floor:0,floorUntil:0,anim:[1,0,0,0],changedAt:-9,dropAt:null,graceUntil:0,
       overdriveUntil:0,beaconAt:null,beaconsHit:0,shockAt:-9,shockX:0,shockY:0,shockZ:0,
@@ -6400,16 +6402,22 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
   function paintEvo(g){
     const el=$("flight-evo"), e=g.evo;
     if(!el || !e) return;
+    const label=evoLabel(g,e.tier).replace(" · ","·");
+    if(el.lastElementChild.textContent!==label) el.lastElementChild.textContent=label;
     if(el.dataset.tier!==String(e.tier)){
       el.dataset.tier=e.tier;
-      el.lastElementChild.textContent=EVO_LABELS[e.tier].replace(" · ","·");
       if(!motionReduced.matches) el.animate({transform:["scale(1)","scale(1.2)","scale(1)"]},300);
     }
     el.style.setProperty("--evo",COMBO_COLORS[e.tier]);
     el.toggleAttribute("data-overdrive",!!evoOverdrive(g));
   }
   function evoBanner(g,text){
+    // 戰場中央不再跳出 EVO／OVERDRIVE 大字；只保留飛船實體變形與柔和光效。
     const el=$("evo-banner");
+    g.evo.bannerAt=-9; g.evo.bannerText="";
+    g.evoAnimation?.cancel(); el.hidden=true;
+    return;
+    
     g.evo.bannerAt=g.time; g.evo.bannerText=text;
     g.evoAnimation?.cancel();
     el.textContent=text; el.hidden=false;
@@ -6450,7 +6458,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
     const e=g.evo;
     e.beaconsHit++;
     if(e.tier<3) setEvoTier(g,e.tier+1,{reason:"beacon"});
-    else {g.score+=500; pilotCue("EVO MAX 刷新 +500"); evoCeremony(g,3,true);}
+    else {g.score+=500; pilotCue(g.en?"Max evolution refreshed +500":"滿階刷新 +500"); evoCeremony(g,3,true);}
     sound("beacon"); triggerOverdrive(g);
   }
   function spawnEvoBeacon(g,debug=true){
@@ -6700,6 +6708,12 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
     return settings.endlessInput === "raw" ? "raw" : settings.endlessInput === "sentence" && long ? "sentence" : "ime";
   }
   function startEndlessQuick() {
+    // 無盡模式（含封面按空白鍵）＝次世代架構完整體驗；依語言偏好進入中文／純英文 GEPT 模式。
+    if (typeof NG !== "undefined" && NG?.demo?.enter) {
+      const lang = NG.api.lang();
+      const result = NG.demo.enter(lang === "en" ? {lang:"en"} : {lang:"zh"});
+      if (result?.ok) return result;
+    }
     const settings = store.settings, input = quickInput();
     const time = Number(settings.endlessTime ?? 60);
     startFlight({id:"han", title:"無盡模式", kind:input === "raw" ? "raw" : "ime",
@@ -6708,8 +6722,8 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
       goal:Math.round(clamp(Number(settings.goalZh) || 40,1,300))});
   }
 
-  /* Settlement page: the only keyboard shortcut is holding Space for three seconds. */
-  const HOLD_MS = 3000;
+  /* Settlement page: the only keyboard shortcut is holding Space for one second. */
+  const HOLD_MS = 1000;
   const hold = {start:0, frame:0, latched:false};
   function onSettlement() {
     return flight?.phase === "ended" && !$("flight-message").hidden && !flight.returnAnim;
@@ -7066,7 +7080,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
     const low = Boolean(flight.low || automaticLow);
     $("view-game").dataset.quality = low ? "low" : "high";
     window.__flightQuality = {
-      preference, low, automaticLow, pixelRatio:low ? 1 : Math.min(devicePixelRatio || 1,1.5),
+      preference, low, automaticLow, pixelRatio:(preference === "low" ? 1 : Math.min(devicePixelRatio || 1,2)),
       starCount:flight.use3d ? renderer3d.starCount : low ? 108 : 264,
       antialias:flight.use3d && renderer3d.antialias, renderer:flight.use3d ? "webgl" : "canvas2d"
     };
@@ -7165,7 +7179,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
             <div id="flight-result" class="flight-result" hidden></div>
             <div class="flight-actions"><button id="flight-start"></button><button id="flight-next" hidden>下一關</button><button id="flight-return">返回</button></div>
             <p id="adaptive-note" hidden></p>
-            <div id="settle-hold" hidden><span role="progressbar" aria-label="長按空白鍵回首頁進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></span><small>長按空白鍵 3 秒回首頁</small></div>
+            <div id="settle-hold" hidden><span role="progressbar" aria-label="長按空白鍵回首頁進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></span><small>長按空白鍵 1 秒回首頁</small></div>
             <div id="flight-share" hidden>
               <div class="flight-actions">
                 <button type="button" class="btn-ghost" id="share-image">分享戰績</button>
@@ -7348,7 +7362,11 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
     };
     $("view-game").addEventListener("click", event => {
       const button = event.target.closest("[data-route]");
-      if (button && !button.disabled) navigateFlight(button.dataset.route);
+      if (button && !button.disabled) {
+        // 導覽列「無盡模式」直接開局次世代架構體驗。
+        if (button.dataset.route === "endless" && flight.phase === "ready") return startEndlessQuick();
+        navigateFlight(button.dataset.route);
+      }
     });
     $("flight-skip-warning").onclick = () => {
       dismissBossWarning();
@@ -8695,6 +8713,11 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
         Object.assign(store.settings, {endlessTime:duration, goalZh:goal, endlessInput:input});
         saveStore();
         const drill = type === "han" && input !== "raw" ? input === "sentence" ? "sentence" : "word" : type;
+        if (type === "han" && NG?.demo?.enter) {
+          const lang = NG.api.lang();
+          const r = NG.demo.enter(lang === "en" ? {lang:"en"} : {lang:"zh", mode:input === "raw" ? "raw" : "ime"});
+          if (r?.ok) return;
+        }
         startFlight({ id:type, title:type === "han" ? "無盡模式" : button.textContent,
           kind:type === "weak-keys" || input === "raw" ? "raw" : "ime",
           type:drill, endless:true, duration, goal });
@@ -16812,7 +16835,7 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
     const shots = [], wingShots = [], wrecks = [], smoke = [];
     let smokeCloud, shield, enemyBeam, damageAge, fxTime, smokeCursor;
     let chipPose;
-    let ringTexture, cornersTexture, perfSum, perfFrames, automaticLow;
+    let ringTexture, cornersTexture, perfSum, perfFrames, perfSlowRuns = 0, automaticLow;
     let slowSum, slowFrames, slowWall = 0;
     let flameStart, flameEnd;
 
@@ -18551,7 +18574,7 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
         canvas = container.querySelector("#flight-gl");
         overlay = container.querySelector("#flight-projection");
         ink = overlay.getContext("2d");
-        gpu = new T.WebGLRenderer({canvas,antialias:!low,alpha:false,powerPreference:"high-performance"});
+        gpu = new T.WebGLRenderer({canvas,antialias:store.settings.flightQuality !== "low",alpha:false,powerPreference:"high-performance"});
         canvas.addEventListener("webglcontextlost",contextLost);
         gpu.info.autoReset = false; // Count the scene and every post pass in a frame.
         gpu.outputEncoding = T.sRGBEncoding;
@@ -18670,7 +18693,7 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
       width = w; height = h; pixelRatio = ratio;
       // Scale only the expensive 3D pass on an overloaded device in Auto.
       // Text, targeting and effects keep the CSS-pixel projection. High stays native.
-      gpu.setPixelRatio(automaticLow&&flight.ng?ratio*.55:ratio);
+      gpu.setPixelRatio(ratio);
       gpu.setSize(w,h,false);
       if (post && !post.resize(canvas.width,canvas.height)) { post.dispose(); post=null; }
       inkPost?.resize(canvas.width,canvas.height);
@@ -19493,10 +19516,12 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
       if (!paused && !low && window.__flightQuality.preference === "auto" && g.phase === "active" && elapsed > 0) {
         perfSum += elapsed;
         if (++perfFrames === 60) {
-          if (perfSum/60 > .024) {
+          // 開局／切關的短暫波動不觸發；需連續兩個取樣窗都偏慢才進入省電細節。
+          const slow = perfSum/60 > .034 && g.time-(g.ng?.startedAt ?? 0) > 8;
+          perfSlowRuns = slow ? perfSlowRuns+1 : 0;
+          if (perfSlowRuns >= 2) {
             // Rebuild at the lower atlas size as well as reducing fill rate.
-            g.low=true;
-            if (!restart($("flight-stage"))) return false;
+            // 不重建 renderer（避免關閉反鋸齒），只降低粒子／背景細節。
             low = automaticLow = true;
             if(g.ng)width=0;
             for (const layer of extraLayers) layer.visible = false;
@@ -21861,7 +21886,7 @@ const WEAPONS={
       "大戰艦擊墜！":"Cruiser destroyed!","大戰艦":"Cruiser","主砲充能已打斷":"Main gun interrupted","主砲命中":"Main gun hit","主砲發射":"Main gun fired","主砲蓄力":"Main gun charging","打斷":"Interrupt","發射飛彈":"Missile launched","電漿彈命中":"Plasma hit","電漿彈已攔截":"Plasma intercepted","電漿彈接近！":"Plasma incoming!","電漿彈接近":"Plasma incoming",
       "敵艦即將撞擊！":"Collision warning!","敵艦撞擊":"Collision","敵艦通過航道。":"An enemy slipped past.","敵艦逼近！":"Enemy closing in!","未命中，請再輸入目前目標。":"Missed. Keep typing the current target.","裝甲":"Armor","切換反應":"Switch time","刷新":"renewed",
       "章節突破":"Chapter cleared","巨像破甲":"Boss phase broken","滿盾":"Full shield","項獎勵":" rewards","獎勵":"Reward","抵達":"Reached","天賦加分":"Talent bonus","天賦":"Talent","未選分支":"No branch","進化分支":"Evolution branch","升階":"Tier up",
-      "任務失敗・護盾耗盡":"Mission failed · shield lost","任務完成":"Mission complete","任務未完成":"Mission incomplete","分享戰績":"Share result","下載圖片":"Download image","複製挑戰":"Copy challenge","長按空白鍵 3 秒回首頁":"Hold space 3 s for home","長按空白鍵回首頁進度":"Hold-to-exit progress",
+      "任務失敗・護盾耗盡":"Mission failed · shield lost","任務完成":"Mission complete","任務未完成":"Mission incomplete","分享戰績":"Share result","下載圖片":"Download image","複製挑戰":"Copy challenge","長按空白鍵 1 秒回首頁":"Hold Space 1s to return home","長按空白鍵回首頁進度":"Hold-to-exit progress",
       "分裂體":"Drone","分裂":"Splitter","衝撞":"Rammer","蛇行":"Weaver","飛彈艦":"Launcher","飛彈":"Missile","秒":"s","分":"pts","盾":"shield","線":"line",
       "航道已凍結。繼續出擊，或放棄並返回。":"The lane is frozen. Resume, or leave this flight.","首頁":"Home","打完目標攔截":"finish the word to intercept","打完目標打斷":"finish the word to interrupt","打完本段攔截":"finish the segment to intercept","打完本段打斷":"finish the segment to interrupt","逼近":"Closing","強度":"Level","出擊中無法更改，可先暫停或結束後再調":"Locked during a flight. Pause or finish first.","完成並返回":"Done · back","繼續出擊（Esc）":"Resume (Esc)","單局詳情":"Flight detail","任務簡報":"Briefing",
       "艦隊航程":"Fleet voyage","峽谷追逐":"Canyon chase","軌道纏鬥":"Orbital dojo","進化艦隊航程":"Fleet voyage","星際峽谷追逐戰":"Canyon chase","軌道纏鬥道場":"Orbital dojo","個人弱點攻克進度":"Weak letter progress","中文輸入":"Chinese input","預設弱點":"Weak letters","課程":"Course","弱點主題關卡":"Weak point course","診療":"Clinic","前往診療室針對強化":"Targeted clinic practice","前往診療室一般檢測":"Clinic check","實戰弱點強化":"Weak point practice","標靶":"Target","（預設）":" (default)","護盾 ":"Shield ",
@@ -24182,10 +24207,10 @@ const WEAPONS={
           return {point,id:e.id,x,y,z,alive:true,k,charge:clamp(1-(e.fire-g.time)/1.2,0,1),far:z>.3,alpha:e.a,blocking:Math.abs(wrapOrbit(e.a-b.armor.rot-b.armor.weakQ*Math.PI/2))<.5};
         });
       }
-      function launchEscort(g,b){
+      function launchEscort(g,b,forced=false){
         if(!b)return {ok:false};
         b.escorts=b.escorts.filter(e=>live(e.lock));
-        if(g.time-b.stats.startedAt>C.pace.escorts) return {ok:false};
+        if(!forced&&g.time-b.stats.startedAt>C.pace.escorts) return {ok:false};
         if(b.escorts.length>=(g.low?1:2))return {ok:false};
         const id=Number(b.escorts.some(e=>!e.id)),lock=lockOn(g,b,"escort",id);
         if(lock)b.escorts.push({id,lock,at:g.time,a:-Math.PI/2,fire:g.time+7.2});
@@ -25195,7 +25220,7 @@ const WEAPONS={
         g.ng.fx.push({kind:"feverIn",at:g.time,seed:f.count});
         if (!reducedMotion()) g.shake = Math.max(g.shake || 0,3);
         bus.emit("fever:start",{by,seconds:F.seconds,mult:F.mult});
-        demo.cue("FEVER ×"+F.mult+" 節奏爆發");
+        demo.cue(g.en?"FEVER ×"+F.mult+" rhythm burst":"狂熱 ×"+F.mult+" 節奏爆發");
         return true;
       }
       function end(g,reason="timeout") {
@@ -25764,8 +25789,14 @@ const WEAPONS={
         const d=Math.sign(a.delta),text=v.dial.brace?tx("brace"):a.exposed?tx("exposed"):(d<0?"◀ ":"")+Math.round(Math.abs(a.delta)*180/Math.PI)+"°"+(d>0?" ▶":"");
         const roof=Math.min(g.playerBounds?.top??h,h*.7)-18,half=c.measureText(text).width/2+10;
         let y=Math.min(R-20,roof-S.y);
-        // Step up past any lock marker that would sit on the read-out.
-        for(let i=0;i<3&&g.enemies.some(e=>e.ng&&e.screen&&Math.abs(e.screen.x-S.x)<half+12&&Math.abs(e.screen.y-S.y-y)<26);i++)y-=28;
+        // Take the first slot free of lock markers and word plates, stepping up from the arc.
+        const base=y,clash=q=>g.enemies.some(e=>{
+          const at=e.ng&&e.screen,k=e.plate;
+          return at&&Math.abs(at.x-S.x)<half+12&&Math.abs(at.y-S.y-q)<26||
+            k&&k.left<S.x+half+4&&k.right>S.x-half-4&&k.top<S.y+q+17&&k.bottom>S.y+q-17;
+        });
+        y=[g.ng.view.dialY??base,base,base-28,base-56,base-84,base-112].find(q=>q<=base&&!clash(q))??base;
+        g.ng.view.dialY=y;
         // In paper 3D the overlay is re-inked by the paper pass; use the crisp layer for the plate.
         const crisp=cream&&g.use3d&&impactLayer(g,w,h)||c;
         crisp.save();
@@ -26846,9 +26877,7 @@ const WEAPONS={
     const demo = (() => {
       let nodes = null, dirty = false, queued = false, noteUntil = 0, cueAnimation = null, lastPhase = null, statusAt = 0, autoTour = null;
       const el = (tag,id,html) => { const node = document.createElement(tag); node.id = id; node.innerHTML = html; return node; };
-      const entryMarkup = () => `<div class="ng-entry"><div class="ng-lang" role="radiogroup" aria-label="Language">${["zh","en"].map(k=>`<button type="button" role="radio" data-ng-lang="${k}" aria-checked="${k===prefs.lang}">${k==="en"?"English<small>GEPT 2000</small>":prefs.lang==="en"?"Chinese<small>Zhuyin</small>":"中文<small>注音</small>"}</button>`).join("")}</div><button type="button" id="ng-entry" data-ng-demo aria-label="${prefs.lang==='en'?'Launch GEPT 2000':'啟動次世代架構演示'}">
-        <span class="ng-entry-icon" aria-hidden="true">◈</span><b>${prefs.lang==="en"?"NEXT-GEN ARCH DEMO":"次世代架構演示"}</b>
-        <small>${prefs.lang==="en"?"GEPT Elementary 2000 · WPM · Boss · FEVER":`四章節演進 · 天賦分支 · 個人弱點關卡<br>多階段 Boss · 動態音樂 · FEVER`}</small><em>NEXT-GEN ARCH ▸</em></button></div>`;
+      const entryMarkup = () => `<div class="ng-entry ng-lang-only"><div class="ng-lang" role="radiogroup" aria-label="${prefs.lang==="en"?"Language":"語言"}">${["zh","en"].map(k=>`<button type="button" role="radio" data-ng-lang="${k}" aria-checked="${k===prefs.lang}">${k==="en"?"English<small>GEPT 2000</small>":prefs.lang==="en"?"Chinese<small>Zhuyin</small>":"中文<small>注音</small>"}</button>`).join("")}</div></div>`;
       function consoleMarkup() {
         const row = (label,html) => `<div class="ng-row"><small>${label}</small><div class="ng-btns">${html}</div></div>`;
         const button = (act,text,extra="") => `<button type="button" tabindex="-1" data-ng-act="${act}" ${extra}>${text}</button>`;
@@ -26894,7 +26923,7 @@ const WEAPONS={
         weak.setAttribute("aria-label","個人弱點攻克進度");
         const dial = el("div","ng-talent",BRANCHES.map(id =>
           `<button type="button" role="radio" tabindex="-1" data-ng-branch="${id}" aria-checked="false" title="${BRANCH_INFO[id].zh} ${BRANCH_INFO[id].key}">${BRANCH_INFO[id].glyph}</button>`).join("")+
-          '<button type="button" tabindex="-1" data-ng-tierup title="升階（循環 EVO 0–Ⅲ）">EVO+</button><span class="ng-talent-meter"><i></i></span><small></small>');
+          '<button type="button" tabindex="-1" data-ng-tierup title="升階（循環 EVO 0–Ⅲ）">'+(prefs.lang==="en"?"EVO+":"升階")+'</button><span class="ng-talent-meter"><i></i></span><small></small>');
         dial.setAttribute("role","radiogroup");
         dial.setAttribute("aria-label","進化分支");
         const cue = el("div","ng-cue","");
@@ -26906,7 +26935,7 @@ const WEAPONS={
         bossBar.hidden = true;
         bossBar.setAttribute("role","status");
         bossBar.setAttribute("aria-label",g.en?"Boss phase and health":"Boss 階段與血條");
-        const feverBar = el("div","ng-fever",'<b>FEVER</b><span class="ng-fever-bar"><i></i></span><span class="ng-fever-beats"><u></u><u></u><u></u><u></u></span><em></em>');
+        const feverBar = el("div","ng-fever",'<b>'+(prefs.lang==="en"?"FEVER":"狂熱")+'</b><span class="ng-fever-bar"><i></i></span><span class="ng-fever-beats"><u></u><u></u><u></u><u></u></span><em></em>');
         feverBar.dataset.on = "false";
         feverBar.setAttribute("aria-hidden","true");
         const panel = el("aside","ng-console",consoleMarkup());
@@ -27078,6 +27107,9 @@ const WEAPONS={
       }
       // 通用過場橫幅（章節／Boss 階段轉場共用同一個節點）
       function banner({tone="",roman="",title="",sub="",glyph="pantheon"}) {
+        // 戰場中央不再顯示過場大橫幅（章節／Boss 轉場），保持畫面乾淨。
+        if (nodes) { nodes.banner.hidden = true; nodes.banner.removeAttribute("data-show"); }
+        return;
         if (!nodes) return;
         const node = nodes.banner;
         node.querySelector(".ng-glyph").innerHTML = GLYPHS[glyph] || "";
@@ -27166,6 +27198,7 @@ const WEAPONS={
         if (subtitle.textContent !== detail) subtitle.textContent = detail;
         const width = Math.round(ch.progress*100)+"%";
         if (bar.style.width !== width) bar.style.width = width;
+        if (banner) banner = false;   // 章節切換不再跳出中央大橫幅
         if (banner) {
           const node = nodes.banner;
           node.querySelector(".ng-glyph").innerHTML = GLYPHS[def.key];
@@ -27241,7 +27274,7 @@ const WEAPONS={
         for (const button of dial.querySelectorAll("[data-ng-branch]")) button.setAttribute("aria-checked",String(button.dataset.ngBranch === branch));
         dial.dataset.branch = branch || "none";
         nodes.host.dataset.ngBranch = branch || "none";
-        dial.querySelector("small").textContent = (branch ? BRANCH_INFO[branch].short+"線" : "未選分支")+" · EVO "+["0","Ⅰ","Ⅱ","Ⅲ"][tier];
+        dial.querySelector("small").textContent = (branch ? BRANCH_INFO[branch].short+"線" : "未選分支")+" · "+(g.en?"EVO ":"")+["0","Ⅰ","Ⅱ","Ⅲ"][tier]+(g.en?"":" 階");
         const round = ng.curriculum;
         if (round&&nodes.weakLabel) nodes.weakLabel.innerHTML = round.order.map(token => `<b>${esc(token)}</b>`).join(" ")+" "+round.cleared+"/"+round.total+(round.profile.source === "default" ? "（預設）" : "");
         const tune = music.report();
@@ -27488,6 +27521,24 @@ const WEAPONS={
         return {ok:true,key,effects};
       }
       bus.on("chapter:enter",({id,by})=>{if(!["start","demo"].includes(by)) grant(flight,"chapter",id);},{owner:"reward"});
+      // 跨關卡輸入保護：切章節／Boss 階段／場景後，若焦點不在隱藏輸入框（或殘留組字狀態），立即把焦點還給輸入框，
+      // 並清掉指向已不在場上敵人的鎖定，確保不需重新點擊畫面即可繼續打字。
+      const keepTypingFocus=()=>{
+        const g=flight;
+        if(!on||!g?.ng||g.phase!=="active"||document.hidden) return;
+        if(document.querySelector("dialog[open]")) return;
+        const input=$("flight-input");
+        if(!input||input.disabled) return;
+        const ae=document.activeElement;
+        if(ae!==input && !(g.composing && ae===input)){
+          if(ae && ae!==document.body && ae.blur && !ae.closest?.("input,textarea,select,[contenteditable]")) ae.blur();
+          input.focus({preventScroll:true});
+        }
+        if(g.lock && !g.enemies.includes(g.lock)) { try { setFlightLock(null); } catch {} }
+      };
+      for(const ev of ["chapter:enter","chapter:clear","boss:phase","boss:defeated","biome:change","scene:change"]) bus.on(ev,()=>{keepTypingFocus();setTimeout(keepTypingFocus,60);setTimeout(keepTypingFocus,400);},{owner:"reward"});
+      document.addEventListener("pointerup",()=>{ if(on&&flight?.ng) setTimeout(keepTypingFocus,0); },true);
+      window.addEventListener("focus",()=>{ if(on&&flight?.ng) setTimeout(keepTypingFocus,0); });
       bus.on("boss:phase",({to})=>{
         if(["P2_CORE","SURGE","P3_RAMPAGE"].includes(to)) grant(flight,"bossphase",to==="P2_CORE"?2:3);
       },{owner:"reward"});
@@ -27629,7 +27680,7 @@ const WEAPONS={
       }
       function onKill(g,e) {
         const w=g.ng.weak,left=w.end-g.time,token=e.ng.token;
-        if(e.flawed||w.flawed||left<=0) {demo.cue("WEAK HIT");close(g,"hit");return;}
+        if(e.flawed||w.flawed||left<=0) {demo.cue(g.en?"WEAK HIT":"弱點命中");close(g,"hit");return;}
         const bonus=Math.round(C.score*(1+left/w.seconds));
         w.breaks++; e.ng.broken=true;
         g.combo+=C.combo;g.bestCombo=Math.max(g.bestCombo,g.combo);
@@ -27769,7 +27820,7 @@ const WEAPONS={
 
     const additions=[clinicLink,feel,reward,weak];
     const mods = [curriculum,chapter,biome,talent,vitals,beacon,boss,fever,music,...additions];
-    const mission = (mode,lang=prefs.lang) => ({id:"ng:demo",lang,title:lang==="en"?"GEPT 2000":"次世代架構演示",ng:true,ship:pending?.ship,kind:lang==="en"?"en":mode === "raw" ? "raw" : "ime",type:"ng",endless:true,quick:true,
+    const mission = (mode,lang=prefs.lang) => ({id:"ng:demo",lang,title:lang==="en"?"Endless · GEPT 2000":"無盡模式",ng:true,ship:pending?.ship,kind:lang==="en"?"en":mode === "raw" ? "raw" : "ime",type:"ng",endless:true,quick:true,
       goal:Math.round(clamp(Number(store.settings.goalZh) || 40,1,300))});
     let guardStats = null;                             // R5：演示場次不得把按鍵統計寫回既有儲存
     function onStart(g) {
@@ -28068,7 +28119,7 @@ const WEAPONS={
       },
       bossFace:deg=>api.orbit({mode:"on",angle:deg*Math.PI/180}),
       bossArmor:({weakQ})=>forceDemo(g=>{const b=g.ng.boss;if(!b)return inactive();b.armor.weakQ=weakQ&3;return {ok:true,armor:boss.view(g).armor};}),
-      bossEscort:()=>forceDemo(g=>boss.launchEscort(g,g.ng.boss)),
+      bossEscort:()=>forceDemo(g=>boss.launchEscort(g,g.ng.boss,true)),
       bossPulse:()=>forceDemo(g=>{const b=g.ng.boss;if(!b)return inactive();if(!["P1_SHIELD","P2_CORE","P3_RAMPAGE"].includes(b.state))return {ok:false,reason:"not-in-phase"};b.pulse.nextAt=g.time+CFG.boss.pulse.telegraph;return {ok:true,telegraph:CFG.boss.pulse.telegraph};}),
       weapon(){
         if(!live())return inactive();
@@ -28374,7 +28425,7 @@ const WEAPONS={
       .observe(document.documentElement,{attributes:true,attributeFilter:["data-art-style"]});
     if (new URLSearchParams(location.search).get("arch") === "1") {
       // ?arch=1：高亮入口但不自動開始（需使用者手勢）。
-      setTimeout(() => { const button = $("ng-entry"); if (button) { button.setAttribute("data-pulse",""); button.focus({preventScroll:true}); } },400);
+      setTimeout(() => { const button = document.querySelector(".ng-entry .ng-lang button"); if (button) button.setAttribute("data-pulse",""); },400);
     }
     return {pilot:()=>Object.hasOwn(WEAPONS,pending?.ship)?pending.ship:null,languageUI,localize,englishWord,fireEn,recordEn,weaponFires,VERSION,bus,pin,hudZones,layoutTags:(...args)=>guard("layout",()=>layoutBossTags(...args)),weakInterval:CFG.weak.interval,section,sectionPose,arenaFaces,orbitKitFaces,segmentCapacity:CFG.biome.webgl[0],on:() => on,tap,filter,draw2d,exit,palette,motif,chapterIdOf,rig,
       demo:{entryMarkup:() => { tapStats.entry.calls++; return demo.entryMarkup(); },enter:opts => api.enter(opts)},
