@@ -255,7 +255,11 @@ button { cursor:pointer; }
   box-shadow:0 0 11px var(--c-10b7ff80),0 0 16px 7px var(--c-02040a99);
   transform-origin:top left;
   transform:translate3d(var(--x,0px),var(--y,0px),0) scale(var(--tag-scale,1));
+  transition:none;
 }
+/* Text-jitter fix: dynamic HUD numbers never shift width when digits change. */
+#flight-hud :is(strong,small,span,output), #ng-boss-bar, #ng-chapter-chip, #ng-fever, #ng-orbit-hud, #orbit-label, .ng-readout { font-variant-numeric:tabular-nums; }
+.flight-tag .target-step.current { font-weight:inherit; }
 .enemy-base-score {
   justify-self:end; padding:1px 5px; border-radius:5px; background:var(--c-493916);
   color:var(--c-ffe599); font:800 13px/1.1 system-ui; letter-spacing:.02em;
@@ -9878,6 +9882,29 @@ score 算盤蛛 近期戰役分數突破先前紀錄 記分小助手 積分獵�
         enemy.plate.top = y; enemy.plate.bottom = y + ph; enemy.plate.y = y + ph / 2;
       }
     }
+    // Text-jitter fix: low-pass + dead-zone + whole-pixel snap. Hit/fire camera shake and
+    // solver flip-flops never reach the word text; the locked (typing) plate is held steadiest.
+    {
+      const now = performance.now(), s = enemy._stab;
+      const locked = enemy === flight.lock || enemy === flight.typedTarget;
+      if (!s || now - s.at > 250 || Math.hypot(x - s.tx, y - s.ty) > 140) {
+        enemy._stab = {x, y, tx:x, ty:y, at:now, flipX:0, flipY:0, dx:0, dy:0};
+      } else {
+        const dt = Math.min(.05, Math.max(.001, (now - s.at) / 1000));
+        s.at = now;
+        // Detect rapid direction reversals of the solver target (flip-flop) and hold instead.
+        const ddx = x - s.tx, ddy = y - s.ty;
+        if (Math.abs(ddx) > .4) { if (s.dx && Math.sign(ddx) !== Math.sign(s.dx) && now - s.flipX < 260) s.holdX = now; s.dx = ddx; s.flipX = now; }
+        if (Math.abs(ddy) > .4) { if (s.dy && Math.sign(ddy) !== Math.sign(s.dy) && now - s.flipY < 260) s.holdY = now; s.dy = ddy; s.flipY = now; }
+        s.tx = x; s.ty = y;
+        const dead = locked ? 1.6 : 1.0, rate = locked ? 9 : 15;
+        const k = 1 - Math.exp(-rate * dt);
+        if (!(s.holdX && now - s.holdX < 220)) { const d = x - s.x; if (Math.abs(d) > dead) s.x += (d - Math.sign(d) * dead) * k; }
+        if (!(s.holdY && now - s.holdY < 220)) { const d = y - s.y; if (Math.abs(d) > dead) s.y += (d - Math.sign(d) * dead) * k; }
+        x = s.x; y = s.y;
+      }
+      x = Math.round(x); y = Math.round(y);
+    }
     if (enemy.tagX !== x) {
       enemy.tagX = x;
       enemy.tag.style.setProperty("--x",x+"px");
@@ -12594,7 +12621,7 @@ score 算盤蛛 近期戰役分數突破先前紀錄 記分小助手 積分獵�
 
   function setDepthFont(enemy) {
     if (enemy === flight.lock) return;
-    enemy.tag.style.setProperty("--depth-font",24+14*approachProgress(enemy)+"px");
+    enemy.tag.style.setProperty("--depth-font",Math.round(24+14*approachProgress(enemy))+"px");
   }
 
   function rawEnemyCodes(text, contextualReading) {
@@ -14545,7 +14572,7 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
 
   function drawDamageText(c,effect,x,y) {
     if (!effect.bonus) {
-      c.fillText("−"+effect.amount,x+7,y-14-effect.age*42);
+      c.fillText("−"+effect.amount,Math.round(x+7),Math.round(y-14-effect.age*42));
       return;
     }
     c.save();
@@ -14562,6 +14589,7 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
     for (const {plate} of flight.ng ? flight.enemies : []) if (plate && x+50 > plate.left && x-50 < plate.right &&
       top > plate.top && top-26 < plate.bottom) top = Math.min(flight.height-12,plate.bottom+30);
     x = Math.max(51,Math.min(flight.width-51,x));
+    x = Math.round(x); top = Math.round(top);
     c.strokeText("+"+effect.bonus,x,top);
     c.fillText("+"+effect.bonus,x,top);
     c.restore();
@@ -26510,8 +26538,8 @@ const WEAPONS={
       // P1-2：倒數字在亮色場景（穹頂／米白）上對比不足，先描一圈反差底邊再填色。
       const label=v.left.toFixed(1)+" s";
       c.lineJoin="round";c.lineWidth=4;c.strokeStyle=creamArt()?"#faf9f6":"#04101f";
-      c.strokeText(label,p.x,p.y+r+17);
-      c.fillText(label,p.x,p.y+r+17);
+      c.strokeText(label,Math.round(p.x),Math.round(p.y+r+17));
+      c.fillText(label,Math.round(p.x),Math.round(p.y+r+17));
     }
     // Both renderers supply a screen-space canvas after projecting the ships.
     function drawCombat(c,g,w,h) {
@@ -26548,7 +26576,7 @@ const WEAPONS={
             if(open && !g.ng.fx.some(x=>x.kind==="weakBreak")){
               c.globalAlpha=Math.min(1,(1-t)*5);
               c.font="900 16px system-ui";
-              c.fillText(g.en?"WEAK WINDOW":"弱點窗口",w/2,Math.max(h*.13,g.ng.boss?112:0));
+              c.fillText(g.en?"WEAK WINDOW":"弱點窗口",Math.round(w/2),Math.round(Math.max(h*.13,g.ng.boss?112:0)));
             }
           }
 
@@ -27897,8 +27925,12 @@ const WEAPONS={
         const tag=e.tag;
         tag.classList.toggle("ng-side",!e.ng);
         tag.classList.toggle("ng-proxy",!!e.ng);
-        const available=Math.max(100,limit);
-        tag.style.setProperty("--ng-limit",available+"px");
+        // Quantize the boss-radius-derived width cap (4px steps) so breathing/shake never reflows the text.
+        let available=Math.max(100,Math.round(limit/4)*4);
+        if (e._ngLim != null && Math.abs(limit - e._ngLim) < 6) available = e._ngLim; else e._ngLim = available;
+        available = e._ngLim;
+        const limPx = available+"px";
+        if (tag.style.getPropertyValue("--ng-limit") !== limPx) tag.style.setProperty("--ng-limit",limPx);
         const unitWidth=e.units?.reduce((n,u)=>n+10+16*(u.codes?.length||1),0)||0;
         tag.classList.toggle("ng-band",!!e.ng&&(unitWidth>1.65*(available-20)||e.text.length>4));
       }
@@ -27944,9 +27976,27 @@ const WEAPONS={
         }
         tag.classList.toggle("ng-crowded",!best);
         if(!best) continue;
+        // Hysteresis: keep last frame's slot (carried by the anchor's own motion) while it stays legal,
+        // so the solver cannot flip between two near-equal slots on alternating frames.
+        {
+          const prev = e._bossSlot, sc = scale;
+          if (prev && Math.abs(prev.scale - sc) < .001 && prev.text === e.text) {
+            const cx = prev.x + (tx - prev.tx), cy = prev.y + (ty - prev.ty);
+            const u = naturalW*sc/2, z = naturalH*sc/2;
+            const inBounds = cx >= u+5 && cx <= w-u-5 && cy >= z+42 && cy <= h-z-48;
+            const sideOk = e.ng || (side<0 ? cx < w*.22 : cx > w*.78);
+            const clearCore = Math.hypot(Math.max(0,Math.abs(cx-x)-u),Math.max(0,Math.abs(cy-y)-z)) >= safe;
+            const obs = [...placed,...fixed];
+            if (g.ng.strafe?.blend>.25) obs.push({left:w*.36,right:w*.64,top:h*.64,bottom:h});
+            const free = !obs.some(b => cx+u+3>b.left && cx-u-3<b.right && cy+z+3>b.top && cy-z-3<b.bottom);
+            const gain = Math.hypot(cx-tx,cy-ty) - Math.hypot(best.x-tx,best.y-ty);
+            if (inBounds && sideOk && clearCore && free && gain < 28) best = {x:cx,y:cy,left:cx-u,right:cx+u,top:cy-z,bottom:cy+z};
+          }
+          e._bossSlot = {x:best.x,y:best.y,tx,ty,scale:sc,text:e.text};
+        }
         e.plate=best;placed.push(best);
         if(role==="weak") g.ng.view.weak.plate=best;
-        e.tagScale=scale;tag.style.setProperty("--tag-scale",scale);
+        if (e.tagScale !== scale) { e.tagScale=scale; tag.style.setProperty("--tag-scale",scale); }
         positionFlightPlate(e,best.left,best.top);
         e.dangerMarker.hidden=true;
         if(e.ng) leaders.push({x:a.x,y:a.y,toX:best.x,toY:best.y});
