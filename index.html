@@ -2390,6 +2390,27 @@ html[data-art-style="cream"] #flight-stage .ime-confirm {border:2.5px solid #e44
 #flight-stage[data-lang=en] #ng-weakbar .ng-wk b { text-transform:uppercase; }
 #flight-stage[data-lang=en] #ng-weakbar .ng-wk[data-done="true"]::after { content:"✓"!important; font-size:8px; }
 /*NEXTGEN-CSS-END*/
+#flight-combo::after{content:attr(data-run);font-size:10px;letter-spacing:1px;margin-inline-start:3px}
+#flight-stage .flight-tag .en-word{display:inline-block;max-width:min(16ch,64vw);white-space:normal;line-height:1.15;letter-spacing:.045em;font-kerning:none;font-variant-ligatures:none;text-align:center;--cold:#8dfaff;--warm:#ffd98a;color:#ffffffd1}
+.en-w{white-space:nowrap;display:inline-block}
+.en-ch{display:inline-block}
+.en-sp{width:.5em}
+.en-ch.cur{box-shadow:inset 0 -2px var(--ship)}
+.en-sp.done{box-shadow:inset 0 -1px currentColor}
+.en-ch.weak{text-decoration:underline dotted;text-underline-offset:3px}
+@media(prefers-reduced-motion:no-preference){.locked .en-ch.cur{animation:en-caret .9s infinite}}
+@keyframes en-caret{50%{box-shadow:inset 0 -2px transparent}}
+.flight-tag .en-ch.cleared{color:#8dfaff;text-shadow:0 0 6px #8dfaff8c}
+html[data-art-style=cream] #flight-stage .flight-tag .en-word{color:#2f4054;--cold:#5fa8c4;--warm:#d98a5f}
+html[data-art-style=cream] #flight-stage .flight-tag .en-word .en-ch.cleared{color:#007286;text-shadow:none}
+html[data-art-style=cream] .en-word .en-ch.cur{background:#c8f1f6;box-shadow:inset 0 -3px #006e80;animation:none}
+#flight-stage :is([data-ship=combo],[data-ship=pick]) .en-ch.done{color:color-mix(in srgb,var(--warm) calc(100% * var(--k)),var(--cold))}
+.en-ch.miss{color:#ff7a6a!important}
+[data-art-style=cream] .en-ch.miss{color:#e2674a!important}
+.en-charge{position:absolute;left:0;bottom:-5px;width:100%;height:4px;display:flex;justify-content:center;gap:2px}
+[data-ship=accuracy] .en-charge{width:calc(var(--k)*100%);border-block:1px solid var(--ship)}
+.en-charge i{width:9px;height:7px;clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%);background:var(--ship);opacity:.2}
+.en-charge i.on{opacity:1}
 </style>
 </head>
 <body>
@@ -6275,6 +6296,15 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
   }
 
   // Specialty feedback goes through the pilot chip so score floats stay untouched.
+  const L=(zh,en)=>flight.en?en:zh;
+  function enKeyOf(e){
+    if(e.repeat||e.ctrlKey||e.altKey||e.metaKey||e.isComposing||flight.composing||e.keyCode===229||["Process","Unidentified"].includes(e.key))return null;
+    return /^[a-z]$/i.test(e.key)?e.key.toLowerCase():e.key===" "||e.code==="Space"?" ":/^Key[A-Z]$/.test(e.code)?e.code[3].toLowerCase():null;
+  }
+  function phraseSpace(g){
+    const space=e=>!e.ng?.dead&&e.text[e.progress]===" ";
+    return g.lock?.progress&&!g.lock.ng?.dead&&g.enemies.includes(g.lock)?space(g.lock):g.enemies.some(space);
+  }
   function pilotCue(text) {
     const g = flight;
     g.perkAt = g.time;
@@ -6786,7 +6816,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
   }
   function holdTick(now) {
     if (!hold.start) return;
-    if (!onSettlement() || document.querySelector("dialog[open]")) return cancelHold();
+    if ((!onSettlement()&&!["active","paused"].includes(flight.phase)) || document.querySelector("dialog[open]")) return cancelHold();
     const progress = Math.min(1,(now-hold.start)/HOLD_MS);
     paintHold(progress);
     if (progress < 1) {
@@ -6846,6 +6876,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
     if (g.returnAnim) return;
     cancelHold();
     $("leave-confirm").close();
+    if(g.phase==="active"||g.phase==="paused"){g.hitStop=0;finishFlight(true);}
     const land = () => {
       if(g.en){g.en=false;NG.languageUI(g);delete $("flight-stage").dataset.lang;}
       navigateFlight("bridge",undefined,true);
@@ -6895,6 +6926,15 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
     // Capture phase: runs before button activation and before the generic shortcuts.
     document.addEventListener("keydown", event => {
       const space = event.code === "Space" || event.key === " ";
+      if(space&&["active","paused"].includes(flight?.phase)&&!document.querySelector("dialog[open]")){
+        const g=flight;
+        if(freshSpace(event)&&!g.composing&&!g.ime?.native&&!g.ime?.pending&&
+           !(g.phase==="active"&&(g.en?phraseSpace(g):g.raw&&g.enemies.some(e=>e.codes?.[e.rawOffset]==="Space")))){
+          beginHold();
+          if(!g.en||g.phase==="paused"||event.target.closest?.("button"))event.preventDefault();
+        }
+        if(event.repeat&&hold.start)event.preventDefault();
+      }
       if (onSettlement()) {
         if ($("leave-confirm").open) return;
         const harmless = event.target.closest?.(".title-tier-trigger,.title-tier-popover,.sortie-trend,.sortie-info-trigger,#flight-share");
@@ -8082,7 +8122,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
     back.hidden = atMenu && !inMission;
     const settled = g.phase === "ended" && inMission;
     back.title = active ? "暫停出擊（Esc）" : paused && inMission ? "繼續出擊（Esc）" : "返回" + dest + (settled ? "" : "（Esc）");
-    back.innerHTML = (active ? "⏸ 暫停" : paused && inMission ? "▶ 繼續" : "← 返回" + dest) + (settled ? "" : "<span>（Esc）</span>");
+    back.innerHTML = (active ? "⏸ 暫停" : paused && inMission ? "▶ 繼續" : "← 返回" + dest) + (settled ? "" : g.en ? "<span> (Esc)</span>" : "<span>（Esc）</span>");
     $("flight-settings-done").textContent = "完成並返回" + dest;
     $("default-input").value = store.settings.endlessInput || "ime";
     $("main-nav").hidden = active;
@@ -10621,6 +10661,7 @@ score 算盤蛛 近期戰役分數突破先前紀錄 記分小助手 積分獵�
       if(cancel) cancelComposition("tap");
       if(flight.wrongPick && flight.wrongPick.enemy!==enemy) clearWrongPick();
       setFlightLock(enemy);
+      if(flight.en)flight.enTap=enemy;
       focusFlightInput();
     });
     // Touch: on-screen "release lock" button replaces the Tab key.
@@ -10628,8 +10669,8 @@ score 算盤蛛 近期戰役分數突破先前紀錄 記分小助手 積分獵�
       if (!flight.lock) return;
       if (flight.composing || flight.ime.native || flight.ime.pending) cancelComposition("release");
       resetFlightInput("release");
-      showToast("已釋放鎖定");
-      flightStatus("已釋放鎖定");
+      showToast(L("已釋放鎖定","Lock released"));
+      flightStatus(L("已釋放鎖定","Lock released"));
       focusFlightInput();
     });
 
@@ -10675,8 +10716,8 @@ score 算盤蛛 近期戰役分數突破先前紀錄 記分小助手 積分獵�
           if (ae && ae !== document.body && ae !== input && ae.blur) ae.blur();
           focusFlightInput();
           if (flight.en) {
-            const ch = /^[a-z]$/i.test(event.key) ? event.key.toLowerCase() : /^Key[A-Z]$/.test(event.code) ? event.code[3].toLowerCase() : event.code === "Space" ? " " : null;
-            if (ch) { event.preventDefault(); NG.fireEn(ch); return; }
+            const ch=enKeyOf(event);
+            if(ch&&NG.fireEn(ch)!==false)event.preventDefault();
           } else if (flight.raw && (CODE_TO_ZHUYIN[event.code] || event.key?.length === 1)) {
             event.preventDefault();
             fireRaw(event.code);
@@ -10711,9 +10752,9 @@ score 算盤蛛 近期戰役分數突破先前紀錄 記分小助手 積分獵�
         return;
       }
       if(g.en){
-        if (composing || event.key === "Unidentified" || event.key === "Process" || event.keyCode === 229) return;
-        const ch=/^[a-z]$/i.test(event.key)?event.key.toLowerCase():/^Key[A-Z]$/.test(event.code)?event.code[3].toLowerCase():event.code==="Space"?" ":null;
-        if(ch){event.preventDefault();g.enComposed="";setInputValue("","keydown");if(!event.repeat) NG.fireEn(ch);}
+        const ch=enKeyOf(event);
+        if(ch){g.enComposed="";setInputValue("","keydown");if(NG.fireEn(ch)!==false)event.preventDefault();}
+        else if(event.repeat&&!composing)event.preventDefault();
         return;
       }
       if (composing) return;
@@ -10894,6 +10935,7 @@ score 算盤蛛 近期戰役分數突破先前紀錄 記分小助手 積分獵�
       const el = $("flight-" + id);
       if (el.textContent !== String(value)) el.textContent = value;
     }
+    $("flight-combo").dataset.run=g.en?["○○○","●○○","●●○"][g.enRun||0]:"";
     $("flight-shield").value = g.hp;
     paintPilotChip();
     // Low shield is shown by the scene itself: the stage tenses and the ship's aura flickers.
@@ -11009,6 +11051,9 @@ score 算盤蛛 近期戰役分數突破先前紀錄 記分小助手 積分獵�
     const nodes = (extra && extraPlates[variant].pop()) || createEnemyPlate();
     const {tag,word,passage,typing,hint,compose,dangerMarker} = nodes;
     tag.className = "flight-tag";
+    if(!flight.en&&word.classList.contains("en-word")){
+      word.classList.remove("en-word","enemy-word");word.style.fontSize="";tag.querySelector(".en-charge")?.remove();delete tag.dataset.ship;
+    }
     tag.classList.toggle("topic-word",flight.mission?.type === "word");
     tag.classList.toggle("battleship",type === "battleship");
     tag.classList.toggle("long-text",type === "battleship" || text.length > 4 &&
@@ -11052,6 +11097,61 @@ score 算盤蛛 近期戰役分數突破先前紀錄 記分小助手 積分獵�
     NG.tap("spawn",enemy);
     return enemy;
   }
+  function buildEnWord(e){
+    const {word,tag,text}=e,f=flight.ng?.feel;
+    e.enBuilt=text;e.enCells=[];e.enShown=0;
+    word.replaceChildren();word.classList.add("en-word","enemy-word");
+    const len=text.replaceAll(" ","").length;
+    word.style.fontSize=((NG.CFG.en.fontScale.find(([n])=>len>=n)?.[1]||1)*(text.length>22?.9:1))+"em";
+    let group;
+    for(const ch of text){
+      const cell=document.createElement("span");
+      cell.textContent=ch;cell.className="en-ch";e.enCells.push(cell);
+      if(ch===" "){group=null;cell.classList.add("en-sp");word.append(cell);continue;}
+      if(!group){group=document.createElement("span");group.className="en-w";word.append(group);
+        const prefix=document.createElement("span");prefix.className="cleared";group.append(prefix);}
+      if(f?.id==="pick"&&flight.weakLetters?.includes(ch))cell.classList.add("weak");
+      group.append(cell);
+    }
+    delete tag.dataset.variant;tag.dataset.ship=f?.id||"";tag.style.setProperty("--ship",f?.accent||"#59cce0");
+    tag.querySelector(".en-charge")?.remove();
+    if(["pressure","accuracy"].includes(f?.id)){
+      e.charge=document.createElement("span");e.charge.className="en-charge";tag.append(e.charge);
+      if(f.id==="pressure")for(let i=0;i<6;i++)e.charge.append(document.createElement("i"));
+    }
+    requestAnimationFrame(()=>{if(tag.isConnected)e.enW=tag.offsetWidth;});
+  }
+  function paintEnTag(e,score){
+    const {tag,word,hint,compose,passage,badge,ring,progress:to,text}=e;
+    if(e.enBuilt!==text)buildEnWord(e);
+    const from=e.enShown,cells=e.enCells,k=to/text.length;
+    for(let j=0;j<Math.abs(from-to);j++){
+      const i=to>from?from+j:from-1-j;
+      const cell=cells[i];
+      cell.classList.remove("miss");
+      // Preserve the completed prefix for assistive readers and older input clients.
+      if(!cell.classList.contains("en-sp")){
+        if(i<to)cell.parentElement.firstChild.append(cell);
+        else cell.parentElement.after(cell);
+      }
+      cells[i].classList.toggle("done",i<to);cells[i].classList.toggle("cleared",i<to);
+    }
+    if(from!==to)cells[from]?.classList.remove("cur");
+    cells[to]?.classList.add("cur");
+    if(to>from&&!motionReduced.matches)cells[to-1].animate([{transform:"scale(1.18)"},{transform:"scale(1)"}],110);
+    e.enShown=to;tag.style.setProperty("--k",k.toFixed(3));
+    if(e.charge)Array.from(e.charge.children).forEach((p,i)=>p.classList.toggle("on",i<Math.ceil(k*6)));
+    tag.classList.toggle("locked",e===flight.lock);tag.classList.add("topic-word");tag.classList.toggle("cruiser",!!e.units);
+    hint.hidden=compose.hidden=passage.hidden=true;word.hidden=false;
+    score.hidden=flight.phase==="ready";
+    const label=e.ng?.owner==="beacon"?(e.ng.kind==="repair"?"+HP":"+SHIELD"):"+"+enemyBaseScore(e,flight);
+    if(score.textContent!==label)score.textContent=label;
+    if(badge&&tag.dataset.variant!==e.variant){
+      badge.hidden=false;tag.dataset.variant=e.variant;badge.textContent=VARIANT_BADGES_EN[e.variant]||"";tag.classList.toggle("extra",e.extra);
+    }
+    if(ring)ring.hidden=e.variant==="shielded"&&to>0;
+  }
+
 
   function updateFlightTag(enemy) {
     enemy.tag.classList.toggle("evo-beacon",!!enemy.evoBeacon);
@@ -11060,14 +11160,7 @@ score 算盤蛛 近期戰役分數突破先前紀錄 記分小助手 積分獵�
     const locked = enemy === g.lock;
     const {word,hint,compose,passage,tag,badge} = enemy;
     const score = tag.querySelector(".enemy-base-score");
-    if(g.en){
-      tag.classList.toggle("locked",locked);tag.classList.add("topic-word");
-      word.innerHTML='<span class="cleared">'+enemy.text.slice(0,enemy.progress)+'</span>'+left;
-      hint.replaceChildren();hint.hidden=compose.hidden=passage.hidden=true;
-      if(badge){badge.hidden=false;tag.dataset.variant=enemy.variant;badge.textContent=VARIANT_BADGES_EN[enemy.variant]||"";tag.classList.toggle("extra",enemy.extra);}
-      if(enemy.ring)enemy.ring.hidden=enemy.variant==="shielded"&&enemy.progress>enemy.shieldLength;
-      return;
-    }
+    if(g.en)return paintEnTag(enemy,score);
     score.hidden = g.phase === "ready";
     if (!score.hidden) score.textContent = enemy.ng?.owner==="beacon" ? (enemy.ng.kind==="repair"?"+HP":"+SHIELD") : "+" + enemyBaseScore(enemy,g);
     if (badge) {
@@ -11492,6 +11585,7 @@ score 算盤蛛 近期戰役分數突破先前紀錄 記分小助手 積分獵�
   }
 
   function missFlight(expected, message = "未命中，請再輸入目前目標。", typed = "") {
+    if(flight.en)return NG.missEn(flight.lock||nearestEnemy(),expected,typed);
     const g = flight;
     if (typed || expected) g.lastMiss = {enemy:g.lock, ch:typed || "", expected, at:g.time};
     dbgLog("MISS:"+(g.en?"letter":g.raw?"key":"reading"),typed+"→"+expected);
@@ -11503,7 +11597,7 @@ score 算盤蛛 近期戰役分數突破先前紀錄 記分小助手 積分獵�
     evoStumble(g);
     if (kept) {
       g.perkReadyAt = g.time+12;
-      pilotCue("節拍延續 ×" + kept);
+      pilotCue(L("節拍延續 ×","BEAT HOLD ×") + kept);
     }
     g.hurtAt = g.time;
     g.slowUntil = g.time + .45;
@@ -11514,7 +11608,7 @@ score 算盤蛛 近期戰役分數突破先前紀錄 記分小助手 積分獵�
     const forgiven = pilotPerk(g,"pick") && g.lock && !g.lock.forgiven;
     if (forgiven) {
       g.lock.forgiven = true;
-      pilotCue("慧眼容錯");
+      pilotCue(L("慧眼容錯","KEEN EYE"));
     }
     if (!g.tutorial && !g.mission.run && !forgiven && !NG.filter("absorbMiss",false,g)) {
       const loss = Math.min(2, Math.max(0,g.hp-1));
@@ -11589,6 +11683,7 @@ score 算盤蛛 近期戰役分數突破先前紀錄 記分小助手 積分獵�
     if (g.wrongPick?.enemy === enemy) clearWrongPick();
     if (g.typedTarget === enemy) g.typedTarget = null;
     if (g.lock === enemy) {
+      if(g.en&&enemy.ng?.owner==="boss"&&enemy.progress<enemy.text.length)g.enProxyGone=true;
       $("flight-keyboard-note").dataset.empty = "";
       setFlightLock(null);
       resetFlightInput("departure");
@@ -11720,14 +11815,23 @@ score 算盤蛛 近期戰役分數突破先前紀錄 記分小助手 積分獵�
   // Every four hits add 25%, capped at 3×. Partial hits retain the old 15 points.
   function flightHitScore(enemy,g,destroy) {
     const power = 1 + Math.min(2,Math.floor(g.combo/4)*.25);
-    return {power,points:Math.round((destroy ? enemyBaseScore(enemy,g) : 15)*power)};
+    return {power,points:Math.round((destroy ? enemyBaseScore(enemy,g) : g.en?NG.CFG.en.partial:15)*power)};
   }
 
   function hitFlight(enemy, destroy) {
     const g = flight;
     if (g.warningUntil) dismissBossWarning();
-    g.combo++;
-    if (g.scenario?.mode==="orbital" && g.combo>=ORBIT_COUNTER_COMBO && g.combo%5===0) scenarioCounterPulse(g);
+    const before=g.combo;
+    if(g.en){
+      const letter=enemy.text[enemy.progress-1]!==" ";
+      if(letter) g.enRun=(g.enRun||0)+1;
+      if(g.enRun>=NG.CFG.en.comboDiv){g.enRun=0; g.combo++; enemy.enGiven=(enemy.enGiven||0)+1;}
+      else if(destroy&&!enemy.enGiven){g.enRun=0; g.combo++;}
+    } else g.combo++;
+    const stepped=g.comboStepped=g.combo>before;
+    g.hitWeight=g.en?1/NG.CFG.en.comboDiv:1;
+
+    if (stepped&&g.scenario?.mode==="orbital" && g.combo>=ORBIT_COUNTER_COMBO && g.combo%5===0) scenarioCounterPulse(g);
     g.consecutiveErrors = 0;
     g.bestCombo = Math.max(g.bestCombo,g.combo);
     const {power,points:basePoints} = flightHitScore(enemy,g,destroy);
@@ -11735,11 +11839,11 @@ score 算盤蛛 近期戰役分數突破先前紀錄 記分小助手 積分獵�
     g.score += points;
     NG.tap("hit",enemy,destroy,points);
     // Pilot specialties are tallied apart from the hit score and added at settlement.
-    if (pilotPerk(g,"speed") && g.combo%10 === 0) pilotBonus(g,40+g.combo*4,"衝刺");
-    if (pilotPerk(g,"accuracy") && destroy && !enemy.flawed && !enemy.extra) pilotBonus(g,points*.12,"精準鎖定");
+    if (stepped&&pilotPerk(g,"speed") && g.combo%10 === 0) pilotBonus(g,40+g.combo*4,L("衝刺","SPRINT"));
+    if (pilotPerk(g,"accuracy") && destroy && !enemy.flawed && !enemy.extra) pilotBonus(g,points*.12,L("精準鎖定","CLEAN LOCK"));
     if (pilotPerk(g,"reaction") && g.switchFrom && g.switchFrom !== enemy && g.time <= g.switchUntil) {
       g.slowUntil = Math.max(g.slowUntil,g.time+.4);
-      pilotBonus(g,30+10*comboTier(g.combo),"瞬間轉向");
+      pilotBonus(g,30+10*comboTier(g.combo),L("瞬間轉向","QUICK TURN"));
     }
     g.switchFrom = null;
     if (destroy) {
@@ -11749,7 +11853,7 @@ score 算盤蛛 近期戰役分數突破先前紀錄 記分小助手 積分獵�
       g.switchUntil = g.time+.9;
       if (pilotPerk(g,"pressure") && g.kills%8 === 0 && g.hp < 100) {
         g.hp = Math.min(100,g.hp+2);
-        pilotCue("厚盾 護盾 +2");
+        pilotCue(L("厚盾 護盾 +2","BULWARK SHIELD +2"));
       }
       if(g.evo.tier>=2 && canyonWeight(g.scenario)>0 && !motionReduced.matches && g.kills>1 && g.time-g.lastKillAt<2) g.evo.boostAt=g.time;
       g.lastKillAt = g.time;
@@ -11758,19 +11862,19 @@ score 算盤蛛 近期戰役分數突破先前紀錄 記分小助手 積分獵�
     enemy.flashUntil = g.time + .16;
     enemy.shieldAt = g.time;
     enemy.inputGraceUntil = g.time + 2.5;
-    if (!g.passage && !(g.ng && destroy)) enemy.z += enemy.squad ? .025 : attackKind(enemy)==="plasma" ? .18 : .55;
+    if (!g.passage && !(g.ng && destroy)) enemy.z += g.en?.55/NG.CFG.en.comboDiv:enemy.squad ? .025 : attackKind(enemy)==="plasma" ? .18 : .55;
     if (!destroy && g.scenario?.mode==="fleet" && enemy.type==="battleship") fleetArmor(enemy);
     if (enemy.units && !destroy) {
       enemy.armorBreakUntil = g.time + .25;
       updateFlightTag(enemy);
     }
-    flashTarget("hit");
-    showToast(destroy && enemy.type === "battleship" ? "大戰艦擊墜！" : enemy.units && !destroy ? (enemy.variant === "shielded" ? "護盾已破" : "裝甲 −1") : "命中！");
+    if(!g.en)flashTarget("hit");
+    if(!g.en)showToast(destroy && enemy.type === "battleship" ? "大戰艦擊墜！" : enemy.units && !destroy ? (enemy.variant === "shielded" ? "護盾已破" : "裝甲 −1") : "命中！");
     if (!motionReduced.matches) {
-      if (destroy) g.hitStop = g.boss || enemy.type==="battleship" ? .052 : .032;
-      if (destroy || [5,10,15].includes(g.combo)) g.pulseUntil = g.time + FLIGHT_PULSE_DURATION;
+      if (destroy&&!g.en) g.hitStop = g.boss || enemy.type==="battleship" ? .052 : .032;
+      if (destroy || stepped&&[5,10,15].includes(g.combo)) g.pulseUntil = g.time + FLIGHT_PULSE_DURATION;
     }
-    if (g.combo === 10 || g.combo === 20 || g.combo === 30) {
+    if (stepped&&(g.combo === 10 || g.combo === 20 || g.combo === 30)) {
       g.frenzyUntil = g.time + 1.35;
       g.pulseAt = g.time;
       sound("overdrive");
@@ -11780,8 +11884,8 @@ score 算盤蛛 近期戰役分數突破先前紀錄 記分小助手 積分獵�
     g.shake = motionReduced.matches ? 0 : destroy ? (g.boss || flagship ? 7 : 3.2) : 1.1;
     if(destroy && g.evo.tier===3) evoRepel(g,enemy);
     if(destroy && enemy.evoBeacon) onBeaconKill(g,enemy);
-    sound(flagship ? "flagship" : destroy ? (g.boss ? "boss" : "burst") : "shot");
-    if (g.combo >= 2) {
+    if(!g.en)sound(flagship ? "flagship" : destroy ? (g.boss ? "boss" : "burst") : "shot");
+    if (stepped&&g.combo >= 2) {
       const chain = $("flight-combo");
       g.comboAnimation?.cancel();
       g.comboAnimation = chain.animate(motionReduced.matches ?
@@ -11812,7 +11916,7 @@ score 算盤蛛 近期戰役分數突破先前紀錄 記分小助手 積分獵�
       else if (!enemy.extra) queueReplacement();
     }
     paintFlightHud();
-    flightStatus(destroy ? "命中！敵艦已擊墜。" : "命中！繼續輸入。");
+    flightStatus(g.en?(destroy?"Target down":"Hit · Keep typing"):destroy ? "命中！敵艦已擊墜。" : "命中！繼續輸入。");
   }
 
   function pauseFlight(message) {
@@ -13468,7 +13572,7 @@ score 算盤蛛 近期戰役分數突破先前紀錄 記分小助手 積分獵�
         const crowded = due && escortCount(g) > SENTENCE_ESCORT_LIMIT;
         const battleship = due && !crowded && spawnBattleship();
         const nextSpawn = hasSentenceEnemy(g) ? g.sentenceSpawnAt ?? g.spawnAt : g.spawnAt;
-        if (!crowded && !battleship && g.time >= nextSpawn && !spawnEnemy()) scheduleSpawn(g,.25);
+        if (!crowded && !battleship && (g.time >= nextSpawn||g.ng&&!g.enemies.length) && !spawnEnemy()) scheduleSpawn(g,.25);
       }
       for (let i = g.enemies.length-1; i >= 0; i--) {
         const enemy = g.enemies[i];
@@ -13547,7 +13651,7 @@ score 算盤蛛 近期戰役分數突破先前紀錄 記分小助手 積分獵�
           if (urgent) urgent.urgentWarned = true;
           else approaching.warned = true;
           g.dangerAt = g.time + (urgent ? .8 : .65);
-          const message = attackKind(approaching)==="plasma" ? "電漿彈接近！" : urgent ? "敵艦即將撞擊！" : "敵艦逼近！";
+          const message = attackKind(approaching)==="plasma" ? L("電漿彈接近！","Plasma incoming!") : urgent ? L("敵艦即將撞擊！","Collision warning!") : L("敵艦逼近！","Enemy closing in!");
           sound(urgent ? "urgent" : "danger");
           showToast(message,"impact",approaching);
           flightStatus(message);
@@ -15056,11 +15160,11 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
       marker.hidden = !danger;
       let markerWidth = 0;
       if (danger) {
-        const label = enemy.missileToken != null ? "⚠ 發射飛彈" :
-          enemy.variant === "kamikaze" && enemy.warnAt != null ? "▼ 衝撞" :
-          enemy.attack?.phase==="incoming" ? "▼ 電漿彈" :
-          enemy.tag.classList.contains("urgent") ? "▼ 即將撞擊" :
-          enemy.tag.classList.contains("threat") ? "▼ 逼近" : "▼▼";
+        const label = enemy.missileToken != null ? L("⚠ 發射飛彈","⚠ Missile") :
+          enemy.variant === "kamikaze" && enemy.warnAt != null ? L("▼ 衝撞","▼ Ram") :
+          enemy.attack?.phase==="incoming" ? L("▼ 電漿彈","▼ Plasma") :
+          enemy.tag.classList.contains("urgent") ? L("▼ 即將撞擊","▼ Impact") :
+          enemy.tag.classList.contains("threat") ? L("▼ 逼近","▼ Closing") : "▼▼";
         if (marker.textContent !== label) marker.textContent = label;
         if (marker.offsetWidth+(enemy === pinned ? enemy.plate.right-enemy.plate.left : hw*2)+22 > width) marker.textContent = "▼";
         markerWidth = marker.offsetWidth+6;
@@ -16237,9 +16341,20 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
       }
       const beacon = glow(root,light,0,.13,0,type === "boss" ? 1.5 : 1.85);
       const arrival = glow(root,light,0,0,0,2.5,.65);
-      const warpBar = part(root,"box",additive(light),0,0,0,.095,.078,4.5);
+      // Fade along local +Z using one shared vertex-colour ramp.
+      if(!geometry.wake){
+        const wake=geometry.wake=geometry.box.clone(),pos=wake.attributes.position;
+        const rgb=[];
+        for(let i=0;i<pos.count;i++){
+          const gain=.5-pos.getZ(i);
+          rgb.push(gain,gain,gain);
+        }
+        wake.setAttribute("color",new T.Float32BufferAttribute(rgb,3));
+      }
+      const wakePaint=color=>Object.assign(additive(color),{vertexColors:true});
+      const warpBar = part(root,"wake",wakePaint(light),0,0,0,.095,.078,4.5);
       const warpStreaks = [0,1,2,3].map(i => {
-        const bar = part(root,"box",additive(i%2 ? 0xfff6d2 : 0xffd36a),0,0,0,.05,.04,5);
+        const bar = part(root,"wake",wakePaint(i%2 ? 0xfff6d2 : 0xffd36a),0,0,0,.05,.04,5);
         bar.visible = false;
         return bar;
       });
@@ -16323,6 +16438,7 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
           }
           void main(){
             vec3 c=texture2D(paper,st).rgb;
+            c=mix(c,vec3(.985,.972,.945),.42);
             vec3 e=texture2D(light,st).rgb;
             float m=max(e.r,max(e.g,e.b));
             vec3 pigment=vec3(.114,.164,.218);
@@ -16334,7 +16450,7 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
             float fine=porcelain(h);
             vec3 stone=srgb(h.rgb/max(h.a,.0001));
             float lit=length((gl_FragCoord.xy-aura.xy)/aura.z);
-            stone=mix(stone,vec3(.985,.99,1.),fine*step(.94,h.a)*step(h.a,.98)*aura.w*exp(-lit*lit));
+            stone=mix(stone,vec3(1.,.99,.97),fine*step(.94,h.a)*step(h.a,.98)*aura.w*exp(-lit*lit));
             c=mix(c,stone,max(h.a,fine));
             float left=shape(vec2(-1.,0.),fine);
             float right=shape(vec2(1.,0.),fine);
@@ -16347,8 +16463,10 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
             edge*=mix(cover*smoothstep(.7+.245*dissolve,.95+.035*dissolve,cover),1.,fine);
             // Masonry deep in the haze gives up its hairline before its tone.
             edge*=max(max(ally,1.-step(.94,cover)),smoothstep(.946,.958,cover));
+            // Lift midtones before applying ink, leaving the highlights intact.
+            c+=vec3(.55,.46,.36)*c*(1.-c);
             vec3 heavy=mix(c,vec3(.105,.132,.172),smoothstep(.08,.30,edge)*.90);
-            vec3 hairline=mix(c,vec3(.165,.202,.248),smoothstep(.11,1.35,edge)*.50);
+            vec3 hairline=mix(c,vec3(.125,.157,.204),smoothstep(.11,1.35,edge)*.69);
             c=mix(heavy,hairline,fine);
             c=mix(c,pigment,press*.2*h.a);
             gl_FragColor=vec4(c,1.);
@@ -16769,7 +16887,7 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
           exposure*=clamp((Math.sqrt(Math.max(0,view.lengthSq()-t*t))/radius-.83)*4,0,1);
       }
       planet.getWorldPosition(destination);
-      occult(destination,planet.scale.x*17.5);
+      if(planet.visible)occult(destination,planet.scale.x*17.5);
       for (const rock of rocks) if (rock.visible) occult(rock.position,.54);
       for (const ship of ships.values()) occult(ship.root.position,ship.root.scale.x*(ship.aegis ? 2.9 : 1));
       star.userData.transmission += (exposure-star.userData.transmission)*(1-Math.exp(-dt*14));
@@ -18159,13 +18277,13 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
         s.lane=new T.Group();root.add(s.lane);
         s.segments=[]; s.restBank=s.hull.rotation.z;
         // One vertex-colour batch and one contour batch per reusable section.
-        for(let i=-2;i<count;i++) {
+        for(let i=-3;i<=count;i++) {
           const group=new T.Group();
           const body=new T.Mesh(new T.BufferGeometry(),new T.MeshLambertMaterial({
             side:T.DoubleSide,vertexColors:true,transparent:true,fog:false,toneMapped:false,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1
           }));
           body.material.forceSinglePass=true;
-          body.material.color.setScalar(body.userData.key=cream3d?.30:.26);
+          body.material.color.setScalar(body.userData.key=cream3d?.39:.26);
           const edge=new T.LineSegments(new T.BufferGeometry(),new T.LineBasicMaterial({
             transparent:true,depthWrite:false,fog:false,toneMapped:false,
             blending:cream3d?T.NormalBlending:T.AdditiveBlending
@@ -18179,7 +18297,7 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
             mesh.onAfterRender=r=>r.getContext().depthRange(0,.5);
           }
           if(i<0){
-            s[i===-2?"kit":"arena"]={group,body,edge};
+            s[i===-2?"kit":i===-3?"arenaB":"arena"]={group,body,edge};
             // Three r149 uses legacy light units. Convert pigments to linear
             // reflectance and leave headroom for the two-sided key and rim.
             if(cream3d)Object.assign(body.material,{
@@ -18188,7 +18306,7 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
             });
             group.name="ng-rotunda";
             // Paper needs the arena under its ink. In space it goes over the finished sky.
-            group.renderOrder=cream3d?-201-i:0;
+            group.renderOrder=cream3d?-201-Math.max(i,-2):0;
             if(!cream3d)body.renderOrder=i===-2?-2.9:-3;
             edge.renderOrder=cream3d?1:-2;
             continue;
@@ -18198,16 +18316,64 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
             // Keep the porcelain coverage key that selects hairline contours.
             blendEquationAlpha:gpu.capabilities.isWebGL2?T.MaxEquation:T.AddEquation,blendSrcAlpha:T.OneFactor,blendDstAlpha:gpu.capabilities.isWebGL2?T.OneFactor:T.ZeroFactor
           });
-          s.segments.push({group,body,edge});
+          if(i<count)s.segments.push({group,body,edge});
+          else s.portal={group,body,edge};
+        }
+        s.portal.group.visible=s.arenaB.group.visible=false;
+        s.masks={};
+        for(const kind of ["ring","frame","conduit"]){
+          const pts=NG.aperture(kind),positions=[];
+          pts.forEach(([x,y],i)=>positions.push(0,0,0,x,y,0,...pts[(i+1)%pts.length],0));
+          s.masks[kind]=new T.BufferGeometry().setAttribute("position",new T.Float32BufferAttribute(positions,3));
+        }
+        // Reuse a slot's mesh type, with a single unlit mask pass.
+        const mask=s.portalMask=s.portal.body.clone(false);
+        mask.geometry=s.masks.ring;
+        mask.material=new T.MeshBasicMaterial({side:T.DoubleSide,colorWrite:false,depthWrite:false,depthTest:false,
+          stencilWrite:true,stencilRef:1,stencilFunc:T.AlwaysStencilFunc,stencilZPass:T.ReplaceStencilOp});
+        mask.visible=false;mask.renderOrder=-1000;mask.frustumCulled=false;
+        mask.onBeforeRender=s.portal.body.onBeforeRender;mask.onAfterRender=s.portal.body.onAfterRender;
+        s.portal.group.add(mask);
+        s.hasStencil=gpu.getContext().getContextAttributes().stencil;
+        s.sections=new Map();s.arenas=new Map();s.kits=new Map();s.bakeQueue=[];
+      }
+      function setStencil(slot,mode){
+        if(slot.stencil===mode)return;
+        slot.stencil=mode;
+        for(const m of [slot.body.material,slot.edge.material]){
+          m.stencilWrite=mode>0;m.stencilWriteMask=0;m.stencilRef=1;
+          m.stencilFunc=mode===1?T.EqualStencilFunc:mode===2?T.NotEqualStencilFunc:T.AlwaysStencilFunc;
         }
       }
       // Three variants per scene serve every slot. Baking them once keeps gates smooth.
-      function batchSection(slot,id,i,P) {
-        const cache=S.sections ??= new Map(),key=id+i%3,shared=i>=0 && cache.get(key);
-        if(shared){
-          slot.body.geometry=shared.body;slot.edge.geometry=shared.edge;slot.edge.material.vertexColors=true;slot.id=id;
-          return;
+      const biomePalette=id=>NG.palette.biome[cream3d?"cream":"space"][id];
+      function batchSection(slot,id,i,P){
+        const cache=i===-2?S.kits:i<0?S.arenas:S.sections;
+        const key=[id,i%3,cream3d,flight.low,P.paints[0],i===-2&&!!flight.ng.boss,i===-2&&flight.width<flight.height].join("|");
+        let shared=cache.get(key);
+        if(!shared){
+          const faces=i===-2?NG.orbitKitFaces(id):i<0?NG.arenaFaces(id):NG.section(id,i%3);
+          shared=bakeFaces(faces,P,id);
+          cache.set(key,shared);
+          if(i<0&&cache.size>(i===-2?2:3)){
+            const victim=[...cache.keys()].find(k=>![flight.ng.biome.id,flight.ng.biome.target,id].includes(k.split("|")[0]))||cache.keys().next().value;
+            const old=cache.get(victim);old.body.dispose();old.edge.dispose();cache.delete(victim);
+          }
         }
+        if(!slot)return;
+        if(i===-2)slot.motion=shared.motion;
+        slot.body.geometry=shared.body;slot.edge.geometry=shared.edge;
+        slot.edge.material.vertexColors=true;slot.id=id;
+        const clouds=i===-1&&NG.scene(id).veil;
+        // Transparent cloud bases must not occlude the deep-space sky pass.
+        if(i<0)slot.body.material.depthWrite=cream3d || !clouds;
+        // Keep the coverage of a tower seen through the thinning foot of a nearer one.
+        if(i<0 && cream3d && gpu.capabilities.isWebGL2)Object.assign(slot.body.material,{
+          blendEquationAlpha:clouds?T.MaxEquation:T.AddEquation,blendDstAlpha:clouds?T.OneFactor:T.ZeroFactor
+        });
+      }
+      function bakeFaces(faces,P,id){
+        flight.ng.biome.bakes++;
         const positions=[],colors=[],lines=[],lineColors=[];
         const inks=P.paints3d.map(color=>new T.Color(color));
         inks[5]=new T.Color(cream3d?0x596375:0x0a1024);
@@ -18215,7 +18381,7 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
         // Inhabited slits: dark glazing on paper, warm lamplight in deep space.
         inks[7]=new T.Color(cream3d?0x2f4054:0xffc56a);
         if(!cream3d)inks[7].multiplyScalar(4);
-        const fogInk=new T.Color(cream3d?0xdfe7ee:0x192443);
+        const fogInk=new T.Color(cream3d?0xfaf7ef:0x192443);
         const hue=new T.Color();
         {
           if(cream3d && id==="pantheon")inks[0].setHex(0xfffcf6);
@@ -18224,23 +18390,43 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
             pigment.lerp(linear,cream3d?1:.68);
           }
         }
-        const clouds=i===-1 && id==="spires";
-        // Transparent cloud bases must not occlude the deep-space sky pass.
-        if(i<0)slot.body.material.depthWrite=cream3d || !clouds;
-        // Keep the coverage of a tower seen through the thinning foot of a nearer one.
-        if(i<0 && cream3d && gpu.capabilities.isWebGL2)Object.assign(slot.body.material,{
-          blendEquationAlpha:clouds?T.MaxEquation:T.AddEquation,blendDstAlpha:clouds?T.OneFactor:T.ZeroFactor
-        });
+
         const fleet=[],lower=[];
-        const visibility=v=>clouds?clamp((.21-v[1]/Math.hypot(v[0],v[2]))*3.4,0,1):1;
-        for(const {color,points,layer,transmission=1,ny=0,plain,soft} of (i===-2?NG.orbitKitFaces(id):i<0?NG.arenaFaces(id):NG.section(id,i%3))) {
+        const violet=new T.Color(0x503c79).convertSRGBToLinear();
+        const visibility=v=>id==="spires"?clamp((.21-v[1]/Math.hypot(v[0],v[2]))*3.4,0,1):1;
+        for(const {color,points,layer,transmission=1,ny=0,plain,soft,band} of faces){
+          if(id==="nebula_conduit" && band){
+            // Four triangles per veil panel fade to zero at every boundary.
+            const center=points[0].map((_,k)=>points.reduce((sum,p)=>sum+p[k],0)/4);
+            const tone=(cream3d?inks[color]:violet).toArray();
+            for(let j=0;j<4;j++){
+              positions.push(...points[j],...points[(j+1)%4],...center);
+              colors.push(...tone,0,...tone,0,...tone,.17);
+            }
+            continue;
+          }
 
           for(let k=2;k<points.length;k++) {
             positions.push(...points[0],...points[k-1],...points[k]);
             hue.copy(fogInk).lerp(inks[color],soft?.6+.4*transmission:transmission);
+            if(!cream3d && id==="dyson_array" && color===2)hue.setRGB(5,2.6,.65);
             if(layer===5)fleet.push(positions.length/3-3);
             if(layer===1)lower.push(positions.length/3-3);
             for(const v of [points[0],points[k-1],points[k]]) {
+              if(!cream3d && id==="ringed_orbit"){
+                if(v.sun!==undefined){
+                  const l=v.sun, rim=Math.pow(l,5);
+                  colors.push(.19+.09*l+.42*rim,.245+.42*l+1.65*rim,.41+.58*l+1.55*rim,1);
+                  continue;
+                }
+                // Fade the distant arc and equatorial bands at their outer limits.
+                if(soft || band){
+                  const r=Math.hypot(v[0],v[2])/12;
+                  const fade=soft?Math.sin(Math.PI*clamp((r-72)/456,0,1)):Math.sin(Math.PI*clamp((r-150)/202,0,1));
+                  colors.push(...hue.toArray(),.14*fade);
+                  continue;
+                }
+              }
               colors.push(...hue.toArray());
               // Far silhouettes thin out into the sky and sink into the cloud floor.
               colors.push(soft?transmission*(cream3d?1.3:1.6)*clamp((.44-v[1]/Math.hypot(v[0],v[2]))*2.6,0,1):visibility(v));
@@ -18258,46 +18444,65 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
             });
           }
         }
-        for(const mesh of [slot.body,slot.edge]) {
-          if(i<0) mesh.geometry.dispose();
-          mesh.geometry=new T.BufferGeometry();
-          mesh.geometry.setAttribute("position",new T.Float32BufferAttribute(mesh===slot.body?positions:lines,3));
-        }
-        slot.body.geometry.computeVertexNormals();
-        slot.body.geometry.setAttribute("color",new T.Float32BufferAttribute(colors,4));
-        slot.edge.geometry.setAttribute("color",new T.Float32BufferAttribute(lineColors,4));
-        if(i===-2)slot.motion={fleet,lower,base:positions};
-        slot.edge.material.vertexColors=true;
-        if(i>=0) cache.set(key,{body:slot.body.geometry,edge:slot.edge.geometry});
-        slot.id=id;
+        const body=new T.BufferGeometry(),edge=new T.BufferGeometry();
+        body.setAttribute("position",new T.Float32BufferAttribute(positions,3));body.computeVertexNormals();
+        body.setAttribute("color",new T.Float32BufferAttribute(colors,4));
+        edge.setAttribute("position",new T.Float32BufferAttribute(lines,3));
+        edge.setAttribute("color",new T.Float32BufferAttribute(lineColors,4));
+        return {body,edge,motion:{fleet,lower,base:positions}};
       }
       function syncBiome(g,s,v,dt,reduced) {
         const P=NG.palette.biome[cream3d?"cream":"space"][v.id],root=s.biome;
         root.position.copy(camera.position);root.quaternion.copy(camera.quaternion);
-        const scale=Math.tan(camera.fov*Math.PI/360);
         root.scale.set(1,-1,-1);
         // Narrow screens bring the walls in, never closer than the strafe envelope.
         s.lane.scale.set(laneScale(camera.aspect),1,1);
         // Use the same camera-relative corridor as Canvas. Plates project separately.
         const drift=g.ng.strafe;
         poseArchitecture(s,v,drift,P);
-        if(s.light) s.light.color.lerp(tint.set(P.paints3d[2]),.34*v.mix);
-        if(!cream3d && scene.fog) scene.fog.color.lerp(tint.set(P.paints3d[0]),.25*v.mix);
+        const b=g.ng.biome;
+        if(v.state==="CRUISE"&&g.time-b.settledAt>2){
+          const id=b.queue[0];
+          const key=[id,b.settledAt,g.low,!!g.ng.boss,g.width<g.height].join();
+          if(s.preparing!==key){
+            s.preparing=key;
+            s.bakeQueue=[-1,0,1,2].map(i=>[id,i]);s.bakeQueue.push(["@"+NG.scene(id).portal,0]);
+            if(id==="orbital"||drift.kit>.01)s.bakeQueue.push([id,-2]);
+          }
+          if(s.bakeQueue.length)batchSection(null,...s.bakeQueue.shift(),biomePalette(id));
+        }
+        const color=k=>{
+          if(!v.tr)return tint.set(P.paints3d[k]);
+          s.lightTint??=new T.Color();
+          return tint.set(biomePalette(v.tr.from).paints3d[k])
+            .lerp(s.lightTint.set(biomePalette(v.tr.to).paints3d[k]),ease3(clamp((v.tr.q-.45)/.55,0,1)));
+        };
+        const rate=1-Math.exp(-dt*3);
+        if(s.light)s.light.color.lerp(color(2),rate);
+        if(!cream3d&&scene.fog)scene.fog.color.lerp(color(0),rate);
         s.hull.rotation.z=s.restBank-v.bank*(drift ? .18 : 1);
         if(!reduced && v.gates!==s.gates && v.state==="GATE_HIT") trauma=Math.max(trauma,.25);
         s.gates=v.gates;
       }
       function poseArchitecture(s,v,drift,P){
+        const tr=v.tr,inbound=tr&&!tr.crossed,mask=s.portalMask;
+        const stencil=s.hasStencil&&!flight.low;
+        flight.ng.biome.mode=stencil?"portal":"membrane";
+        if(tr?.crossed&&s.arena.id!==v.id&&s.arenaB.id===v.id)[s.arena,s.arenaB]=[s.arenaB,s.arena];
+        const next=s.arenaB;
+        next.group.visible=!!inbound&&stencil;
+        s.portal.group.visible=mask.visible=!!inbound;
+        setStencil(s.arena,next.group.visible?2:0);setStencil(next,next.group.visible?1:0);
         const blend=drift?.blend||0, arena=s.arena, {group,body,edge}=arena;
         // Aerial perspective: exchange direct light for the colour of the air.
         const veil=(mesh,haze)=>{
           mesh.material.color.setScalar(mesh.userData.key*(1-haze));
-          mesh.material.emissive.setHex(cream3d?0xe4eaee:0x16224a).convertSRGBToLinear().multiplyScalar(haze);
+          mesh.material.emissive.setHex(cream3d?0xfaf7ef:0x16224a).convertSRGBToLinear().multiplyScalar(haze);
         };
         if(arena.id!==v.id) batchSection(arena,v.id,-1,P);
         const {R_cam}=orbitRadii(drift);
         // In straight flight the plaza stands back as a skyline. Orbit brings it home.
-        group.position.set(0,0,arenaStandoff(drift));
+        group.position.set(0,0,tr?.crossed?NG.arrivalZ(tr,drift):arenaStandoff(drift));
         group.rotation.y=drift.orbitAngle;
         const kit=s.kit,key=[v.id,!!flight.ng.boss,flight.low,flight.width<flight.height].join();
         kit.group.visible=drift.kit>.01;
@@ -18316,15 +18521,40 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
         // Baked distance haze keeps the kilometer-scale batch outside the hull fog pass.
         // Coverage inside the porcelain band also carries contour strength on paper.
         body.material.opacity=cream3d?.96-.009*(1-blend):.98;
-        veil(body,AIRSPACE.skyHaze*(1-blend));
-        edge.material.opacity=(cream3d?.085:.13)*(1-.7*(1-blend));
+        veil(body,tr?.crossed?T.MathUtils.lerp(.55,AIRSPACE.skyHaze*(1-blend),1-(1-tr.q)**2):AIRSPACE.skyHaze*(1-blend));
+        edge.material.opacity=(cream3d?.16:.13)*(1-.7*(1-blend));
         const order=slot=>slot.position.z/250;
+        if(inbound){
+          const dest=biomePalette(tr.to);
+          if(next.group.visible){
+            if(next.id!==tr.to)batchSection(next,tr.to,-1,dest);
+            next.group.position.set(0,0,NG.arrivalZ(tr,drift));next.group.rotation.y=drift.orbitAngle;
+            next.body.material.opacity=body.material.opacity;next.edge.material.opacity=edge.material.opacity;
+            veil(next.body,T.MathUtils.lerp(.55,AIRSPACE.skyHaze*(1-blend),1-(1-tr.q)**2));
+          }
+          mask.geometry=s.masks[tr.kind];
+          Object.assign(mask.material,{stencilWrite:stencil,colorWrite:!stencil,depthWrite:!stencil,depthTest:!stencil});
+          mask.material.color.set(dest.paints3d[0]);
+          if(s.portal.dest!==tr.to||s.portal.id!=="@"+tr.kind){batchSection(s.portal,"@"+tr.kind,0,dest);s.portal.dest=tr.to;}
+          place(s.portal,NG.portalPose(v,drift),0);
+          // Once the aperture fills the lens, the mask plane would clip at the near plane.
+          if(tr.z<2){
+            mask.visible=!stencil;mask.position.z=stencil?0:2-tr.z;
+            setStencil(next,0);s.arena.group.visible=false;
+          }
+          else {mask.position.z=0;s.arena.group.visible=true;}
+        }else s.arena.group.visible=true;
         s.segments.forEach((slot,i)=>{
+          const pose=NG.sectionPose(v,i,drift),behind=inbound&&pose.k>tr.kSeam;
+          setStencil(slot,behind&&stencil&&mask.visible?1:0);
+          slot.group.visible=i<v.segments&&pose.k!==tr?.kSeam&&(!behind||stencil);
+          if(!slot.group.visible)return;
+          const sid=NG.sectionScene(v,pose.k);
+          if(slot.id!==sid)batchSection(slot,sid,i,biomePalette(sid));
+          place(slot,pose,i);
+        });
+        function place(slot,{x,z,roll,fade,az,haze},i){
           const {group,body,edge}=slot;
-          group.visible=i<v.segments;
-          if(!group.visible) return;
-          if(slot.id!==v.id) batchSection(slot,v.id,i,P);
-          const {x,z,roll,fade,az,haze}=NG.sectionPose(v,i,drift);
           group.visible=fade>0;
           // Yaw the whole corridor about the lens so long members stay aligned.
           group.position.set(x*Math.cos(az)+z*Math.sin(az),0,z*Math.cos(az)-x*Math.sin(az));
@@ -18335,7 +18565,7 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
           body.material.opacity=fade*(cream3d ? .946+.026*(1-haze) : .98);
           edge.visible = cream3d || i < 2;
           edge.material.opacity=fade*(1-haze)*(cream3d ? .16 : .22);
-        });
+        }
       }
       function clipCheck(g){
         if(!S || dead) return {ok:false,reason:"3d-not-ready"};
@@ -18356,12 +18586,14 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
         size.setScalar(2*radius);
         const station=scenery.getObjectByName("distant-station");
         function sweep(key,values){
-          const orbit=key!=="positions",spin=key==="spinAngles",offenders=[];
+          const orbit=key!=="positions"&&key!=="portal",spin=key==="spinAngles",offenders=[];
           const samples=values.map(value=>{
+            const gate=key==="portal"?value:null;
+            if(gate)value=gate.dir;
             const pose=orbit?{deg:value}:{dir:value};
             // The strafe limits carry the corridor offset and its full yaw.
             const test={...drift,orbitK:+!spin,kit:orbit&&!spin?1:0,x:0,vx:0,blend:value.blend??+orbit,orbitAngle:orbit?(value.angle??value)*Math.PI/180:0,...(orbit?{}:{x:value*.225,vx:value*9})};
-            poseArchitecture(S,v,test,P);
+            poseArchitecture(S,gate?{...v,tr:{...gate,q:.6*gate.p,z:(1-gate.p)*v.segments*20,to:v.id,from:v.id,kSeam:Infinity}}:v,test,P);
             S.biome.updateWorldMatrix(true,true);
             const origin=camera.worldToLocal(shipPos.clone());
             origin.x=orbit?0:value*AIRSPACE.maxX;
@@ -18369,7 +18601,7 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
             ship.setFromCenterAndSize(camera.localToWorld(origin),size);
             let shipClearance=Infinity,camClearance=Infinity,meshes=0;
             function scan(m){
-              if(!m.isMesh)return;
+              if(!m.isMesh||m===S.portalMask)return;
               meshes++;
               const {index,attributes}=m.geometry,pos=attributes.position;
               const count=index?index.count:pos.count;
@@ -18402,9 +18634,10 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
           const orbit=sweep("angles",Array.from({length:24},(_,i)=>i*15));
           const strafe=sweep("positions",[-1,0,1]),spin=sweep("spinAngles",Array.from({length:24},(_,i)=>i*15)),
             transition=sweep("transitions",[.25,.5,.75].flatMap(blend=>[0,90,180,270].map(angle=>({blend,angle})))),
-            clipCount=orbit.clipCount+strafe.clipCount+spin.clipCount+transition.clipCount;
+            portal=sweep("portal",["frame","ring","conduit"].flatMap(kind=>[.9,.97,1].flatMap(p=>[-1,0,1].map(dir=>({kind,p,dir}))))),
+            clipCount=portal.clipCount+orbit.clipCount+strafe.clipCount+spin.clipCount+transition.clipCount;
           return {ok:!clipCount,renderer:"3d",scene:v.id,arenaBlend:drift.blend,usingArena:drift.blend>0,
-            ...orbitRadii(drift),shipRadius:radius,camRadius,orbit,spin,transition,kitMeshes:S.kit.body.geometry.attributes.position?1:0,strafe,clipCount};
+            ...orbitRadii(drift),shipRadius:radius,camRadius,portal,orbit,spin,transition,kitMeshes:S.kit.body.geometry.attributes.position?1:0,strafe,clipCount};
         }finally{
           poseArchitecture(S,v,drift,P);
           S.biome.updateWorldMatrix(true,true);
@@ -18826,6 +19059,12 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
         try {
           if (S.zoomed && camera) { camera.zoom = 1; camera.updateProjectionMatrix(); }
           if(S.restBank!=null) S.hull.rotation.z=S.restBank;
+          if(S.portalMask){
+            S.portalMask.visible=S.portal.group.visible=S.arenaB.group.visible=false;
+            for(const slot of [S.arena,S.arenaB,...S.segments])setStencil(slot,0);
+          }
+          for(const cache of [S.arenas,S.sections,S.kits])cache?.forEach(({body,edge})=>{body.dispose();edge.dispose();});
+          for(const geo of Object.values(S.masks||{}))geo.dispose();
           S.biome?.removeFromParent();
           S.root.removeFromParent();
           S.env.removeFromParent();
@@ -18972,7 +19211,7 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
         canvas = container.querySelector("#flight-gl");
         overlay = container.querySelector("#flight-projection");
         ink = overlay.getContext("2d");
-        gpu = new T.WebGLRenderer({canvas,antialias:store.settings.flightQuality !== "low",alpha:false,powerPreference:"high-performance"});
+        gpu = new T.WebGLRenderer({canvas,stencil:true,antialias:store.settings.flightQuality !== "low",alpha:false,powerPreference:"high-performance"});
         canvas.addEventListener("webglcontextlost",contextLost);
         gpu.info.autoReset = false; // Count the scene and every post pass in a frame.
         gpu.outputEncoding = T.sRGBEncoding;
@@ -19411,12 +19650,16 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
       const legacySprint = Math.max(0,(progress-ENEMY_SPRINT_START)/(1-ENEMY_SPRINT_START));
       const nominalThrust = reduced ? 0 : .32+.34*arriving+.42*Math.min(1,progress/ENEMY_SPRINT_START)+.95*legacySprint;
       if (flightDebug) enemy.roll = ship.root.rotation.z;
-      ship.warpBar.scale.z = 2+thrust*7+sprint*46*jet;
+      // Keep even a turning wake short of the near plane and under a quarter viewport.
+      const pixelScale=g.height*camera.projectionMatrix.elements[5]*scale/(2*depth);
+      const reach=Math.min(.12*depth/scale,g.width*.14/pixelScale);
+      const wakeLimit=20/pixelScale;
+      ship.warpBar.scale.z = Math.min(reach,2+thrust*7+sprint*46*jet);
       // Stretch the existing geometry and narrow its cross section to limit overdraw.
-      ship.warpBar.scale.x = ship.warpBar.scale.y = (.12+.28*sprint) *
+      ship.warpBar.scale.x = ship.warpBar.scale.y = Math.min(.12+.28*sprint,10/pixelScale) *
         Math.min(1,(2+nominalThrust*7+legacySprint*46)/ship.warpBar.scale.z);
       ship.warpBar.position.z = 1+ship.warpBar.scale.z*.5;
-      ship.warpBar.material.opacity = (.13+thrust*.33+sprint*.5)*(enemy===g.lock ? 1 : .56);
+      ship.warpBar.material.opacity = Math.min(.28,.08+thrust*.04+sprint*.05)*(enemy===g.lock ? 1 : .56);
       if (ship.warpStreaks) {
         const show = !reduced && sprint > 0;
         ship.warpStreaks.forEach((bar,i) => {
@@ -19424,11 +19667,11 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
           if (!show) return;
           const lateral = [-1.15,-.42,.42,1.18][i];
           const lift = [.14,-.1,.18,-.12][i];
-          const grow = 10+sprint*(48+(i%3)*10)*jet;
+          const grow = Math.min(reach,10+sprint*(48+(i%3)*10)*jet);
           bar.scale.z = grow;
-          bar.scale.x = bar.scale.y = (.07+.16*sprint)/jet;
+          bar.scale.x = bar.scale.y = Math.min(6/pixelScale,(.07+.16*sprint)/jet);
           bar.position.set(lateral*(boss ? 1.8 : 1), lift, 1.2+grow*.5);
-          bar.material.opacity = .35+sprint*.6;
+          bar.material.opacity = .09+sprint*.09;
         });
       }
       const pulse = reduced ? 0 : Math.sin(g.motionTime*3)*.05;
@@ -19444,14 +19687,14 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
       ship.flash.material.opacity = recoil*.36;
       flyFormation(enemy,ship,g,dt);
       for (const jet of ship.jets) {
-        const bloom = boss ? .2 : 1;
-        const length = jet.size*(1.8+thrust*(boss ? 2.1 : 5));
-        const width = jet.size*.46*Math.min(1,(1.8+nominalThrust*(boss ? 2.1 : 5))*jet.size/length);
+        const bloom = boss ? .2 : .48;
+        const length = Math.min(reach,jet.size*(1.8+thrust*(boss ? 2.1 : 5)));
+        const width = Math.min(wakeLimit*.5,jet.size*.46,(1.8+nominalThrust*(boss ? 2.1 : 5))*jet.size**2*.46/length);
         jet.flame.scale.set(width,length,width);
         jet.flame.position.z = jet.z+jet.size*.85+length*.45;
         jet.halo.visible = !low || nominalThrust > .1;
-        jet.halo.material.opacity = (boss ? .08 : .49)+.12*Math.sin(g.motionTime*5+enemy.seed)+(boss ? .06 : .34)*nominalThrust;
-        jet.halo.scale.set(jet.size*(2.9+nominalThrust*3)*bloom,jet.size*(2.9+nominalThrust*4)*bloom,1);
+        jet.halo.material.opacity = Math.min(.27,.1+.035*Math.sin(g.motionTime*5+enemy.seed)+.08*nominalThrust);
+        jet.halo.scale.set(Math.min(wakeLimit,jet.size*(2.9+nominalThrust*3)*bloom),Math.min(wakeLimit,jet.size*(2.9+nominalThrust*4)*bloom),1);
       }
       const screen = ship.screen;
       const visible = projectToScreen(ship.root.position,screen);
@@ -19532,6 +19775,7 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
       }
       scenery.position.set(65*Math.sin(az)+drift*4-yaw*10,drift*1.5,-107+drift*8);
       star.position.set(-Math.sign(world.x)*81*spread,34,0);
+      planet.visible=!(world.id==="eclipse" && g.ng?.view.biome?.id==="ringed_orbit" && !cream3d);
       planet.position.set(world.x*spread,world.y,0);
       planet.scale.setScalar(Math.max(.4,spread)*world.size);
       planet.userData.disc.material.uniforms.radius.value=planet.scale.x*17.5;
@@ -19540,7 +19784,7 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
       planet.userData.sun.value.subVectors(star.position,planet.position).transformDirection(camera.matrixWorldInverse);
       aurora.position.set(-46+drift*38,-12+drift*11,-150);
       aurora.material.opacity = .052+.032*drift+pulse*.06;
-      warpSpeed = reduced ? .035 : .64+.39*g.speed+.44*pulse;
+      warpSpeed = reduced ? .035 : (.64+.39*g.speed+.44*pulse)*(1+NG.CFG.biome.portal.streak*(g.ng?.view.biome?.tr?.warp||0));
       const length = reduced ? 0 : warpSpeed*9;
       if (flightDebug) g.streakLength = length;
       const colors = streaks.geometry.attributes.color;
@@ -20089,7 +20333,7 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
         release();
         for (const divisor of [1,6,6]) {
           const rt = new T.WebGLRenderTarget(Math.ceil(w/divisor),Math.ceil(h/divisor),
-            {type,depthBuffer:divisor===1,stencilBuffer:false});
+            {type,depthBuffer:divisor===1,stencilBuffer:divisor===1});
           targets.push(rt);
           gpu.setRenderTarget(rt);
           const complete = gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;
@@ -20143,9 +20387,11 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
       gpu.info.reset();
       // Nearer half of depth for craft and effects; see the architecture batches.
       gpu.getContext().depthRange(0,flight.ng ? .5 : 1);
+      if(flight.ng?.biome?.tr)gpu.state.buffers.stencil.setMask(0xff);
       if (inkPost) inkPost.draw();
       else if (post) post.draw();
       else gpu.render(scene,camera);
+      if(flight.ng?.biome)flight.ng.biome.drawCalls=gpu.info.render.calls;
     }
 
     function spawnLaser3d(enemy,destroy,partial=false) {
@@ -22101,6 +22347,10 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
       aegis:{zh:"護盾反擊線",short:"護盾",en:"AEGIS COUNTER",glyph:"△",key:"F4",hint:"稜鏡吸收失誤・充能滿釋放反擊新星"}
     };
     const CFG = Object.freeze({
+      en:{comboDiv:3,partial:5,missHp:1,missGrace:.6,tickMax:10,keyGap:.018,
+        finishEnergy:[[11,3],[8,2],[5,1]],fontScale:[[13,.82],[10,.88],[7,.94]],
+        ship:{speed:{life:.09,min:5,bonus:6},accuracy:{life:.12,bonus:.02,max:5},combo:{life:.16,min:4,energy:2},
+          reaction:{life:.11,count:3,energy:2},pick:{life:.08,bonus:6,scan:20},pressure:{life:.14,min:7,cool:4,push:3,dz:.35}}},
       feedback:{fastGap:.12,chain:6,speedEnergy:2,accuracy:.03,turn:.6,bank:1.3,low:40,shield:1.2,heavyStop:.02,breakStop:.06},
       // Label, hull identifier and beam lifetime.
       feel:{speed:["迅針・連射","interceptor",.12],accuracy:["雙軌・精準","twin-rail",.21],
@@ -22112,7 +22362,8 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
         bossphase:["巨像破甲",Infinity,10,10,0,0],bossdown:["巨像擊破",Infinity,20,60,0,0]},
       weak:{every:32,seconds:6,first:3,repeat:12,interval:1.5,combo:5,score:600},
       clinic:{uses:2,days:3,count:16,ratio:.7,bonus:.15,need:4},
-      biome:{waveKills:8,waveSeconds:22,gateZ:64,gateSec:1.4,spacing:20,velocity:92,baseSpeed:.35,
+      biome:{leg:{minSec:34,maxSec:52,kills:24,holdSec:8},
+        portal:{approachSec:2.8,pull:.35,arriveSec:1.8,farK:1.6,warpIn:.75,warpOut:.45,streak:1.6,bossSec:1.4,fastSec:.8,maxSec:5,retarget:.5},waveKills:8,waveSeconds:22,gateZ:64,gateSec:1.4,spacing:20,velocity:92,baseSpeed:.35,
         comboEvery:10,comboBoost:.1,maxComboBoost:.3,feverBoost:.3,gateBoost:.25,gateDecay:.6,
         rebound:.35,zoomKick:.1,bank:14,bossBank:6,webgl:[5,4],canvas:[8,5]},
       vitals:{shieldMax:40,aegisMax:60,mult:1.5,low:30,layer:8,phase:10,combo:{10:4,25:6,50:10}},
@@ -22148,16 +22399,26 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
       biome:Object.fromEntries(["cream","space"].map(style=>{
         const paper=style==="cream",ink="#1e1f22",gold="#b8902f",cyan="#69e7ff",sun="#ffda84";
         const sets=paper?{
+          ringed_orbit:["#fbf7ee", "#e6e1d6", "#c9a46a", "#7fb8b0", "#2b3442"],
+          asteroid_belt:["#ebe6de", "#cac4ba", "#d98a5f", "#8c9aa8", "#2e2f38"],
+          dyson_array:["#fdf9f0", "#e9e4da", "#e8b84a", "#edeae3", "#202839"],
+          nebula_conduit:["#f8f4ec", "#f3e6e2", "#b58cc9", "#92bfc0", "#33304a"],
+          orbital_drydock:["#faf6ee", "#f6f2eb", "#e2674a", "#5fa8c4", "#232a36"],
           astrolabe:["#fffaf0","#eadfcd",ink,gold],canyon:["#fffaf1","#d5bba3",ink,"#c8642d"],
           truss:["#fffdf6","#acc0c3",ink,"#c8642d"],orbital:["#d8e5ed","#aabed0",ink,"#486782"],
           spires:["#fffefa","#d0ded8",ink,gold],pantheon:["#fff6df","#dfc696",ink,gold]
         }:{
+          ringed_orbit:["#101a3a", "#24325e", "#ffcf8a", "#6fe0d0", "#9fb8ff"],
+          asteroid_belt:["#151625", "#2c2f45", "#ff9a5c", "#7c8cff", "#b0bcd8"],
+          dyson_array:["#0d1430", "#1c2a55", "#ffd76a", "#7fd8ff", "#ffe9b0"],
+          nebula_conduit:["#140f2e", "#2b1f57", "#ff7ad9", "#62f0ff", "#c9a6ff"],
+          orbital_drydock:["#0e1626", "#22344e", "#ff6b4a", "#58c8ff", "#a8c4e0"],
           astrolabe:["#16486b","#103857",cyan,sun],canyon:["#74321e","#401e25","#ff9047",sun],
           truss:["#265480","#487fa2","#82b5d6",cyan],orbital:["#3d2876","#1b4571","#bd95ff",cyan],
           spires:["#182139","#334e65","#74c9db",sun],pantheon:["#642331","#a65138",sun,"#ffae4f"]
         };
         return [style,Object.fromEntries(Object.entries(sets).map(([id,colors])=>{
-          const paints=[...colors,paper?ink:colors[2]];
+          const paints=colors.length===5?colors:[...colors,paper?ink:colors[2]];
           return [id,{paints,paints3d:paints.map(c=>parseInt(c.slice(1),16))}];
         }))];
       })),
@@ -22232,24 +22493,79 @@ const WEAPONS={
     function englishWord(g,long,fits){
       const rows=prefs.en.recent,avg=k=>rows.reduce((n,r)=>n+r[k],0)/(rows.length||1);
       const skill=clamp((avg("wpm")-15)/45,0,1)*(avg("acc")>=.92?1:.7);
-      const run=clamp(skill+.08*(g.ng.chapter.id-1)+.015*g.ng.biome.gates,0,1),u=Math.random();
+      const run=clamp(skill+.08*(g.ng.chapter.id-1)+.045*g.ng.biome.gates,0,1),u=Math.random();
       const bank=long?g.cruiserPool:u<.75-.6*run?GEPT.a:u<1-.3*run?GEPT.b:GEPT.c;
-      const list=bank.filter(fits).flatMap(x=>enWeight(x)>1?[x,x]:[x]);
+      let list=[];
+      for(const pool of [bank,GEPT.b,GEPT.a]){
+        list=pool.filter(fits).flatMap(x=>enWeight(x)>1?[x,x]:[x]);
+        if(list.length)break;
+      }
+      if(!list.length)return GEPT.a.reduce((best,x)=>Math.abs(x.length-(long?8:4))<Math.abs(best.length-(long?8:4))?x:best);
       return list[Math.floor(Math.random()*list.length)];
     }
     function fireEn(ch){
       ch=String(ch||"").toLowerCase();
-      const g=flight;
-      if(g.lock && (!g.enemies.includes(g.lock) || g.lock.ng?.dead)) setFlightLock(null);
-      const e=matchFlightInput(t=>t.text[t.progress]?.toLowerCase()===ch),target=e||g.lock||nearestEnemy();
-      if(!target)return;
+      const g=flight; if(g.phase!=="active") return false;
+      if(g.lock&&(!g.enemies.includes(g.lock)||g.lock.ng?.dead)) setFlightLock(null);
+      const next=t=>t.text[t.progress]?.toLowerCase();
+      const mid=g.lock&&g.lock.progress>0&&g.lock.progress<g.lock.text.length;
+      if(ch===" "&&!phraseSpace(g)) return false;
+      // Touch recovery: after an initial slip on a tapped plate, allow one
+      // correction of the intended target. Keep the first plate's progress.
+      const recovery=mid&&g.enTap===g.lock&&g.lock.progress===1&&
+        g.enMiss?.enemy===g.lock&&g.enMiss.i===0&&g.time-g.enMiss.at<CFG.en.missGrace;
+      if(mid)g.enTap=null;
+      const e=mid&&!recovery?(next(g.lock)===ch?g.lock:null):matchFlightInput(t=>!t.ng?.dead&&next(t)===ch);
+      const target=e||g.lock||nearestEnemy();
+      if(!target||!e&&(g.ng.boss?.sub==="SEALED"||g.enProxyGone)){g.enProxyGone=false;return true;}
+      g.enProxyGone=false;
       const expected=target.text[target.progress];
-      if(expected!==" ")(prefs.en.keys[expected]??={hit:0,miss:0})[e?"hit":"miss"]++;
+      if(expected==null) return true;
+      const owned=target===g.lock&&target.progress>0;
+      if(/^[a-z]$/.test(expected)&&(e||owned))(prefs.en.keys[expected]??={hit:0,miss:0})[e?"hit":"miss"]++;
       NG.tap("key","en",expected,ch,!!e);
-      if(!e){target.flawed=true;missFlight(expected,"Try again",ch);return;}
-      beginTargetInput(e);g.correct++;g.scoredUnits++;e.progress++;
+      if(!e){ if(owned) target.flawed=true; missEn(target,expected,ch); return true; }
+      beginTargetInput(e); g.correct++; g.scoredUnits++; e.progress++;
       dbgLog("MATCH:"+ch+"→"+e.text,e.progress+"/"+e.text.length);
-      updateFlightTag(e);hitFlight(e,e.progress===e.text.length);
+      updateFlightTag(e); hitFlight(e,e.progress===e.text.length);
+      return true;
+    }
+    function missEn(target,expected,typed){
+      const g=flight, repeat=g.enMiss&&g.enMiss.enemy===target&&g.enMiss.at>g.time-CFG.en.missGrace&&g.enMiss.i===target.progress;
+      g.enMiss={enemy:target,i:target.progress,at:g.time};
+      g.lastMiss={enemy:target,ch:typed,expected,at:g.time};
+      dbgLog("MISS:letter",typed+"→"+expected);
+      // The native preedit still contains the already-scored prefix after a slip.
+      if(!g.ime.native&&!g.composing){g.enComposed="";setInputValue("","miss");}
+      g.errors++; g.consecutiveErrors++; g.enRun=0;
+      if(!repeat){
+        const kept=pilotPerk(g,"combo")&&g.combo>=4&&g.time>=g.perkReadyAt?Math.floor(g.combo/2):0;
+        g.combo=NG.filter("keepCombo",kept,g); evoStumble(g);
+        if(kept){g.perkReadyAt=g.time+12; pilotCue(L("節拍延續 ×","BEAT HOLD ×")+kept);}
+        g.comboAnimation?.cancel();
+        const forgiven=pilotPerk(g,"pick")&&g.lock&&!g.lock.forgiven;
+        if(forgiven){g.lock.forgiven=true; pilotCue(L("慧眼容錯","KEEN EYE"));}
+        if(!g.tutorial&&!g.mission.run&&!forgiven&&!NG.filter("absorbMiss",false,g)){
+          const loss=Math.min(CFG.en.missHp,Math.max(0,g.hp-1));
+          if(loss){g.hp-=loss; showShieldLoss(loss);}
+        }
+      }
+      enMissFx(target);
+      music.sfx("enmiss");
+      paintFlightHud();
+      NG.tap("miss",expected,typed);
+    }
+
+    function enMissFx(e){
+      const cell=e?.enCells?.[e.progress];
+      if(!cell)return;
+      cell.classList.add("miss");
+      clearTimeout(cell.missTimer);
+      cell.missTimer=setTimeout(()=>cell.classList.remove("miss"),160);
+      if(!reducedMotion()){
+        const shake=x=>[0,-x,x*.8,0].map(dx=>({transform:"translateX("+dx+"px)"}));
+        cell.animate(shake(2.5),130);e.word.animate(shake(1.5),120);
+      }
     }
     function recordEn({speed,shareDate,acc,errors}){
       store.history.push({at:shareDate,lang:"en",label:"GEPT 2000",speed,unit:"WPM",acc,errors});
@@ -22286,7 +22602,7 @@ const WEAPONS={
       report.total=Object.values(report).reduce((n,x)=>n+(x?.violations?.length||0),0);
       return report;
     }
-    function weaponFires(e,destroy){return destroy||!flight.ng||WEAPONS[flight.ng.feel.id].type==="rapid";}
+    function weaponFires(e,destroy){if(flight.en)return !!destroy;return destroy||!flight.ng||WEAPONS[flight.ng.feel.id].type==="rapid";}
     for(const name of ["keydown","click"])document.addEventListener(name,e=>{
       const btn=e.target.closest?.("[data-ng-lang]");
       if(!btn||name==="keydown"&&!["ArrowLeft","ArrowRight"].includes(e.key))return;
@@ -22452,14 +22768,17 @@ const WEAPONS={
       }
     }
 
-    const defaultPrefs = () => ({v:1,lang:"zh",en:{keys:{},recent:[]},branch:null,console:{open:null},mode:null,curriculum:true,music:true,mastery:{},clinic:{last:null,boost:null}});
+    const defaultPrefs = () => ({v:1,ng:{},lang:"zh",en:{keys:{},recent:[]},branch:null,console:{open:null},mode:null,curriculum:true,music:true,mastery:{},clinic:{last:null,boost:null}});
     function loadPrefs() {
       const prefs = defaultPrefs();
       try {
         const saved = JSON.parse(readLocal(KEY));
         if (saved && typeof saved === "object") {
           if(saved.lang==="en") prefs.lang="en";
+          const log=saved.ng?.sceneLog;
+          if(typeof log?.opening==="string"&&Array.isArray(log.first))prefs.ng.sceneLog={opening:log.opening,first:log.first.slice(0,3)};
           if(saved.en?.keys && Array.isArray(saved.en.recent))prefs.en=saved.en;
+          for(const key of Object.keys(prefs.en.keys))if(!/^[a-z]$/.test(key))delete prefs.en.keys[key];
           if (BRANCHES.includes(saved.branch)) prefs.branch = saved.branch;
           if (typeof saved.console?.open === "boolean") prefs.console.open = saved.console.open;
           if (saved.mode === "raw" || saved.mode === "ime") prefs.mode = saved.mode;
@@ -23069,7 +23388,7 @@ const WEAPONS={
         aegis:{charge:0,prisms:[],regenAt:null,ready:false,novaAt:-9,absorbAt:-9,spin:0,emitAt:0,sent:-1},
         queue:[],stats:{procs:{needle:0,pierce:0,shock:0,arc:0,absorb:0,nova:0},bonus:0}});
       const fx = (g,item) => {
-        g.ng.fx.push({at:g.time,seed:Math.random()*1000,...item});
+        pushFx(g,{at:g.time,seed:Math.random()*1000,...item});
         if (g.ng.fx.length > 40) g.ng.fx.shift();
       };
       const center = g => { const p = playerScreenPoint(); return {x:p.x,y:p.y}; };
@@ -23180,9 +23499,9 @@ const WEAPONS={
           const extra = Math.round((points || 0)*C.needles.score[tier]);
           if (extra > 0) { g.score += extra; ts.stats.bonus += extra; }
         } else if (ts.branch === "shockwave") {
-          const heavy = !destroy && ((tier >= 2 && enemy.units) || (tier >= 3 && combo%5 === 0));
+          const heavy = g.comboStepped&&!destroy && ((tier >= 2 && enemy.units) || (tier >= 3 && combo%5 === 0));
           if (heavy) { ts.shockwave.heavy++; ts.queue.push({kind:"shock",spot:spotOf(enemy),victim:enemy,heavy:true}); }
-        } else charge(g,C.aegis.gain.hit);
+        } else charge(g,C.aegis.gain.hit*g.hitWeight);
       }
       function onKill(g,{enemy}) {
         const ts = g.ng.talent, tier = tierOf(g);
@@ -23396,7 +23715,7 @@ const WEAPONS={
         if(amount===0) return;
         v.flash=kind; v.serial++;
         if (amount>0) {
-          g.ng.fx.push({kind,at:g.time,origin:origin && {x:origin.x,y:origin.y}});
+          pushFx(g,{kind,at:g.time,origin:origin && {x:origin.x,y:origin.y}});
           v.floats.unshift({at:g.time,text:"+"+amount+(kind==="heal"?" HP":" SHIELD"),kind});
           if(v.floats.length>3) v.floats.pop();
         }
@@ -23426,7 +23745,7 @@ const WEAPONS={
         const v=g.ng.vitals, amount=Math.min(v.shield,n);
         if(amount>0) {
           v.shield-=amount; flash(g,"shieldHit");
-          g.ng.fx.push({kind:"shieldHit",at:g.time});
+          pushFx(g,{kind:"shieldHit",at:g.time});
           if(g.ng.talent.branch==="aegis") talent.charge(g,CFG.talent.aegis.gain.impact/2,true);
           bus.emit("vitals:absorb",{amount,shield:v.shield});
         }
@@ -23463,6 +23782,7 @@ const WEAPONS={
         e.impactAt=g.time+12; e.approachProgress=-.4; e.entry=1;
       }
       function spawn(g,kind) {
+        if(kind==="repair"&&g.hp>=100)kind="shield";
         const b=g.ng.beacons, bossState=g.ng.boss;
         if(!C.kinds.includes(kind)) return {ok:false,reason:"unknown-kind"};
         if(["BREAK","CHAIN"].includes(bossState?.state)||["SEALED","FINISHER"].includes(bossState?.sub)) return {ok:false,reason:"boss-locked"};
@@ -23527,73 +23847,167 @@ const WEAPONS={
 
     /* ================= BiomeEngine ================= */
     const SCENES=[
-      ["astrolabe","星盤巨門迴廊","Astrolabe",[1]],
-      ["canyon","墨線幾何峽谷","Canyon",[2]],
-      ["truss","懸浮巨構桁架橋","Truss",[1,3]],
-      ["orbital","軌道星環隧道","Orbital",[3]],
-      ["spires","雲海方碑陣","Spires",[2]],
-      ["pantheon","穹頂聖殿柱列","Pantheon",[4]]
-    ].map(([id,zh,en,chapters])=>({id,zh,en,chapters,base:["canyon","orbital"].includes(id)?id:"fleet"}));
+
+      ["astrolabe","星盤巨門迴廊","Astrolabe",[1],"arch","frame",1],
+      ["canyon","墨線幾何峽谷","Canyon",[2],"arch","frame",1],
+      ["truss","懸浮巨構桁架橋","Truss",[1,3],"arch","frame",1],
+      ["orbital","軌道星環隧道","Orbital",[3],"arch","ring",1],
+      ["spires","雲海方碑陣","Spires",[2],"arch","frame",1],
+      ["pantheon","穹頂聖殿柱列","Pantheon",[4],"arch","frame",.6],
+      ["ringed_orbit","環帶行星軌道","Ringed Orbit",[1,3],"space","ring",1],
+      ["asteroid_belt","幾何碎石帶","Asteroid Belt",[2],"space","ring",1],
+      ["dyson_array","戴森日帆陣列","Dyson Array",[3,4],"space","ring",1],
+      ["nebula_conduit","星雲磁暴航道","Nebula Conduit",[2,4],"space","conduit",1],
+      ["orbital_drydock","軌道船塢雙星站","Orbital Drydock",[1,4],"space","ring",1]
+    ].map(([id,zh,en,chapters,category,portal,weight])=>({id,zh,en,chapters,category,portal,weight,
+      veil:id==="spires"||id==="nebula_conduit",
+      base:["canyon","orbital"].includes(id)?id:"fleet"}));
+    const scene=id=>SCENES.find(s=>s.id===id);
+    function aperture(kind){
+      if(kind==="frame")return [[-10,-11],[10,-11],[13,-8],[13,8],[10,11],[-10,11],[-13,8],[-13,-8]];
+      const n=kind==="ring"?48:6,r=n===48?13:13.5;
+      return Array.from({length:n},(_,i)=>[r*Math.cos(i*2*Math.PI/n),r*Math.sin(i*2*Math.PI/n)]);
+    }
+    const sectionScene=(v,k)=>v.tr?(k<v.tr.kSeam?v.tr.from:v.tr.to):v.id;
+    const arrivalZ=(tr,d)=>arenaStandoff(d)*(1+CFG.biome.portal.farK*(1-tr.q)**2);
+    function portalPose(v,drift){
+      const z=v.tr.z,base=sectionPose(v,0,drift),l=v.segments*CFG.biome.spacing;
+      return {...base,z,roll:0,fade:clamp(v.tr.p*12,0,1),haze:Math.min(.85,Math.max(0,z/l))};
+    }
     const biome = (() => {
       const C=CFG.biome;
-      const waves=[[],["astrolabe","truss"],["canyon","spires"],["orbital","truss"],["pantheon"]];
+      const P=C.portal,count=g=>(g.use3d?C.webgl:C.canvas)[g.low?1:0];
+      const portalZ=b=>b.tr.seam-b.travel-.6*C.spacing;
+      const portalP=b=>clamp(1-portalZ(b)/b.tr.D0,0,1);
+      function seedQueue(b,n){
+        let s=b.seed=n>>>0;
+        b.rng=()=>{
+          let t=s=(s+0x6D2B79F5)|0;
+          t=Math.imul(t^t>>>15,t|1);
+          t^=t+Math.imul(t^t>>>7,t|61);
+          return ((t^t>>>14)>>>0)/4294967296;
+        };
+        b.queue=[];
+      }
+      function pick(g,b,exclude=[]){
+        const h=b.history, last=h.at(-1), cats=h.slice(-2).map(id=>scene(id).category);
+        const chapter=g.ng.chapter.id, prev=prefs.ng?.sceneLog||{};
+        const rows=SCENES.filter(s=>s.id!==last&&s.id!==h.at(-2)&&!exclude.includes(s.id)).map(s=>{
+          if(cats.length===2&&cats[0]===cats[1]&&cats[0]===s.category) return [s,0];
+          let w=s.weight;
+          w*=cats.at(-1)===s.category?.8:1.25;
+          const ago=h.lastIndexOf(s.id);
+          w*=ago<0?(h.length>=16?1000:1.6):1+.35*Math.min(4,h.length-1-ago);
+          if(s.chapters.includes(chapter)) w*=1.3;
+          if(!h.length){ if(s.id===prev.opening) return [s,0]; if(prev.first?.includes(s.id)) w*=.4; }
+          return [s,w];
+        }).filter(r=>r[1]>0);
+        let u=b.rng()*rows.reduce((n,r)=>n+r[1],0);
+        for(const [s,w] of rows) if((u-=w)<=0) return s.id;
+        return rows.at(-1)[0].id;
+      }
+
+      function refill(g,b){
+        while(b.queue.length<2)b.queue.push(pick(g,{...b,history:b.history.concat(b.tr&&!b.tr.crossed?[b.target]:[],b.queue)}));
+      }
+      const legDone=(g,b)=>{
+        const t=g.time-b.waveAt, k=g.ng.chapter.kills-b.kills;
+        const busy=g.ng.weak?.enemy||g.enemies.some(e=>e.ng?.owner==="beacon");
+        return t>=C.leg.maxSec+(busy?C.leg.holdSec:0) || (!busy&&t>=C.leg.minSec&&k>=C.leg.kills);
+      };
+
       function enter(g,instant) {
         const b=g.ng.biome,{target:id,from,by}=b;
         Object.assign(b,{id,state:instant?"CRUISE":"GATE_HIT",entered:g.time,waveAt:g.time,kills:g.ng.chapter.kills});
+        if(instant){b.tr=null;b.settledAt=g.time;}else b.tr.crossed=true;
+        b.history.push(id);
+        if(by!=="wave")b.queue=[];
+        refill(g,b);
         if(g.scenario) beginScenario(g,SCENES.find(s=>s.id===id).base,instant);
         if(instant) b.kickAt=-99;
         if(!instant) {
           b.gates++; b.kickAt=g.time;
           if(!g.use3d) g.shake=2;
-          g.ng.fx.push({kind:"biomeGate",at:g.time,id});
+
           bus.emit("biome:gate",{id});
-        } else if(reducedMotion() && from) g.ng.fx.push({kind:"stillGate",at:g.time,id});
+        } else if(reducedMotion() && from) pushFx(g,{kind:"stillGate",at:g.time,id});
         bus.emit("biome:enter",{id,from,by,instant});
       }
-      function request(g,id,by,instant=false) {
+      function request(g,id,by,instant=false,opts={}){
         const b=g.ng.biome;
-        Object.assign(b,{from:b.id,target:id,by,state:"GATE_IN",at:g.time});
-        bus.emit("biome:request",{id,from:b.from,by});
-        if(instant||reducedMotion()) enter(g,true);
+        instant=instant||reducedMotion();
+        if(!instant&&!opts.force&&id===b.id&&b.state==="CRUISE")return "already";
+        if(b.tr&&!instant){
+          if(b.state==="GATE_IN"&&portalP(b)<P.retarget){
+            b.tr.to=b.target=id;b.tr.kind=scene(id).portal;b.by=by;
+            if(by==="boss"){
+              const elapsed=g.time-b.at,phase=elapsed/b.tr.duration;
+              b.tr.duration=Math.min(b.tr.duration,P.bossSec/(1-phase));
+              b.at=g.time-phase*b.tr.duration;
+            }
+            return "retargeted";
+          }
+          b.pending={id,by,opts};return "queued";
+        }
+        Object.assign(b,{from:b.id,target:id,by,state:"GATE_IN",at:g.time,pending:null});
+        bus.emit("biome:request",{id,from:b.id,by,instant});
+        if(instant){enter(g,true);return "instant";}
+        const S=C.spacing,far=(count(g)-.6)*S,fast=by==="boss"?P.bossSec:opts.fast?P.fastSec:0;
+        const kSeam=Math.ceil((b.travel+.6*S+(fast?Math.max(.35*far,fast*C.velocity*b.speed):far))/S);
+        const seam=kSeam*S,D0=seam-b.travel-.6*S;
+        b.tr={to:id,from:b.id,kind:scene(id).portal,at:g.time,kSeam,seam,D0,fast,crossed:false,start:b.travel,duration:fast||P.approachSec};
+        return "started";
       }
-      function start(g) {
-        g.ng.biome={id:null,travel:0,speed:C.baseSpeed,auto:true,gates:0,kickAt:-99,bank:0};
-        request(g,"pantheon","start",true);
+      function start(g,opts){
+        const b=g.ng.biome={id:null,travel:0,speed:C.baseSpeed,auto:true,gates:0,kickAt:-99,bank:0,history:[],tr:null,bakes:0};
+        seedQueue(b,opts.sceneSeed??(Date.now()^Math.random()*2**32));
+        request(g,g.tutorial?"pantheon":scene(opts.scene)?.id||pick(g,b),"start",true);
       }
-      function next(g,by) {
-        const b=g.ng.biome,ids=["pantheon","spires","astrolabe","truss","orbital","canyon"];
-        if(b.auto&&!g.ng.boss) request(g,ids[(ids.indexOf(b.target)+1)%ids.length],by);
+      function next(g,by){
+        const b=g.ng.biome;
+        if(!b.auto||g.ng.boss||b.tr)return;
+        const id=b.queue.shift();request(g,id,by);refill(g,b);
       }
       function tick(g,step,dt) {
         const b=g.ng.biome,still=reducedMotion();
-        if(b.state==="GATE_IN") {
-          if(still||g.time-b.at>=C.gateSec) enter(g,still);
-        } else if(b.state==="GATE_HIT") b.state="CRUISE";
-        else if(g.time-b.waveAt>=Math.min(12,C.waveSeconds)||g.ng.chapter.kills-b.kills>=C.waveKills) next(g,"wave");
+        if(b.state==="GATE_IN"){
+          const tr=b.tr,t=clamp((g.time-b.at)/tr.duration,0,1);
+          // Integrate a rising velocity once for both the lane and its absolute seam.
+          b.travel=tr.start+tr.D0*t*(1-P.pull*(1-t));
+          if(still||portalZ(b)<=1e-6||g.time-b.at>=P.maxSec)enter(g,still);
+        }else if(b.state==="GATE_HIT")b.state="ARRIVE";
+        else if(b.state==="ARRIVE"){
+          if(still||g.time-b.entered>=P.arriveSec){b.tr=null;b.state="CRUISE";b.settledAt=g.time;bus.emit("biome:settled",{id:b.id});}
+        }else if(b.pending){const p=b.pending;b.pending=null;request(g,p.id,p.by,false,p.opts);}
+        else if(b.auto&&!g.ng.boss&&legDone(g,b))next(g,"wave");
         const age=g.time-b.kickAt;
         const combo=Math.min(C.maxComboBoost,C.comboBoost*Math.floor(g.combo/C.comboEvery));
         // Thrust eases in, so a combo step or FEVER reads as acceleration.
-        const pace=Math.min(1,C.baseSpeed+combo+(g.ng.fever.on?C.feverBoost:0)+C.gateBoost*Math.max(0,1-age/C.gateDecay));
+        const pace=Math.min(1,C.baseSpeed+(b.state==="GATE_IN"?P.pull*portalP(b):0)+combo+(g.ng.fever.on?C.feverBoost:0)+C.gateBoost*Math.max(0,1-age/C.gateDecay));
         b.speed=still?pace:lerp(b.speed,pace,1-Math.exp(-dt*6));
-        if(!still) b.travel+=step*C.velocity*b.speed;
+        if(!still&&b.state!=="GATE_IN"&&b.state!=="GATE_HIT") b.travel+=step*C.velocity*b.speed;
         const target=g.lock?.screen;
         const bank=target?clamp((target.x/g.width-.5)*3,-1,1)*(g.ng.boss?C.bossBank:C.bank)*Math.PI/180:0;
         b.bank=still?0:lerp(b.bank,bank,1-Math.exp(-dt*9));
       }
       function snapshot(g) {
         const {id,from,state,auto,speed,travel,gates}=g.ng.biome;
-        return {id,from,state,auto,speed,travel,gates,segments:(g.use3d?C.webgl:C.canvas)[g.low?1:0]};
+        const b=g.ng.biome,tr=b.tr,p=tr?portalP(b):0;
+        const q=!tr?1:tr.crossed?.6+.4*clamp((g.time-b.entered)/P.arriveSec,0,1):.6*p;
+        const warp=!tr?0:tr.crossed?1-clamp((g.time-b.entered)/P.warpOut,0,1):ease3(clamp((p-P.warpIn)/(1-P.warpIn),0,1));
+        return {id,from,state,auto,speed,travel,gates,segments:count(g),category:scene(id).category,target:b.target,queue:b.queue.slice(),
+          tr:tr?{...tr,p,z:portalZ(b),q,warp}:null};
       }
       function view(g) {
         const b=g.ng.biome,still=reducedMotion(),age=g.time-b.kickAt;
         const u=age*6/C.rebound;
-        return {...snapshot(g),target:b.target,gate:clamp((g.time-b.at)/C.gateSec,0,1),mix:still?1:clamp((g.time-b.entered)/.5,0,1),
+        return {...snapshot(g),target:b.target,gate:b.tr?portalP(b):0,mix:still?1:clamp((g.time-b.entered)/P.arriveSec,0,1),
           bank:still?0:b.bank*(g.ng.feel?.turn>g.time?CFG.feedback.bank:1),t:still?0:g.motionTime,zoom:still?1:1-C.zoomKick*(1+u)*Math.exp(-u)};
       }
 
       bus.on("boss:summon",()=>request(flight,"pantheon","boss"),{owner:"biome"});
       bus.on("boss:end",()=>{if(flight.ng?.biome?.auto&&!flight.ng.boss) next(flight,"boss-end");},{owner:"biome"});
-      return {id:"biome",start,tick,stop(){},view,snapshot,request,next};
+      return {id:"biome",start,tick,seedQueue,refill,stop(g){Object.assign(g.ng.biome,{state:"CRUISE",tr:null,pending:null});},view,snapshot,request,next};
     })();
 
     // Rush corridor. Real metres around the flight axis: X right, Y down, Z ahead.
@@ -23847,6 +24261,92 @@ const WEAPONS={
           const end=q=>[at(q,R,z,t),at(q,R+W,z,t),at(q,R+W,z+D,t),at(q,R,z+D,t)];
           join(end(a-half),end(a+half),color);
         }
+        const loop=(n,fn)=>{for(let j=0;j<n;j++)fn(j,j*tau/n,(j+1)*tau/n);};
+        const strip=(a,b,r,R,z,c)=>face(c,[at(a,r,z),at(b,r,z),at(b,R,z),at(a,R,z)],null,[0,0,-1]);
+        const sides=[-1,1];
+        if(id==="@ring"){
+          loop(48,(j,a,b)=>{
+            strip(a,b,13,15.6,-1.5,j%4===0?1:0);
+            face(1,[at(a,13,-1.5),at(b,13,-1.5),at(b,13,1.5),at(a,13,1.5)],null,[-Math.cos(a),-Math.sin(a),0]);
+            plain=true;strip(a,b,12.7,13.1,-1.6,3);strip(a-.008,a+.008,13.3,j%6?14:15.4,-1.65,5);plain=false;
+            if(!(j%4))block(a,.077,14.5,2.3,-2,4,1);
+            if(!(j%8))strip(a-.03,a+.03,15,15.8,-2.1,6);
+            if(!(j%12))beam(at(a,16,0),at(a,34,0),.85,1.1,3);
+          });
+        }else if(id==="@frame"){
+          for(const s of sides){
+            box(s*15,0,0,3.8,26,3,1);box(0,s*12.8,0,27,2.6,3,0);
+            box(s*20,12,0,8,2,2,3);lights(s,s*13.05,-8,16,-1,1,4,.55,6);
+            for(const t of sides)beam([s*10,t*11.6,-1],[s*13.6,t*8,-1],1,1,1);
+          }
+          panes(-1.6,-13.2,.8,-12,12,24);
+        }else if(id==="@conduit"){
+          loop(6,(j,a,b)=>{
+            beam(at(a,13.9,-5),at(a,17.9,5),1.5,1.5,1);block(a,.04,13.5,1,-5.3,.3,6);
+            plain=true;for(let k=0;k<3;k++)strip(a,b,13.5+2*k,14.3+2*k,-4+k*4,2+k%2);plain=false;
+          });
+          loop(8,(j,a)=>strip(a,a+.32,18,22,j-4,3));
+        }else if(id==="ringed_orbit"){
+          if(!variant)loop(10,(j,a)=>{
+            const p=at(a+.2,15+hash(j)*9,hash(j,3)*12-6);
+            beam(p,p.map((x,k)=>x+[.8,-1.3,1.5+3*hash(j)][k]),.7,1,j%2);
+          });
+          if(variant===1){plain=true;for(const [x,w] of [[-16,3],[19,2]])box(x,9,0,w,.25,17,0);}
+          if(variant===2)for(const s of sides){
+            box(16*s,-3,0,2,6,2,1);beam([16*s,-6,0],[16*s,-14,0],.18,.18,5);lights(s,14.98*s,-4,1,-1,1,4,.6,6);
+            beam([16*s,-14,0],[0,-14,0],.12,.12,3);
+          }
+        }else if(id==="asteroid_belt"){
+          loop([6,2,14][variant],(j,a)=>{
+            const [x,y,z]=at(a+(variant===1?0:.23),variant===1?24:16+hash(j)*8,hash(j,2)*12-6);
+            const R=variant===1?7:variant===2?.45:1.5+hash(j);
+            const rock=(d,r)=>Array.from({length:6},(_,k)=>{
+              const t=k*tau/6+d*.24,l=r*R*(.82+hash(k,j)*.36);
+              return [x+l*Math.cos(t),y+l*Math.sin(t),z+d*R];
+            });
+            plain=variant===2;
+            join(rock(-.78,.55),rock(0,1),k=>k===2?2:k%2?1:0);
+            join(rock(0,1),rock(.72,.6),1,false);
+          });
+          if(variant===1)for(const s of sides){
+            box(s*21,-8,0,4,5,3,1);lights(s,s*18.96,-9,1,-1,1,5);beam([21*s,-10,0],[0,-14,0],.18,.18,3);
+          }
+          if(variant===2){box(16,0,0,1,3,1,1);box(16,-2,0,.6,.8,.6,6);}
+        }else if(id==="dyson_array"){
+          if(!variant)for(const s of sides){
+            const point=a=>[18*s+5*Math.cos(a),6*Math.sin(a),-3*s*Math.cos(a)];
+            loop(6,(j,a,b)=>beam(point(a),point(b),.46,.46,1));
+            plain=true;for(const m of sides)face(3,[0,1,2,3].map(j=>point(m*j*tau/6)),null,[0,0,-1]);plain=false;
+          }
+          if(variant===1)for(const [x,y] of [[-17,6],[16,-8],[20,4]]){
+            beam([x,y,-10],[x,y,10],1.5,1.5,1);lights(Math.sign(x),x-Math.sign(x)*.77,y-.2,.4,-9,9,9,.55,6);
+          }
+          if(variant===2)loop(6,(j,a,b)=>{beam(at(a,14,0),at(b,14,0),.65,.65,1);block(a,.06,13.4,1.5,-.8,1.6,2);});
+        }else if(id==="nebula_conduit"){
+          if(!variant)for(let j=0;j<3;j++){
+            const a=tau*hash(j);plain=true;band(15,.45,j*6-6,.5,16,[3,2,3],0,a,a+tau*5/9);
+          }
+          if(variant===1){
+            plain=true;
+            loop(3,(j,a)=>band(19+j,.18,j*5-5,.18,12,[3,2,3],0,a,a+1.6));
+          }
+          if(variant===2){
+            for(const s of sides){box(s*18,-8,0,2,12,2,1);box(s*18,-14,0,1,1,1,6);}
+            const p=j=>[j*7.2-18,-14+(j%2),0];plain=true;for(let j=0;j<5;j++)beam(p(j),p(j+1),.23,.23,6);
+          }
+        }else if(id==="orbital_drydock"){
+          for(const s of sides){
+            if(!variant){
+              box(s*16,0,0,3,28,3,1);beam([s*16,-7,0],[s*10,-14,0],1,1,3);lights(s,s*14.45,-9,16,-1,1,6);
+            }else if(variant===1){
+              for(const y of [-4,4])beam([s*16,y,-10],[s*16,y,10],1,1,1);
+              for(let z=-9;z<=9;z+=3)box(s*16,0,z,.6,8,.6,0);
+            }else for(let j=0;j<2;j++)box(s*19,2,j*9-5,6,6,7,j?0:2);
+          }
+          if(!variant)box(0,-13,0,32,2,3,0);
+          if(variant===1){box(22,0,0,7,10,17,0);lights(1,18.4,-2,.7,-8,8,12);}
+          if(variant===2){beam([-20,-14,0],[8,-16,0],2,2,1);box(8,-14,0,3,4,3,2);}
+        }else
         if(gate) {
           const R=[12,12.6,13.4][variant],t=[0,.2,-.26][variant];
           band(R,3.4,-2,4.4,72,[0,1,1],t);
@@ -23968,7 +24468,7 @@ const WEAPONS={
     function arenaFaces(id) {
       if(rotundas.has(id)) return rotundas.get(id);
       const faces=[],tau=2*Math.PI;
-      const n={pantheon:4,spires:6,canyon:48,truss:8,astrolabe:3,orbital:24}[id],step=tau/n;
+      const n={ringed_orbit:48,asteroid_belt:12,dyson_array:24,nebula_conduit:16,orbital_drydock:8,pantheon:4,spires:6,canyon:48,truss:8,astrolabe:3,orbital:24}[id],step=tau/n;
       // haze overrides the distance fade. solid is the centroid of the convex piece in
       // progress, "lathe" a turned profile (outward by winding), null an open surface.
       // rank nudges the Canvas painter where interlocking solids share a mean depth.
@@ -24050,6 +24550,136 @@ const WEAPONS={
         function block(r,l,b,t,y,d,c=0,dx=0){
           const end=(u,h)=>[pt(u,h,r),pt(u,h,r+d),pt(u,h+y-t,r+d),pt(u,h+y-t,r)];
           join(end(l,t),end(b,t+dx),c,true);
+        }
+        // Stations are expressed in local tangent, height and radial coordinates.
+        const six=fn=>Array.from({length:6},(_,j)=>fn(tau*j/6,j));
+        const tube=(p,q,w,c)=>{
+          const end=([x,y,r])=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>ring(a,r+w*v,y,x+w*u));
+          join(end(p),end(q),c);
+        };
+        function globe(angle,r,y,R,c,N){
+          plain=true;
+          for(let j=0;j<N;j++)for(let k=0;k<6;k++){
+            const point=(u,v)=>{
+              const t=(v/6-.5)*3.02,d=R*Math.cos(t);
+              return ring(angle,r+d*Math.sin(u*tau/N),y+R*Math.sin(t),d*Math.cos(u*tau/N));
+            };
+            face(c,point(j,k),point(j+1,k),point(j+1,k+1),point(j,k+1));
+          }
+          haze=.4;
+          for(let j=0;j<N/2;j++){
+            const p=(k,d)=>ring(angle,r,y+d*R*Math.sin(k*2*tau/N),d*R*Math.cos(k*2*tau/N));
+            face(c,p(j,1),p(j,1.18),p(j+1,1.18),p(j+1,1));
+          }
+          haze=null;plain=false;
+        }
+        if(id==="ringed_orbit"){
+          // A tilted companion above the horizon, with gaps between its three annuli.
+          if(!i){
+            const center=.48,R=66,tilt=-.32;
+            const point=(t,r,y)=>{
+              const x=r*Math.cos(t),z=r*Math.sin(t);
+              return ring(center,320+z,-86+x*Math.sin(tilt)+y*Math.cos(tilt),x*Math.cos(tilt)-y*Math.sin(tilt));
+            };
+            const sphere=(t,j)=>{
+              const v=point(t,R*Math.cos(j*.38),R*Math.sin(j*.38));
+              const x=Math.cos(t)*Math.cos(j*.38),y=Math.sin(j*.38),z=Math.sin(t)*Math.cos(j*.38);
+              v.sun=Math.max(0,-.72*x-.68*y-.14*z);
+              return v;
+            };
+            for(let j=0;j<24;j++){
+              const t=j*tau/24,u=t+tau/24;
+              for(let k=-4;k<4;k++)face([0,1,0,3,0,1,2,0][k+4],sphere(t,k),sphere(u,k),sphere(u,k+1),sphere(t,k+1));
+              for(const [l,b,c] of [[77,94,1],[96,112,2],[117,123,3]])face(c,point(t,l,0),point(u,l,0),point(u,b,0),point(t,b,0));
+            }
+          }
+          if(i%2===0){
+            haze=.5;solid="lathe";
+            const p=(u,j)=>{const r=72+j*57;return pt(u,520-Math.sqrt(560**2-r*r),r);};
+            for(let j=0;j<8;j++)face([1,0,2,0,1,0,1,0][j],p(0,j),p(2,j),p(2,j+1),p(0,j+1));
+            haze=solid=null;
+          }
+          band=1;
+          for(const [r,R,c] of [[150,178,0],[184,230,1],[246,262,3],[270,330,0],[338,352,2]]){
+            plain=c>1;face(c,pt(0,8,r),pt(1,8,r),pt(1,8,R),pt(0,8,R));plain=false;
+          }
+          band=0;
+          if([2,19,36].includes(i)){
+            const j=(i-2)/17,r=[205,300,420][j],y=[-30,-70,2][j],p=(h,d)=>six(t=>ring(a,r+d*Math.sin(t),y+h,d*Math.cos(t)));
+            join(p(-16,.4),p(0,12),1);join(p(0,12),p(16,.4),1);
+          }
+          if(i===1||i===14)shuttle(a,340,3,3,1);
+          continue;
+        }
+        if(id==="asteroid_belt"){
+          // Leave the forward sector open.
+          if(i)for(let j=0;j<3;j++){
+            const hero=!j&&i%4===0,r=hero?230:145+330*hash(i,j+4),R=hero?80:15+55*hash(i,j),y=140*hash(i,j+9)-80;
+            const station=(h,d)=>six((t,k)=>{
+              const l=d*R*(.82+.36*hash(k+i,j));
+              return ring(a+step*(j-1)/3,r+l*Math.sin(t),y+R*h,l*Math.cos(t));
+            });
+            const A=station(-.8,.6),B=station(0,1),D=station(.75,.5);
+            join(A,B,k=>k===1?2:0);join(B,D,k=>k===4?2:1);
+            for(const p of [A,D]){face(1,p[0],p[1],p[2],p[3]);face(1,p[3],p[4],p[5],p[0]);}
+            if(hero){slits(a-.18,a+.18,r-R,y,3,10);rail(a-.2,a+.2,r-R,y,4,7);shuttle(a,r-R-15,y-12,4,1);}
+          }
+          haze=.45;for(const u of [0,.4])face(1,pt(u,-12,540),pt(u+.06,-20,545),pt(u+.09,-9,550),pt(u,0,540));haze=null;
+          continue;
+        }
+        if(id==="dyson_array"){
+          if(!i)globe(.14,185,-90,39,2,16);
+          for(let j=0;j<3;j++){
+            const r=[150,260,400][j],tilt=[55,40,25][j]*tau/360,y=[32,-22,-88][j],b=a+(j%2)*step/2;
+            const panel=d=>six(t=>ring(b,r+d*r*.11*Math.sin(t)*Math.sin(tilt),y+d*r*.11*Math.sin(t)*Math.cos(tilt),d*r*.11*Math.cos(t)));
+            const p=panel(1),q=panel(1.08);
+            haze=j===2?.6:null;
+            face(3,p[0],p[1],p[2],p[3]);face(3,p[0],p[3],p[4],p[5]);
+            for(let k=0;k<6;k++){const l=(k+1)%6;face(1,p[k],q[k],q[l],p[l]);}
+            face(1,ring(b,r,y-1),ring(b,r,y+1),ring(b,r+15,y+14),ring(b,r+15,y+12));
+            if(j<2)face(1,pt(0,y+12,r),pt(1,y+12,r),pt(1,y+14,r),pt(0,y+14,r));
+            if(!j&&i%4===0)slits(a-.015,a+.015,r-3,y+9,6,1,6,1);
+            haze=null;
+          }
+          continue;
+        }
+        if(id==="nebula_conduit"){
+          for(let j=0;j<3;j++){
+            const r=300+110*j,y=k=>-40-75*j-80*hash(k,j);
+            // Offset successive curtains so their transparent edges never line up.
+            const offset=j*.33;
+            haze=[.3,.42,.55][j];band=r;
+            face(1+(i+j)%2,pt(offset,y(i),r),pt(1+offset,y((i+1)%n),r),pt(1+offset,95,r),pt(offset,95,r));
+          }
+          band=0;haze=null;
+          if(i!==0 && i%2===0){
+            plain=true;
+            const p=k=>[(k-5)*26,40-340*Math.sin(k*Math.PI/10)-2*k,200+22*k];
+            for(let k=0;k<10;k++)tube(p(k),p(k+1),2,3);
+            plain=false;
+          }
+          continue;
+        }
+        if(id==="orbital_drydock"){
+          if(!i){globe(.34,560,-220,60,2,12);globe(.56,560,-150,34,3,12);}
+          for(const s of [-1,1])tube([s*64,118,200],[s*60,-122,200],6,1);
+          for(const h of [-108,-18,72]){
+            block(196,-.38,.38,h,h+6,9,0);
+            for(const s of [-1,1])tube([-60*s,h,200],[60*s,h+68,202],1.8,1);
+          }
+          const rib=(r,d)=>six(t=>ring(a,r,16+24*d*Math.sin(t),32*d*Math.cos(t)));
+          if(i%2){
+            join(rib(120,.4),rib(180,1),0);join(rib(180,1),rib(270,.85),0);
+            block(148,-.08,.08,-22,0,25,1);slits(a-.06,a+.06,147,-18,5,6);
+            for(const s of [-1,1])slits(a+s*.04,a+s*.04+.02,269,15,5,1,6);
+          }else for(const r of [120,180,250])join(rib(r,1),rib(r,1.1),1);
+          rail(a,a+step,320,42,4,4);
+          if(i===1||i===5)for(let j=0;j<12;j++){
+            const p=(k,d)=>ring(a,320+d*20*Math.sin(k*tau/12),-80+d*8,d*20*Math.cos(k*tau/12));
+            face(3,p(j,.04),p(j+1,.04),p(j+1,1),p(j,1));
+          }
+          if(i<3)shuttle(a+.18,156,-22,3,1);
+          continue;
         }
         if(id==="pantheon"){
           const center=66;
@@ -24401,7 +25031,7 @@ const WEAPONS={
       if(id==="astrolabe")skyline(470,34,.16,-105,63);
       if(id==="spires")skyline(480,40,.15,-150,77,.5);
       // Three craft in view from every quarter of the orbit.
-      for(let q=0;q<4;q++){
+      if(scene(id).category==="arch")for(let q=0;q<4;q++){
         const a=q*tau/4,far=id==="pantheon"?112:128;
         shuttle(a+.2,far,-far*.115,far*.0125,1);
         shuttle(a-.27,far*1.2,-far*.02,far*.0105,1);
@@ -24416,11 +25046,12 @@ const WEAPONS={
       const S=CFG.biome.spacing,length=v.segments*S;
       // Recycle only after the trailing edge has passed behind the lens.
       const z=(i*S-v.travel%length+length)%length-S*.6;
-      const roll=v.id==="orbital"?v.t*.095+(i%3)*.12:v.id==="astrolabe"?v.t*(i%2 ? .12 : -.12):0;
+      const k=Math.round((z+v.travel+.6*S)/S),sid=sectionScene(v,k);
+      const roll=sid==="orbital"?v.t*.095+(i%3)*.12:sid==="astrolabe"?v.t*(i%2 ? .12 : -.12):0;
       const mix=drift?.blend||0,forward=1-mix;
       // Hold solid until the frame edge. Only the far end and the orbit handover dissolve.
       const lane=clamp(1-mix*2.2,0,1);
-      return {x:-(drift?.x||0)*5*forward,z,roll,
+      return {k,x:-(drift?.x||0)*5*forward,z,roll,
         az:reducedMotion() ? 0 : .09*Math.tanh(drift?.vx||0)*forward,
         // The last bay is all air, so a recycled section arrives without a cut edge.
         haze:lerp(Math.min(.8,1-Math.exp(-Math.pow(Math.max(0,z-8)/(length*.62),1.35))),1,clamp((z-length+S*2.4)/(S*1.6),0,1)),
@@ -24593,7 +25224,7 @@ const WEAPONS={
       const ease = t => { t = clamp(t,0,1); return t*t*(3-2*t); };
       const live = enemy => !!enemy && !enemy.ng?.dead && flight.enemies.includes(enemy);
       const fx = (g,item) => {
-        g.ng.fx.push({at:g.time,seed:Math.random()*1000,...item});
+        pushFx(g,{at:g.time,seed:Math.random()*1000,...item});
         if (g.ng.fx.length > 56) g.ng.fx.shift();
       };
       const juice = (g,stop,shake) => {
@@ -25053,7 +25684,7 @@ const WEAPONS={
         core.lockAt = g.time;
         if (!core.lock) { core.killed = true; return; }
         const size = g.raw ? core.lock.codes.length*.55 : Array.from(core.lock.text).length*1.5;
-        core.limit = clamp(size*1.6,5,9)+(b.fast ? 3 : 0);
+        core.limit = g.en?Math.max(9,unitsOf(g,core.lock)*tempo(g,b)*1.6):clamp(size*1.6,5,9)+(b.fast ? 3 : 0);
       }
       function tickP2(g,b) {
         const core = b.core, P = C.p2, t = g.time-b.subAt;
@@ -25138,7 +25769,7 @@ const WEAPONS={
         b.spin += step*(phase === 3 ? .34 : .24);
         b.orbit += step*(b.sub === "FINISHER" ? .2 : .3);
         b.v = makeView(g,b);
-        if (b.state === "WARNING") { if (t >= C.warnSec) go(g,b,"ENTRY"); }
+        if (b.state === "WARNING") { if (t >= C.warnSec&&g.ng.biome.id==="pantheon"&&!g.ng.biome.pending) go(g,b,"ENTRY"); }
         else if (b.state === "ENTRY") { if (t >= C.entrySec) startP1(g,b); }
         else if (b.state === "P1_SHIELD") { if (!pulse(g,b,step,C.p1.pulseEvery,"星盤脈衝")) tickP1(g,b); }
         else if (b.state === "BREAK") { if (t >= (b.fast?C.breakSec*.5:C.breakSec)) startP2(g,b); }
@@ -25533,10 +26164,10 @@ const WEAPONS={
         const x = vis.beats*2, d = Math.abs(x-Math.round(x))/2;
         return d*60000/bpm;
       }
-      function onShot(g) {
-        const off = offsetMs(), onbeat = off <= A.onBeatMs;
+      function onShot(g,destroy) {
+        const off = music.offsetMs(), onbeat = off <= A.onBeatMs;
         if (onbeat) bus.emit("audio:onbeat",{offsetMs:Math.round(off)});
-        if (!playing() || res >= A.maxResonance) return;
+        if (g.en&&!destroy||!playing() || res >= A.maxResonance) return;
         const notes = chordNow().n, combo = g.combo || 0;
         const m = notes[resIdx++%notes.length]+12+12*Math.min(2,Math.floor(combo/5));
         const t = lastResAt = Math.max(audio.currentTime+.004,lastResAt+.035);      // IME 一次提交多字 → 琶音化
@@ -25552,6 +26183,12 @@ const WEAPONS={
         N.mix.gain.setTargetAtTime(1,now+seconds*.3,seconds*.3);
       }
       const react = (type,fn) => bus.on(type,payload => { if (playing()) { try { fn(payload,audio.currentTime+.005,60/bpm); } catch { /* 音訊反應失敗不影響遊戲 */ } } },{owner:"audio"});
+      react("biome:request",({instant},t)=>{
+        if(instant||reducedMotion())return;
+        hiss(N.L.perc,t,2.6,.07,{type:"bandpass",freq:400,to:5200,q:3,attack:2.3,keep:true});
+        tone(N.L.bass,"sine",48,t,2.6,.12,{to:96,keep:true});
+      });
+      react("biome:settled",(_,t)=>{const ch=chordNow();stab([ch.r+24,ch.n[1]+24],t,.5,.04,"sine",.06);});
       react("biome:gate",(_,t)=>{
         tone(N.L.bass,"sine",154,t,.54,.29,{to:36});
         hiss(N.L.perc,t,.42,.095,{type:"bandpass",freq:6500,to:1100,q:3});
@@ -25617,31 +26254,58 @@ const WEAPONS={
         if (flight.ng) snapshotHot(flight);
         return report();
       }
-      let lastSfx=null;
-      function sfx(name) {
+      let lastSfx=null,lastKey=-Infinity,hexLP,cachedNoise;
+      function sfx(name,{idx=0,k=0,len=1}={}) {
         lastSfx=name;
         prepareAudio();
         if(why()) return;
         const dest=audio.destination,t=audio.currentTime;
+        function noiseBuffer(){
+          if(!cachedNoise){
+            cachedNoise=audio.createBuffer(1,Math.ceil(audio.sampleRate*.12),audio.sampleRate);
+            const data=cachedNoise.getChannelData(0);
+            for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
+          }
+          return cachedNoise;
+        }
+        if(name.endsWith(":pressure")&&!hexLP){
+          hexLP=audio.createBiquadFilter();hexLP.frequency.value=480;hexLP.connect(dest);
+        }
+        if(name==="enmiss"){
+          tone(dest,"triangle",2100,t,.045,.05,{to:1400});hiss(dest,t,.025,.03,{noise:noiseBuffer(),type:"highpass",freq:6000});return;
+        }
+        if(name.startsWith("enkey:")){
+          if(t-lastKey<CFG.en.keyGap)return;
+          lastKey=t;
+          switch(name.slice(6)){
+            case "speed":tone(dest,"triangle",1800*2**(5*k/12),t,.04,.034);break;
+            case "accuracy":
+              tone(dest,"sine",880*2**(7*k/12),t,.05,.036);
+              if(Math.floor(4*(idx+1)/len)>Math.floor(4*idx/len))tone(dest,"triangle",2637,t+.02,.06,.014);
+              break;
+            case "combo":tone(dest,"sine",hz(72+[0,2,4,7,9][idx%5]+12*Math.min(2,Math.floor(idx/5))),t,.12,.05);break;
+            case "reaction":tone(dest,"triangle",420,t,.07,.04,{to:900+840*k});break;
+            case "pick":for(const d of [0,.045])tone(dest,"sine",1250*2**(4*k/12),t+d,.03,.035);break;
+            case "pressure":tone(hexLP,"square",110*2**(7*k/12),t,.06,.045,{keep:true});break;
+          }
+          return;
+        }
         if(name.startsWith("shot:")) {
           const id=name.slice(5);
           if(id==="speed") tone(dest,"triangle",1800,t,.064,.044);
           if(id==="accuracy") { tone(dest,"sine",880,t,.14,.06); tone(dest,"triangle",2637,t+.04,.12,.02); }
-          if(id==="combo") tone(dest,"sine",hz(72+[0,2,4,7,9][flight.combo%5]),t,.22,.07);
+          if(id==="combo") tone(dest,"sine",hz(72+[0,2,4,7,9][(flight.en?idx:flight.combo)%5]),t,.22,.07);
           if(id==="reaction") tone(dest,"triangle",420,t,.14,.06,{to:1740});
           if(id==="pick") for(const d of [0,.065]) tone(dest,"sine",1250,t+d,.053,.052);
           if(id==="pressure") {
-            const filter=audio.createBiquadFilter(); filter.frequency.value=480; filter.connect(dest);
-            tone(filter,"square",180,t,.22,.08,{to:75,keep:true,done:()=>filter.disconnect()});
+            tone(hexLP,"square",180,t,.22,.08,{to:75,keep:true});
           }
         } else if(name.startsWith("reward:")) {
           [0,7,12].forEach((n,i)=>tone(dest,"sine",hz(68+Number(name.split(":")[1])*2+n),t+.07*i,.31,.07));
         } else if(name==="repair") [79,83,86].forEach((n,i)=>tone(dest,"sine",hz(n),t+i*.075,.32,.085,{keep:true}));
         else {
           for(const f of [988,2460]) tone(dest,"triangle",f,t,.42,.055,{keep:true});
-          const noise=audio.createBuffer(1,Math.ceil(audio.sampleRate*.12),audio.sampleRate);
-          const data=noise.getChannelData(0);
-          for(let i=0;i<data.length;i++) data[i]=Math.random()*2-1;
+          const noise=noiseBuffer();
           hiss(dest,t,.09,.07,{noise,type:"highpass",freq:4400,keep:true});
         }
       }
@@ -25660,7 +26324,7 @@ const WEAPONS={
         Object.assign(f,{on:true,startedAt:g.time,until:g.time+F.seconds,by,energy:100});
         f.count++;
         sound("overdriveOn");
-        g.ng.fx.push({kind:"feverIn",at:g.time,seed:f.count});
+        pushFx(g,{kind:"feverIn",at:g.time,seed:f.count});
         if (!reducedMotion()) g.shake = Math.max(g.shake || 0,3);
         bus.emit("fever:start",{by,seconds:F.seconds,mult:F.mult});
         demo.cue(g.en?"FEVER ×"+F.mult+" rhythm burst":"狂熱 ×"+F.mult+" 節奏爆發");
@@ -25703,7 +26367,7 @@ const WEAPONS={
         }
         const beat = music.offsetMs() <= CFG.audio.onBeatMs;
         if (beat) f.onbeats++;
-        gain(g,(F.gainHit+Math.min(F.gainComboMax,combo*F.gainCombo)+(destroy ? F.gainKill : 0))*(beat ? F.onBeat : 1),"auto");
+        gain(g,((F.gainHit+Math.min(F.gainComboMax,combo*F.gainCombo))*g.hitWeight+(destroy ? F.gainKill : 0))*(beat ? F.onBeat : 1),"auto");
       }
       function onMiss(g) {
         const f = g.ng.fever;
@@ -25869,7 +26533,7 @@ const WEAPONS={
       h.restore();
     }
     // 一次性特效（螢幕座標）：2D 畫在主畫布最上層，3D 畫在既有疊圖畫布。
-    const FX_LIFE = {"w:shot":.54,"w:hit":.36,"w:big":.6,weakOpen:.8,weakBreak:1.3,biomeGate:.7,stillGate:.2,heal:1.15,shieldUp:1.15,shieldHit:.25,hullShatter:.9,evoBurst:1,needle:.24,pierce:.36,shock:.5,arc:.26,absorb:.42,nova:.9,
+    const FX_LIFE = {"w:shot":.54,"w:hit":.36,"w:big":.6,weakOpen:.8,weakBreak:1.3,"en:tick":.22,"en:finish":.32,stillGate:.2,heal:1.15,shieldUp:1.15,shieldHit:.25,hullShatter:.9,evoBurst:1,needle:.24,pierce:.36,shock:.5,arc:.26,absorb:.42,nova:.9,
       bossWarn:2,ringBreak:.95,bossFlash:.5,bossPulse:.8,bossShot:.45,coreHit:.42,surge:1.2,chain:.6,finale:1.7,feverIn:.6,onbeat:.4};
     function drawScreenFx(c,g,w,h) {
       const ng = g.ng, cream = creamArt(), pal = palette.talent[cream ? "cream" : "space"], still = reducedMotion();
@@ -26422,6 +27086,7 @@ const WEAPONS={
       c.globalCompositeOperation = "source-over";
     }
     // FEVER：速度線＋節拍共鳴光環＋邊緣能量框（每拍一次脈動）
+    const canvasInks=new WeakMap();
     function drawBiome(c,g,w,h,layer) {
       const v=g.ng.view.biome,still=reducedMotion(),cream=creamArt(),paints=palette.biome[styleId()];
       const P=paints[v.id].paints,cx=w/2,cy=h*.43;
@@ -26444,10 +27109,36 @@ const WEAPONS={
         if(layer==="back") {
           const zoom=clamp(v.zoom*(1+g.ng.view.fever.push),.86,1.08);
           const blend=drift?.blend||0,f=h*.785*zoom;
-          {
+          const tr=v.tr,inbound=tr&&!tr.crossed,pose=inbound&&portalPose(v,drift);
+          let bounds,gateInk,sourceInk;
+          if(inbound){
+            const ap=new Path2D(),co=Math.cos(pose.az),si=Math.sin(pose.az);
+            const pts=aperture(tr.kind).map(([x,y])=>{
+              const u=x*laneScale(w/h)+pose.x,d=Math.max(.1,pose.z*co-u*si);
+              return [cx+f*(u*co+pose.z*si)/d,h*.5+f*y/d];
+            });
+            for(const p of pts)ap.lineTo(...p);
+            ap.closePath();
+            const outside=new Path2D(ap);outside.rect(-w,-h,w*3,h*3);
+            c.save();c.clip(outside,"evenodd");
+            drawArena(v.id,arenaStandoff(drift),AIRSPACE.skyHaze*(1-blend));
+            c.restore();c.save();c.clip(ap);
+            if(g.low){c.fillStyle=paints[tr.to].paints[0];c.fill(ap);}
+            else{
+              const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);
+              bounds=[Math.min(...xs),Math.max(...xs),Math.min(...ys),Math.max(...ys)];
+              drawArena(tr.to,arrivalZ(tr,drift),lerp(AIRSPACE.skyHaze*(1-blend),.55,(1-tr.q)**2),true);
+            }
+            c.restore();
+            if(g.low)drawArena(tr.to,0,0,true,true);
+          }else drawArena(v.id,tr?arrivalZ(tr,drift):arenaStandoff(drift),lerp(AIRSPACE.skyHaze*(1-blend),.55,tr?(1-tr.q)**2:0));
+          if(inbound)drawCorridor("@"+tr.kind,gateInk,cream?[232,236,238]:[25,34,66],false,true);
+          if(blend<1)drawCorridor(v.id,sourceInk,cream?[232,236,238]:[25,34,66],false);
+          function drawArena(id,R_eye,hazeK,inside=false,gateOnly=false){
+            const P=paints[id].paints;
             // Straight flight holds the plaza back as a skyline, hazed by the same air.
-            const R_eye=arenaStandoff(drift),a=drift.orbitAngle,ca=Math.cos(a),sa=Math.sin(a);
-            const visible=[],clear=1-AIRSPACE.skyHaze*(1-blend);
+            const a=drift.orbitAngle,ca=Math.cos(a),sa=Math.sin(a);
+            const visible=[],clear=1-hazeK;
             const eyeX=R_eye*sa,eyeZ=-R_eye*ca;
             const project=(f3,points,bias)=>{
               const {color,transmission,nx,ny,nz,soft,plain}=f3,poly=[];
@@ -26459,14 +27150,15 @@ const WEAPONS={
                 depth+=d;
                 poly.push([cx+f*(x*ca+z*sa)/d,h*.5+f*y/d]);
               }
+              if(inside&&bounds&&(poly.every(([x])=>x<bounds[0])||poly.every(([x])=>x>bounds[1])||poly.every(([,y])=>y<bounds[2])||poly.every(([,y])=>y>bounds[3])))return;
               if(!poly.every(([x])=>x<0) && !poly.every(([x])=>x>w) && !poly.every(([,y])=>y<0) && !poly.every(([,y])=>y>h))
                 visible.push({opacity:f3.layer==null?1:drift.kit*(f3.layer===1?ease3(clamp((blend-.35)/.45,0,1)):1),color,poly,light,transmission,soft,d:depth/poly.length+bias-(color===6||color===7?9:plain&&!soft?4:0)});
             };
-            for(const face of drift.kit>.01?arenaFaces(v.id).concat(orbitKitFaces(v.id)):arenaFaces(v.id)){
+            if(!gateOnly)for(const face of drift.kit>.01?arenaFaces(id).concat(orbitKitFaces(id)):arenaFaces(id)){
               const {points:fixed,ox,oy,oz,rank,hub}=face;
               const points=face.layer===5?fixed.map(p=>bossTurn(p,-.05*v.t)):fixed;
               // Glazing and rails are lost in the skyline haze anyway.
-              if(!blend && face.plain && !face.soft) continue;
+              if(!blend && scene(id).category==="arch" && face.plain && !face.soft) continue;
               // Closed solids: drop faces turned away from the lens before the painter's sort.
               const [px,py,pz]=points[0];
               if((eyeX-px)*ox-py*oy+(eyeZ-pz)*oz<=0) continue;
@@ -26489,24 +27181,25 @@ const WEAPONS={
               if(near.length>2)project(face,near,rank);
               if(far.length>2)project(face,far,-rank);
             }
-            const inkSwatches=flat=>[...P,cream?"#50586a":"#0f172a",cream?"#4fb4d6":"#8dfaff",cream?"#33455a":"#ffd98a"].map(ink=>{
+            const makeSwatches=flat=>[...P,cream?"#50586a":"#0f172a",cream?"#4fb4d6":"#8dfaff",cream?"#33455a":"#ffd98a"].map(ink=>{
               const rgb=parseInt(ink.slice(1),16);
               return Array.from({length:16},(_,j)=>{
                 const k=j/15;
                 const channels=[16,8,0].map((bits,q)=>Math.min(255,Math.round(
                   ((rgb>>bits)&255)*(cream?[.56,.62,.71][q]+k*[.43,.36,.25][q]:[.49,.59,.74][q]+k*[.66,.46,.18][q])+k*(cream?3:34))));
                 const color="#"+channels.map(x=>x.toString(16).padStart(2,"0")).join("");
-                if(v.id!=="spires"||flat)return color;
+                if(id!=="spires"||flat)return color;
                 const gradient=c.createLinearGradient(0,h*.43,0,h*.68);
                 gradient.addColorStop(0,color);gradient.addColorStop(1,color+"00");
                 return gradient;
               });
             });
-            const swatches=inkSwatches(false);
-            const mist=cream?[232,236,238]:[25,34,66],tints=new Map();
+            if(!canvasInks.has(P))canvasInks.set(P,{solid:makeSwatches(true),tints:new Map()});
+            const {solid,tints}=canvasInks.get(P),swatches=id==="spires"?makeSwatches(false):solid;
+            const mist=cream?[250,247,239]:[25,34,66];
             const paint=(color,light,transmission)=>{
               const j=Math.round(light*15),q=Math.round(transmission*10),key=color*1000+j*20+q;
-              if(q===10||v.id==="spires") return swatches[color][j];
+              if(q===10||id==="spires") return swatches[color][j];
               if(!tints.has(key)) tints.set(key,"rgb("+mist.map((m,k)=>Math.round(m+(parseInt(swatches[color][j].slice(1+k*2,3+k*2),16)-m)*q/10))+")");
               return tints.get(key);
             };
@@ -26520,19 +27213,36 @@ const WEAPONS={
               c.beginPath();for(const p of poly)c.lineTo(...p);
               c.closePath();
               if(soft) {
-                c.globalAlpha=transmission*(cream?1.15:1.9);c.fillStyle=veil[color===5?0:1];c.fill();
+                if(id==="nebula_conduit"){
+                  const x=poly.reduce((sum,p)=>sum+p[0],0)/poly.length;
+                  const y=poly.reduce((sum,p)=>sum+p[1],0)/poly.length;
+                  const radius=Math.min(...poly.map(p=>Math.hypot(p[0]-x,p[1]-y)))*.6;
+                  if(!radius)continue;
+                  const wash=c.createRadialGradient(x,y,0,x,y,radius);
+                  const tone=cream?P[color]:"#503c79";
+                  wash.addColorStop(0,tone);wash.addColorStop(1,tone+"00");
+                  c.globalAlpha=.17;c.fillStyle=wash;
+                }else{
+                  c.globalAlpha=transmission*(cream?1.15:1.9);c.fillStyle=veil[color===5?0:1];
+                }
+                c.fill();
                 continue;
               }
               c.globalAlpha=opacity;
               c.fillStyle=c.strokeStyle=paint(color,light,transmission*clear);
               c.fill();c.stroke();
             }
-            if(blend<1) drawCorridor(inkSwatches(true),mist);
+            if(blend<1||inbound){
+              const ink=solid;
+              if(inside)gateInk=ink;
+              else sourceInk=ink;
+              if(inside&&!gateOnly)drawCorridor(id,ink,mist,true);
+            }
           }
           // Same corridor as the GPU batch, clipped at the lens and painted far to near.
-          function drawCorridor(solid,mist) {
+          function drawCorridor(id,solid,mist,inside,gate=false) {
             const squeeze=laneScale(w/h),near=1.2;
-            const slots=Array.from({length:v.segments},(_,i)=>({...sectionPose(v,i,drift),i})).sort((a,b)=>b.z-a.z);
+            const slots=gate?[{...pose,i:0}]:Array.from({length:v.segments},(_,i)=>({...sectionPose(v,i,drift),i})).sort((a,b)=>b.z-a.z);
             const cache=new Map();
             const ink=(color,j,q)=>{
               const key=color*1000+j*20+q;
@@ -26540,12 +27250,13 @@ const WEAPONS={
               return cache.get(key);
             };
             c.lineJoin="round";
-            for(const {x:base,z:deep,roll,fade,haze,i,az} of slots) {
+            for(const {x:base,z:deep,roll,fade,haze,i,az,k} of slots) {
+              if(!gate&&(k===tr?.kSeam||!!(inbound&&k>tr.kSeam)!==inside))continue;
               if(!fade) continue;
               const co=Math.cos(roll),si=Math.sin(roll),ca=Math.cos(az),sa=Math.sin(az),visible=[];
               const sliver=deep>60?1.6:.7;
               const eye=[-(base/squeeze)*co,(base/squeeze)*si,-deep];
-              for(const {color,points,plain,nx,ny,nz,transmission} of section(v.id,i%3)) {
+              for(const {color,points,plain,nx,ny,nz,transmission} of section(gate?id:sectionScene(v,k),i%3)) {
                 if(plain && deep>(g.low?40:72)) continue;
                 const [px,py,pz]=points[0];
                 if((eye[0]-px)*nx+(eye[1]-py)*ny+(eye[2]-pz)*nz<=0) continue;
@@ -26584,7 +27295,7 @@ const WEAPONS={
 
         if(!still) {
           const orbiting=drift?.blend||0;
-          drawRushLines(c,g,w,h,v,1-orbiting+.055*orbiting*(1-drift.orbitK));
+          drawRushLines(c,g,w,h,v,(1-orbiting+.055*orbiting*(1-drift.orbitK))*(1+CFG.biome.portal.streak*(v.tr?.warp||0)));
           // Around a target the same air turns into tangential wind.
           if(orbiting&&!reducedMotion())drawOrbitWind(cream&&impactLayer(g,w,h)||c,g,w,h);
         }
@@ -26606,12 +27317,16 @@ const WEAPONS={
           else if(id==="pantheon") {c.ellipse(0,0,h/w,1,0,0,Math.PI*2);for(let i=0;i<24;i++){const a=i*Math.PI/12,k=i%6?.95:.88;c.moveTo(h/w*Math.cos(a),Math.sin(a));c.lineTo(h/w*k*Math.cos(a),k*Math.sin(a));}}
           else if(id==="spires") {for(const x of [-1,.8]) c.rect(x,-1,.2,2);}
           else if(id==="truss") {c.rect(-1,-.78,2,1.56);polygon(c,8,1.2,Math.PI/8);c.rect(-1,-.78,2,1.56);}
+          else if(id==="ringed_orbit"){c.arc(0,0,.72,0,Math.PI*2);c.moveTo(1,.35);c.ellipse(0,0,1.1,.3,.35,0,Math.PI*2);}
+          else if(id==="asteroid_belt"){polygon(c,6,1);for(const x of [-.5,0,.5]){c.save();c.translate(x,0);polygon(c,4,.18);c.restore();}}
+          else if(id==="dyson_array"){polygon(c,6,.8);for(let i=0;i<6;i++){c.moveTo(.85,0);c.lineTo(1,0);c.rotate(Math.PI/3);}}
+          else if(id==="nebula_conduit"){for(let i=0;i<3;i++){c.rotate(2);c.moveTo(1-i*.2,0);c.arc(0,0,1-i*.2,0,4);}}
+          else if(id==="orbital_drydock"){c.rect(-1,-.6,2,1.2);for(const s of [-1,1]){c.moveTo(-1,s*.6);c.lineTo(1,-s*.6);}c.moveTo(.8,-.8);c.arc(.65,-.8,.15,0,7);c.moveTo(1,-.9);c.arc(.93,-.9,.07,0,7);}
           else polygon(c,id==="orbital"?12:64,1);
           c.strokeStyle=colors[2];c.lineWidth=.038;c.stroke();c.scale(.93,.93);
           c.strokeStyle=colors[3];c.lineWidth=.016;c.stroke();c.restore();
         }
-        if(v.state==="GATE_IN"&&!still) gate(v.target,8/(CFG.biome.gateZ*(1-v.gate)+9),.88);
-        for(const fx of g.ng.fx) if(fx.kind==="biomeGate"||fx.kind==="stillGate") {
+        for(const fx of g.ng.fx)if(fx.kind==="stillGate"){
           const t=(g.time-fx.at)/FX_LIFE[fx.kind];
           if(t<1) gate(fx.id,still ? .36 : .23+.59*t,1-t);
         }
@@ -27202,11 +27917,78 @@ const WEAPONS={
         for(const [r,ink] of [[size*1.55,rim],[size*1.2,color],[size*.6,core]]) {c.fillStyle=ink;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill();}
       }
     }
+    function drawEnFx(c,g,f,age,cream,still){
+      const {id,x0,y0,x1:x,y1:y,side,len,mode}=f,end=f.kind==="en:finish";
+      const u=age/(still?.08:end?id==="accuracy"?.2:.32:CFG.en.ship[id].life);
+      if(u>=1)return;
+      const dx=x-x0,dy=y-y0;
+      const stroke=(a,b,d,e)=>{c.beginPath();c.moveTo(a,b);c.lineTo(d,e);c.stroke();};
+      const ring=(r,n=0)=>{
+        c.beginPath();
+        if(n)for(let i=0;i<=n;i++)c.lineTo(x+r*Math.cos(i*Math.PI*2/n),y+r*Math.sin(i*Math.PI*2/n));
+        else c.arc(x,y,r,0,Math.PI*2);
+        c.stroke();
+      };
+      const sparks=(n,r,span)=>{for(let i=0;i<n;i++){
+        const a=(i/n-.5)*span-Math.PI/2;
+        stroke(x+r*Math.cos(a),y+r*Math.sin(a),x+(r+10)*Math.cos(a),y+(r+10)*Math.sin(a));
+      }};
+      c.save();
+      const b=g.playerBounds;
+      if(b){c.beginPath();c.rect(0,0,g.width,g.height);c.rect(b.left-6,b.top-6,b.right-b.left+12,b.bottom-b.top+12);c.clip("evenodd");}
+      c.globalCompositeOperation=cream?"source-over":"lighter";
+      c.strokeStyle=f.weak&&id==="pick"?"#e98c54":cream?"#2f4054":g.ng.feel.accent;
+      c.lineWidth=1.5;c.globalAlpha=still?1:1-u*.85;
+      if(still)stroke(x-4,y,x+4,y);
+      else if(id==="speed"){
+        c.lineWidth=1.25;
+        for(let j=0;j<(end?Math.min(len,8):mode);j++){
+          const t=end?(age-j*.022)/.14:u;
+          if(t<0||t>1)continue;
+          const h=Math.min(1,1.38*t),l=Math.max(0,1.38*t-.38),off=end?(j%2?1:-1)*j:side*2-j*4*side;
+          stroke(x0+dx*l+off,y0+dy*l,x0+dx*h+off*(end?1-h:1),y0+dy*h);
+        }
+        if(end)sparks(Math.min(12,len+2),8+48*u,4);
+      }else if(id==="accuracy"){
+        for(const s of [-1,1]){
+          if(end){c.lineWidth=mode;stroke(0,y+s*4,g.width,y+s*4);}
+          else stroke(x+s*(5-3*u),y-4.5,x+s*(5-3*u),y+4.5);
+        }
+      }else if(id==="combo"){
+        c.lineWidth=end?2:1.5-u;
+        for(let i=0;i<(end?3:f.beat?2:1);i++){
+          const t=(age-i*.05)/(end?.22:.16);
+          if(t>=0&&t<=1)ring(6+t*(end?Math.min(74,20+4*len):16));
+        }
+        if(f.other){c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x,y-80,f.other.x,f.other.y);c.stroke();}
+      }else if(id==="reaction"){
+        for(let i=0;i<2;i++){
+          const t=end?1:u*1.25-i*.25,s=end?i?1:-1:side;
+          c.beginPath();
+          for(let j=0;j<=18;j++){
+            const k=clamp(t-(end?1:.26)*(1-j/18),0,1),q=s*.44*k*(1-k);
+            c.lineTo(x0+dx*k-dy*q,y0+dy*k+dx*q);
+          }
+          if(end)c.lineTo(x+s*(f.turn?42:30),y-32);
+          c.stroke();
+        }
+      }else if(id==="pick"){
+        if(end)sparks(3,8+u*66,2*Math.PI);
+        else{c.lineWidth=1;c.globalAlpha=.7*(1-u);for(const s of [-1,1])stroke(x0+s*10,y0,x,y);}
+        if(!end||f.scan)for(const a of [-1,1])for(const b of [-1,1]){
+          const r=end?14+u*20:9-3*u;
+          stroke(x+a*r,y+b*r,x+a*(r-7),y+b*r);stroke(x+a*r,y+b*r,x+a*r,y+b*(r-7));
+        }
+      }else{
+        c.lineWidth=end?3-2*u:2;ring(end?90*u:9+4*u,6);if(end&&len>=8)ring(112*u,6);
+      }
+      c.restore();
+    }
     function drawImpact(g,w,h) {
-      const list=g.ng.fx.filter(f=>["w:shot","w:big","hullShatter","evoBurst","heal","shieldUp","weakBreak"].includes(f.kind));
+      const list=g.ng.fx.filter(f=>["en:tick","en:finish","w:shot","w:big","hullShatter","evoBurst","heal","shieldUp","weakBreak"].includes(f.kind));
       const n=g.ng,f=n.feel,wState=f.weapon,target=wState.target;
       if(n.fxFreeze)list.splice(0,list.length,n.fxFreeze);
-      else if(target?.screen&&g.enemies.includes(target)&&WEAPONS[f.id].type!=="rapid")list.push({kind:"w:shot",hold:true,id:f.id,at:g.time,t:g.time-wState.lockAt,mode:wState.mode,p:Math.max(wState.charge,wState.heat),follow:target});
+      else if(!g.en&&target?.screen&&g.enemies.includes(target)&&WEAPONS[f.id].type!=="rapid")list.push({kind:"w:shot",hold:true,id:f.id,at:g.time,t:g.time-wState.lockAt,mode:wState.mode,p:Math.max(wState.charge,wState.heat),follow:target});
       const used=impactOpen;
       if(!list.length&&(used||!impactDirty)) {impactOpen=false;return;}
       const c=impactLayer(g,w,h);
@@ -27218,11 +28000,19 @@ const WEAPONS={
       const ship=g.playerScreen||playerScreenPoint(),blast=list.find(f=>f.kind==="hullShatter");
       c.save();
       try {
-        for(const kind of ["evoBurst","w:shot","w:big","hullShatter"]) for(const f of list) {
+        for(const kind of ["en:tick","en:finish","evoBurst","w:shot","w:big","hullShatter"]) for(const f of list) {
           if(f.kind!==kind) continue;
           const age=f.t??(g.time-f.at),t=age/FX_LIFE[kind];
           if(!(t>=0&&t<1)&&!f.hold) continue;
-          if(kind==="evoBurst") drawEvoBurst(c,f,ship,P,t,s,cream,still);
+          if(kind.startsWith("en:")){drawEnFx(c,g,f,age,cream,still);continue;}
+          if(kind==="evoBurst"){
+            if(f.drop){
+              c.save();c.globalAlpha=1-t;c.fillStyle=cream?"#ae4d32":"#ff947e";
+              const y=(g.playerBounds?.top??ship.y)-24+(still?0:12*t);
+              for(const dx of [-6,0,6])c.fillRect(ship.x+dx,y,3,6);
+              c.restore();
+            }else drawEvoBurst(c,f,ship,P,t,s,cream,still);
+          }
           else if(kind==="hullShatter") drawShatter(c,f,P,t,s,cream,still);
           else {
             const spot=f.follow?.screen||f,m=g.ng.muzzles?.[f.side]||ship;
@@ -27542,7 +28332,7 @@ const WEAPONS={
       }
       function cue(text) {
         if (!nodes) return;
-        nodes.cue.textContent = text;
+        nodes.cue.textContent = flight.en?englishLabel(text):text;
         cueAnimation?.cancel();
         cueAnimation = nodes.cue.animate(reducedMotion() ? [{opacity:1},{opacity:1,offset:.8},{opacity:0}] :
           [{opacity:0,transform:"translateY(6px)"},{opacity:1,transform:"none",offset:.12},{opacity:1,offset:.75},{opacity:0,transform:"translateY(-4px)"}],
@@ -27838,10 +28628,26 @@ const WEAPONS={
 
     /* ================= 生命週期 ================= */
     // NextGen sortie modules. Keep combat state local to this flight.
+    const PROC_LABEL={gust:["疾速","GUST"],turn:["瞬轉","SWITCHBACK"],pure:["精準","PERFECT"],res:["共鳴","RESONANCE"],guard:["厚盾","BULWARK"],scan:["解析","ANALYZE"]};
+    function pushFx(g,item){
+      const fx=g.ng.fx;
+      if(item.kind==="en:tick"&&fx.filter(x=>x.kind===item.kind).length>=CFG.en.tickMax)fx.splice(fx.findIndex(x=>x.kind===item.kind),1);
+      fx.push(item);if(fx.length>72)fx.splice(0,fx.length-72);
+    }
+    function enLetter(g,e,f,p,destroy,weak){
+      const {id,weapon:w}=f,idx=e.progress-1,len=e.text.length,k=idx/Math.max(1,len-1);
+      const b=g.playerBounds,s=g.playerScreen||playerScreenPoint(),side=id==="speed"?g.shotSide:idx%2?1:-1;
+      const x1=p.x+(destroy?0:((idx+.5)/len-.5)*(e.enW||80)*.9),y1=p.y;
+      const dx=x1-s.x,dy=y1-s.y||-1;
+      const t=b?Math.min(((dx>0?b.right+8:b.left-8)-s.x)/(dx||-1e-6),((dy>0?b.bottom+8:b.top-8)-s.y)/dy):.25;
+      const other=e.resonant&&g.enemies.filter(x=>x!==e&&x.screen).sort((a,b)=>Math.hypot(a.screen.x-p.x,a.screen.y-p.y)-Math.hypot(b.screen.x-p.x,b.screen.y-p.y))[0]?.screen;
+      pushFx(g,{kind:destroy?"en:finish":"en:tick",id,mode:w.mode,side,at:g.time,x0:s.x+t*dx,y0:s.y+t*dy,x1,y1,k,len,idx,weak,beat:e.beat,other,scan:e.scan,turn:e.turn});
+      music.sfx((destroy?"shot:":"enkey:")+id,{k,len,idx});
+    }
     const feel=(()=>{
       function start(g,id=g.perk||"speed") {
         const [label,hull3d]=CFG.feel[id], pilot=PILOTS.find(p=>p.id===id);
-        g.ng.feel={weapon:{mode:1,until:0,target:null,lockAt:0,charge:0,heat:0,forced:null},id,label,hull3d,ship:pilot.ship,accent:pilot.accent,last:-Infinity,chain:0,turn:0,
+        g.ng.feel={weapon:{mode:1,until:0,target:null,lockAt:0,charge:0,heat:0,forced:null},id,label,hull3d,ship:pilot.ship,accent:pilot.accent,last:-Infinity,pure:0,turns:0,chain:0,turn:0,
           killed:-Infinity,stats:{shots:0,procs:0}};
       }
       function proc(g,label) {
@@ -27851,44 +28657,73 @@ const WEAPONS={
       function onShot(g,e,destroy) {
         const f=g.ng.feel, id=f.id,C=CFG.feedback;
         f.stats.shots++;
-        f.chain=g.time-f.last<C.fastGap?f.chain+1:0; f.last=g.time;
-        if(id==="speed"&&f.chain>=C.chain) {f.chain=0; proc(g,"疾速"); fever.charge(g,C.speedEnergy);}
-        if(id==="pressure"&&!reducedMotion()) g.hitStop=Math.max(g.hitStop,C.heavyStop);
+        if(g.en&&e.progress>1&&g.time-f.last>=C.fastGap)e.enSlow=true;
+        f.chain=g.time-f.last<C.fastGap?f.chain+1:Number(g.en);f.last=g.time;
+        if(id==="speed"&&f.chain>=C.chain*(g.en?CFG.en.comboDiv:1)){f.chain=0;proc(g,"gust");fever.charge(g,C.speedEnergy);}
+        if(id==="pressure"&&(!g.en||destroy)&&!reducedMotion())g.hitStop=Math.max(g.hitStop,C.heavyStop);
         if(e.ng?.broken&&!reducedMotion()) g.hitStop=Math.max(g.hitStop,C.breakStop);
-        const p=Number.isFinite(e.screen?.x)?e.screen:e.plate||{x:g.width/2,y:g.height*.4};
+        const p=Number.isFinite(e.screen?.x)?e.screen:Number.isFinite(e.plate?.x)?e.plate:{x:g.width/2,y:g.height*.4};
         const seed=f.stats.shots*31+7,w=f.weapon,type=WEAPONS[id].type;
         const progress=g.raw?e.rawOffset/e.codes.length:e.progress/e.text.length;
         if(type==="charge")w.charge=progress;if(type==="burn")w.heat=progress;
-        if(id==="speed"&&(f.mark==="疾速"&&f.flash>g.time||g.ng.fever.on))w.until=g.time+2.5;
-        const weakKey=g.en&&g.weakLetters.includes(e.text[e.progress-1]);
+        if(id==="speed"&&(f.mark==="gust"&&f.flash>g.time||g.ng.fever.on))w.until=g.time+2.5;
+        const weakKey=g.en&&id==="pick"&&g.weakLetters.includes(e.text[e.progress-1]);
         if(weakKey)w.weakUntil=g.time+.4;
         const extra={speed:g.time<w.until,reaction:f.turn>g.time&&f.previous!==e,pick:g.time<(w.weakUntil||0)||!g.en&&e.ng?.weak||e.ng?.owner==="weak"||g.ng.boss?.v?.armor.exposed,
           accuracy:destroy&&!e.flawed,combo:g.combo>=25||f.flash>g.time,pressure:g.hp<=C.low||g.ng.fever.on};
         w.mode=w.forced||(extra[id]?2:1);
-        if(weaponFires(e,destroy))g.ng.fx.push({kind:destroy&&type==="charge"?"w:big":"w:shot",id,mode:w.mode,side:-g.shotSide,follow:destroy?null:e,at:g.time,x:p.x,y:p.y,destroy,seed,deflect:e.ng?.owner==="boss"&&!g.ng.boss?.v?.armor.exposed});
+        if(g.en){
+          if(e.resonant||e.scan||e.turn)w.mode=2;
+          if(weakKey)e.enWeakPts=(e.enWeakPts||0)+CFG.en.ship.pick.bonus;
+          if(!destroy){f.previous=e;return enLetter(g,e,f,p,false,weakKey);}
+          if(id==="accuracy"&&!reducedMotion())g.hitStop=Math.max(g.hitStop,w.mode===2?.04:.02);
+        }
+        if(weaponFires(e,destroy))pushFx(g,{kind:destroy&&type==="charge"?"w:big":"w:shot",id,mode:w.mode,side:-g.shotSide,follow:destroy?null:e,at:g.time,x:p.x,y:p.y,destroy,seed,deflect:e.ng?.owner==="boss"&&!g.ng.boss?.v?.armor.exposed});
         if(destroy&&type==="charge"&&!reducedMotion())g.hitStop=Math.max(g.hitStop,w.mode===2?id==="pressure"?.05:.04:id==="pressure"?.02:0);
-        if(destroy&&!reducedMotion()&&!(e.ng?.owner==="boss"&&!g.ng.boss?.v?.armor.exposed)) g.ng.fx.push({id,kind:"hullShatter",at:g.time+.03,x:p.x,y:p.y,seed,
+        if(destroy&&!reducedMotion()&&!(e.ng?.owner==="boss"&&!g.ng.boss?.v?.armor.exposed)) pushFx(g,{id,kind:"hullShatter",at:g.time+.03,x:p.x,y:p.y,seed,
           big:e.type==="boss"||e.type==="battleship"||e.type==="cruiser"});
         f.previous=e;
-        music.sfx("shot:"+id);
+        if(g.en)enLetter(g,e,f,p,true,weakKey);else music.sfx("shot:"+id);
       }
       function hit(g,e,destroy,points) {
         const f=g.ng.feel;
-        if(f.id==="reaction"&&g.time-f.killed<=CFG.feedback.turn) {
-          f.turn=g.time+CFG.feedback.turn; f.killed=-Infinity; proc(g,"瞬轉");
+        const C=CFG.en.ship[f.id],len=e.text.length;
+        if(f.id==="reaction"&&(!g.en||e.progress===1)){
+          if(g.time-f.killed<=CFG.feedback.turn&&(!g.en||f.previous!==e)){
+            f.turn=g.time+CFG.feedback.turn;f.killed=-Infinity;proc(g,"turn");e.turn=true;
+            if(g.en&&++f.turns>=C.count){fever.charge(g,C.energy);f.turns=0;}
+          }else f.turns=0;
         }
-        if(destroy&&f.id==="accuracy"&&!e.flawed) {talent.bonus(g,points*CFG.feedback.accuracy); proc(g,"精準");}
+        if(destroy&&f.id==="accuracy"&&!e.flawed){
+          talent.bonus(g,points*CFG.feedback.accuracy*(g.en?1+C.bonus*Math.min(C.max,f.pure++):1));proc(g,"pure");
+        }
+        if(g.en&&destroy){
+          if(f.id==="speed"&&len>=C.min&&!e.flawed&&!e.enSlow)pilotBonus(g,C.bonus*len,"CLEAN RUN");
+          if(f.id==="pick"){
+            const pts=(e.enWeakPts||0)+(g.weakLetters.includes(e.text.at(-1))?C.bonus:0);
+            if(pts){pilotBonus(g,pts,"ANALYZE");proc(g,"scan");}
+            if(pts>=2*C.bonus&&!e.flawed){e.scan=true;pilotBonus(g,C.scan,"FULL SCAN");}
+          }
+          if(f.id==="pressure"){
+            if(len>=C.min&&g.time>=(f.plateAt||0)){f.plateAt=g.time+C.cool;vitals.addShield(g,1,"plating",e.screen);proc(g,"guard");}
+            if(len>=C.min+1&&g.time>=(f.pushAt||0)){f.pushAt=g.time+C.push;for(const x of g.enemies)if(x!==e&&!x.ng){x.z+=C.dz;x.evoPush=(x.evoPush||0)+C.dz;}}
+          }
+        }
         if(destroy&&related(g,e,g.ng.clinicLink.tokens)) talent.bonus(g,points*CFG.clinic.bonus);
       }
       bus.on("evo:tier",({from,to})=>{
-        if(to>from&&flight.ng) flight.ng.fx.push({kind:"evoBurst",at:flight.time,tier:to,seed:to*97});
+        if(to!==from&&flight.ng) pushFx(flight,{kind:"evoBurst",drop:to<from,at:flight.time,tier:to,seed:to*97});
       },{owner:"feel"});
       bus.on("audio:onbeat",()=>{
-        if(flight.ng?.feel?.id==="combo") {fever.charge(flight,1);proc(flight,"共鳴");}
+        if(flight.ng?.feel?.id==="combo"){
+          fever.charge(flight,flight.en?1/CFG.en.comboDiv:1);
+          if(!flight.en)proc(flight,"res");
+          else if(flight.lock){const e=flight.lock;e.beat=true;e.enBeats=(e.enBeats||0)+1;}
+        }
       },{owner:"feel"});
       function shield(g) {
         if(g.ng.feel?.id!=="pressure"||g.hp>CFG.feedback.low) return 1;
-        proc(g,"厚盾"); return CFG.feedback.shield;
+        proc(g,"guard"); return CFG.feedback.shield;
       }
       function snapshot(g) {
         const {id,ship,hull3d,label,stats}=g.ng.feel;
@@ -27896,7 +28731,7 @@ const WEAPONS={
       }
       function tick(g) {
         const f=g.ng.feel,node=$("ng-feel");
-        const label="● "+(g.en?WEAPONS[f.id].en:f.label)+(g.time<f.flash?" · "+f.mark:"");
+        const label="● "+(g.en?WEAPONS[f.id].en:f.label)+(g.time<f.flash?" · "+PROC_LABEL[f.mark][+!!g.en]:"");
         if(node&&node.textContent!==label) {
           node.textContent=label; node.style.setProperty("--ship",f.accent);
           node.toggleAttribute("data-proc",g.time<f.flash);
@@ -27931,14 +28766,14 @@ const WEAPONS={
         if(r.until&&(g.time>=r.until||performance.now()>=r.hideAt)) {r.queue.shift();r.until=0;node.hidden=true;}
         if(!r.until&&r.queue.length) {
           const item=r.queue[0]; r.until=g.time+1.8;r.hideAt=performance.now()+1800;
-          node.innerHTML=item.icon; node.append(item.text); node.hidden=false;
+          node.innerHTML=item.icon; node.append(g.en?englishLabel(item.text):item.text); node.hidden=false;
           node.animate([{opacity:0},{opacity:1,offset:.1},{opacity:1,offset:.9},{opacity:0}],1800);
         }
       }
       function notify(g,text,icon="") {
         const q=g.ng.reward.queue;
         if(q.length<3) q.push({text,icon});
-        else {const count=(q[2].count||1)+1; q[2]={text:"+"+count+" 項獎勵",icon:"",count};}
+        else {const count=(q[2].count||1)+1; q[2]={text:"+"+count+L(" 項獎勵"," rewards"),icon:"",count};}
         tick(g);
       }
       function grant(g,key,scope="",points=null,force=false) {
@@ -27955,7 +28790,7 @@ const WEAPONS={
         const summary=[hp&&"+"+hp+" HP",shield&&(key==="bossdown"?"滿盾":"+"+shield+" 盾"),score&&"+"+score+" 分",energy&&"+"+energy+" FEVER"].filter(Boolean).join(" · ");
         r.icons[key]=badge(g,key);
         const bar=$("ng-badges");
-        bar.innerHTML=Object.entries(r.earned).map(([id,n])=>'<span title="'+CFG.reward[id][0]+'">'+r.icons[id]+n+'</span>').join("");
+        bar.innerHTML=Object.entries(r.earned).map(([id,n])=>'<span title="'+(g.en?englishLabel(CFG.reward[id][0]):CFG.reward[id][0])+'">'+r.icons[id]+n+'</span>').join("");
         const icon=bar.children[Object.keys(r.earned).indexOf(key)];
         icon.animate(reducedMotion()?[{opacity:.4},{opacity:1}]:[{transform:"scale(.65)"},{transform:"scale(1.2)"},{transform:"scale(1)"}],reducedMotion()?180:350);
         notify(g,label+"　"+summary,r.icons[key]);
@@ -27985,15 +28820,20 @@ const WEAPONS={
         }
         if(g.lock && (!g.enemies.includes(g.lock) || g.lock.ng?.dead)) { try { setFlightLock(null); } catch {} }
       };
-      for(const ev of ["chapter:enter","chapter:clear","boss:summon","boss:phase","boss:defeated","boss:end","biome:enter","biome:change","scene:change"]) bus.on(ev,()=>{keepTypingFocus(true);setTimeout(()=>keepTypingFocus(false),60);setTimeout(()=>keepTypingFocus(false),400);},{owner:"reward"});
-      document.addEventListener("pointerup",ev=>{ if(!on||!flight?.ng) return; if(ev.target?.closest?.("button,select,input,textarea,a,[contenteditable],[role=dialog],#ng-console,#ng-talent,#flight-settings,#input-dbg,#flight-panel,#flight-message,#main-nav")) return; setTimeout(()=>keepTypingFocus(false),0); },true);
-      window.addEventListener("focus",()=>{ if(on&&flight?.ng) setTimeout(keepTypingFocus,0); });
+      const focusTimers=new Set();
+      function refocus(delay){
+        const timer=setTimeout(()=>{focusTimers.delete(timer);keepTypingFocus(false);},delay);
+        focusTimers.add(timer);
+      }
+      for(const ev of ["chapter:enter","chapter:clear","boss:summon","boss:phase","boss:defeated","boss:end","biome:enter","biome:change","scene:change"]) bus.on(ev,()=>{keepTypingFocus(true);refocus(60);refocus(400);},{owner:"reward"});
+      document.addEventListener("pointerup",ev=>{ if(!on||!flight?.ng) return; if(ev.target?.closest?.("button,select,input,textarea,a,[contenteditable],[role=dialog],#ng-console,#ng-talent,#flight-settings,#input-dbg,#flight-panel,#flight-message,#main-nav")) return; refocus(0); },true);
+      window.addEventListener("focus",()=>{ if(on&&flight?.ng) refocus(0); });
       bus.on("boss:phase",({to})=>{
         if(["P2_CORE","SURGE","P3_RAMPAGE"].includes(to)) grant(flight,"bossphase",to==="P2_CORE"?2:3);
       },{owner:"reward"});
       bus.on("boss:defeated",()=>grant(flight,"bossdown"),{owner:"reward"});
       function snapshot(g) {return {earned:{...g.ng.reward.earned},queue:g.ng.reward.queue.length};}
-      return {id:"reward",start,tick,stop(){},notify,grant,snapshot,view:snapshot};
+      return {id:"reward",start,tick,stop(){for(const timer of focusTimers)clearTimeout(timer);focusTimers.clear();},notify,grant,snapshot,view:snapshot};
     })();
 
     function related(g,e,tokens) {
@@ -28101,6 +28941,10 @@ const WEAPONS={
         const w=g.ng.weak,e=w?.enemy;
         if(!e) return;
         w.enemy=null;
+        if(result==="timeout"&&e.progress&&g.enemies.includes(e)){
+          e.ng=null;e.tag.classList.remove("ng-weak-tag","ng-scan");e.arrived=g.time;
+          updateFlightTag(e);bus.emit("weak:close",{result});return;
+        }
         if(g.enemies.includes(e)&&result!=="hit"&&result!=="break") removeEnemy(e);
         bus.emit("weak:close",{result});
       }
@@ -28115,7 +28959,7 @@ const WEAPONS={
         Object.assign(e,{ng:{owner:"weak",role:"weak",ghost:true,token,at:g.time},arrived:g.time-1,holdZ:10,startZ:10,approachDuration:12,spawned:null});
         if(codes) e.codes=codes;
         e.tag.classList.add("ng-weak-tag");
-        if(scan) {e.tag.classList.add("ng-scan");feel.proc(g,"掃描");}
+        if(scan) {e.tag.classList.add("ng-scan");feel.proc(g,"scan");}
         pin(e,g);updateFlightTag(e);
         Object.assign(w,{enemy:e,flawed:false,seconds,end:g.time+seconds,next:g.time+C.every,p2:b?g.time+C.repeat:w.p2});
         w.opened++;
@@ -28123,7 +28967,7 @@ const WEAPONS={
           const core=g.ng.boss.core;
           core.limit=Math.max(core.limit,w.end-core.lockAt+.1);
         }
-        g.ng.fx.push({kind:"weakOpen",at:g.time});
+        pushFx(g,{kind:"weakOpen",at:g.time});
         bus.emit("weak:open",{text,token,seconds,boss:b});
         return {ok:true,...snapshot(g)};
       }
@@ -28135,7 +28979,7 @@ const WEAPONS={
         g.combo+=C.combo;g.bestCombo=Math.max(g.bestCombo,g.combo);
         // Burst from the hull itself, together with its wreckage.
         const p=Number.isFinite(e.screen?.x)?e.screen:e.plate;
-        g.ng.fx.push({kind:"weakBreak",at:g.time,x:p?.x??g.width/2,y:p?.y??g.height*.5});
+        pushFx(g,{kind:"weakBreak",at:g.time,x:p?.x??g.width/2,y:p?.y??g.height*.5});
         bus.emit("weak:break",{text:e.text,bonus,left});
         reward.grant(g,"weakbreak","",bonus);
         for(const n of [10,25,50]) if(g.combo>=n&&g.combo-C.combo<n) reward.grant(g,"combo"+n);
@@ -28308,6 +29152,7 @@ const WEAPONS={
       g.ng = null;
       if (!g.mission?.ng || g.demo) return;
       const opts = pending || {};
+      Object.assign(g,{enRun:0,enMiss:null,enProxyGone:false,enTap:null});
       pending = null;
       on = true;
       errors.count = 0;
@@ -28319,7 +29164,7 @@ const WEAPONS={
       g.flagshipBag = null;
       for(const mod of additions) mod.start(g);
       chapter.start(g,opts);                            // 章節先定，詞池才知道科目偏向
-      biome.start(g);
+      biome.start(g,opts);
       curriculum.start(g,opts);
       talent.start(g,opts);
       vitals.start(g); beacon.start(g);
@@ -28383,6 +29228,10 @@ const WEAPONS={
         e.tag.style.removeProperty("--ng-limit");
       }
       if (g?.ng) for (const mod of mods.slice().reverse()) guard("stop:"+mod.id,() => mod.stop(g,reason));
+      if(g?.ng){
+        g.ng.fx.length=0;g.hitStop=0;g.enMiss=null;
+        if(g.en)for(const e of g.enemies)for(const cell of e.enCells||[])clearTimeout(cell.missTimer);
+      }
       demo.unmount();
       if(g?.ng && g.use3d) renderer3d.clearNG();
       restoreStats();
@@ -28393,6 +29242,7 @@ const WEAPONS={
     function onFinish(g,abandoned) {
       if (!g.ng) return;
       if(g.en)g.lastAudit=langAudit();
+      if(!g.ng.tainted){const h=g.ng.biome.history;prefs.ng.sceneLog={opening:h[0],first:h.slice(0,3)};savePrefs();}
       g.wasForced=g.ng.tainted;
       const battle=g.en?null:clinicLink.capture(g),count=Object.values(g.ng.reward.earned).reduce((a,b)=>a+b,0);
       bus.emit("flight:finish",{abandoned:!!abandoned,hp:g.hp,score:g.score,kills:g.kills,chapter:g.ng.chapter.id,
@@ -28445,7 +29295,7 @@ const WEAPONS={
         const g = flight;
         if (!g.ng || g.mission.run) return;
         const payload = {mode,expected:expected ?? null,actual:actual ?? null,ok:!!ok};
-        if(!ok&&g.ng.weak.enemy&&g.ng.weak.enemy===g.lock) g.ng.weak.flawed=true;
+
         if(!ok&&expected&&(g.raw?clinicKeys.includes(expected):clinicHan(expected))) {
           const m=g.ng.clinicLink.misses; m[expected]=(m[expected]||0)+1;
         }
@@ -28461,18 +29311,24 @@ const WEAPONS={
         const g = flight;
         if (!g.ng) return;
         talent.onShot(g,{enemy,destroy});
-        music.onShot(g);
+        if(g.en)enemy.beat=false;
+        music.onShot(g,destroy);
+        if(g.en&&destroy&&g.ng.feel.id==="combo"){
+          const C=CFG.en.ship.combo,len=enemy.text.length;
+          if(len>=C.min&&enemy.enBeats>=Math.ceil(len/2)){enemy.resonant=true;fever.charge(g,C.energy);feel.proc(g,"res");}
+        }
         feel.onShot(g,enemy,destroy);
         bus.emit("type:shot",{text:enemy.text,destroy:!!destroy,partial:!!partial,power,x:enemy.screen?.x ?? null,y:enemy.screen?.y ?? null});
       },
       hit(enemy,destroy,points) {
         const g = flight;
         if (!g.ng) return;
-        talent.onHit(g,{enemy,destroy,points,combo:g.combo});
+        talent.onHit(g,{enemy,destroy,points,combo:g.combo,weight:g.hitWeight,stepped:g.comboStepped});
         if (enemy.ng && !destroy) proxyOwner(enemy).onPartial(g,enemy);
         feel.hit(g,enemy,destroy,points);
-        if(CFG.vitals.combo[g.combo]) reward.grant(g,"combo"+g.combo);
-        fever.onHit(g,{destroy,points,combo:g.combo});
+        if(g.comboStepped&&CFG.vitals.combo[g.combo]) reward.grant(g,"combo"+g.combo);
+        fever.onHit(g,{destroy,points,combo:g.combo,weight:g.hitWeight,stepped:g.comboStepped});
+        if(g.en&&destroy&&!enemy.flawed)fever.charge(g,CFG.en.finishEnergy.find(([n])=>enemy.text.length>=n)?.[1]||0);
         bus.emit("type:hit",{text:enemy.text,combo:g.combo,destroy:!!destroy,points,ng:enemy.ng?.role || null});
       },
       kill(enemy) {
@@ -28488,8 +29344,8 @@ const WEAPONS={
         const g = flight;
         if (!g.ng) return;
         g.ng.feel.chain=0;g.ng.feel.last=-Infinity;
-        if(g.lock&&g.lock===g.ng.weak.enemy) g.ng.weak.flawed=true;
-        talent.onMiss(g);
+        if((!g.en||g.lock?.progress)&&g.lock&&g.lock===g.ng.weak.enemy) g.ng.weak.flawed=true;
+        g.ng.feel.pure=0;talent.onMiss(g);
         fever.onMiss(g);
         bus.emit("type:miss",{expected:expected ?? null,typed:typed ?? null,combo:g.combo,hp:g.hp});
       }
@@ -28532,7 +29388,7 @@ const WEAPONS={
     // Canvas uses the same section-local polygons but its own camera and ship depth.
     function clipCanvas(g){
       const v=g.ng.view.biome,angles=Array.from({length:24},(_,i)=>15*i),kit=orbitKitFaces(v.id);
-      function sample(deg,blend,dir=0,spin=false){
+      function sample(deg,blend,dir=0,spin=false,gate=null){
         const drift={blend,orbitAngle:deg*Math.PI/180,orbitK:+!spin,x:dir*.225,vx:dir*9};
         const eye=arenaStandoff(drift),sx=dir*2.35;
         let shipClearance=Infinity,camClearance=Infinity;
@@ -28543,13 +29399,16 @@ const WEAPONS={
           camClearance=Math.min(camClearance,distance([0,0,0],1));
         }
         const co=Math.cos(drift.orbitAngle),si=Math.sin(drift.orbitAngle);
-        for(const f of [arenaFaces(v.id),...(blend&&!spin?[kit]:[])])for(const {points,layer} of f){
+        if(!gate)for(const f of [arenaFaces(v.id),...(blend&&!spin?[kit]:[])])for(const {points,layer} of f){
           const world=layer===5?points.map(p=>bossTurn(p,-.05*v.t)):points;
           const z=world[0][2]*co-world[0][0]*si+eye;
           if(layer!=null&&Math.abs(z)>160)continue;
           check(world.map(([x,y,z])=>[x*co+z*si,y,eye+z*co-x*si]));
         }
-        if(blend<.46)for(let i=0;i<v.segments;i++){
+        if(gate){
+          const {x:u,z:d,az}=portalPose({...v,tr:gate},drift);
+          for(const {points} of section("@"+gate.kind,0))check(points.map(([x,y,z])=>bossTurn([x*laneScale(g.width/g.height)+u,y,z+d],az)));
+        }else if(blend<.46)for(let i=0;i<v.segments;i++){
           const {roll,x:u,z:d,az,fade}=sectionPose(v,i,drift);
           if(!fade||d>48)continue;
           for(const {points} of section(v.id,i%3))check(points.map(([x,y,z])=>bossTurn([(x*Math.cos(roll)-y*Math.sin(roll))*laneScale(g.width/g.height)+u,x*Math.sin(roll)+y*Math.cos(roll),z+d],az)));
@@ -28559,8 +29418,10 @@ const WEAPONS={
       const sweep=(key,list)=>({[key]:list,minShipClearance:Math.min(...list.map(x=>x.shipClearance)),minCamClearance:Math.min(...list.map(x=>x.camClearance)),clipCount:list.filter(x=>x.clip).length});
       const orbit=sweep("angles",angles.map(x=>sample(x,1))),spin=sweep("spinAngles",angles.map(x=>sample(x,1,0,true))),
         strafe=sweep("positions",[-1,0,1].map(x=>sample(0,0,x))),transition=sweep("transitions",[.25,.5,.75].flatMap(b=>[0,90,180,270].map(a=>sample(a,b))));
-      const clipCount=orbit.clipCount+spin.clipCount+strafe.clipCount+transition.clipCount;
-      return {scene:v.id,renderer:"2d",orbit,spin,strafe,transition,clipCount,ok:!clipCount};
+      const portal=sweep("portal",["ring","frame","conduit"].flatMap(kind=>[.9,.97,1].flatMap(p=>
+        [-1,0,1].map(dir=>sample(0,0,dir,false,{kind,p,z:(1-p)*v.segments*CFG.biome.spacing})))));
+      const clipCount=orbit.clipCount+spin.clipCount+strafe.clipCount+transition.clipCount+portal.clipCount;
+      return {scene:v.id,renderer:"2d",orbit,spin,strafe,transition,portal,clipCount,ok:!clipCount};
     }
 
     const api = {
@@ -28693,14 +29554,28 @@ const WEAPONS={
       },
       exit:() => exit("api"),
       scenes:()=>SCENES.map(s=>({...s,chapters:s.chapters.slice()})),
+      transition(){
+        const g=live();if(!g)return inactive();
+        const b=g.ng.biome,{tr}=biome.snapshot(g);
+        return {state:b.state,mode:g.low?"membrane":g.use3d?b.mode||"portal":"clip",from:b.from,to:b.target,kind:null,p:0,q:1,z:0,warp:0,...tr,
+          arenaZ:tr?arrivalZ(tr,g.ng.strafe):arenaStandoff(g.ng.strafe),bakes:b.bakes,drawCalls:b.drawCalls||0};
+      },
+      sceneQueue(){
+        const b=live()?.ng.biome;
+        return b?{history:b.history.slice(),queue:b.queue.slice(),seed:b.seed}:inactive();
+      },
+      sceneSeed(n){
+        const g=live();if(!g)return inactive();
+        g.ng.tainted=true;biome.seedQueue(g.ng.biome,n);biome.refill(g,g.ng.biome);return api.sceneQueue();
+      },
       setScene(id,opts={}) {
         const g=live(); if(!g) return inactive();
         if(!SCENES.some(s=>s.id===id)) return {ok:false,reason:"unknown-scene"};
         if(g.ng.boss) return {ok:false,reason:"boss-locked"};
         return guard("scene",()=>{
           g.ng.tainted=true; g.ng.biome.auto=false;
-          biome.request(g,id,"demo",!!opts.instant); view(g); demo.schedule();
-          return {ok:true,state:biome.snapshot(g)};
+          const result=biome.request(g,id,"demo",!!opts.instant,opts);view(g);demo.schedule();
+          return {ok:true,[result]:true,state:biome.snapshot(g)};
         });
       },
       sceneAuto(value) {
@@ -28906,7 +29781,7 @@ const WEAPONS={
       // ?arch=1：高亮入口但不自動開始（需使用者手勢）。
       setTimeout(() => { const button = document.querySelector(".ng-entry .ng-lang button"); if (button) button.setAttribute("data-pulse",""); },400);
     }
-    return {pilot:()=>Object.hasOwn(WEAPONS,pending?.ship)?pending.ship:null,languageUI,localize,englishWord,fireEn,recordEn,weaponFires,VERSION,bus,pin,hudZones,layoutTags:(...args)=>guard("layout",()=>layoutBossTags(...args)),weakInterval:CFG.weak.interval,section,sectionPose,arenaFaces,orbitKitFaces,segmentCapacity:CFG.biome.webgl[0],on:() => on,tap,filter,draw2d,exit,palette,motif,chapterIdOf,rig,
+    return {CFG,pilot:()=>Object.hasOwn(WEAPONS,pending?.ship)?pending.ship:null,languageUI,localize,englishWord,missEn,fireEn,recordEn,weaponFires,VERSION,bus,pin,hudZones,layoutTags:(...args)=>guard("layout",()=>layoutBossTags(...args)),weakInterval:CFG.weak.interval,scene,sectionScene,portalPose,arrivalZ,aperture,section,sectionPose,arenaFaces,orbitKitFaces,segmentCapacity:CFG.biome.webgl[0],on:() => on,tap,filter,draw2d,exit,palette,motif,chapterIdOf,rig,
       demo:{entryMarkup:() => { tapStats.entry.calls++; return demo.entryMarkup(); },enter:opts => api.enter(opts)},
       curriculum,chapter,talent,boss,fever,music,bossGeo,api};
   })();
