@@ -7080,7 +7080,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
     const low = Boolean(flight.low || automaticLow);
     $("view-game").dataset.quality = low ? "low" : "high";
     window.__flightQuality = {
-      preference, low, automaticLow, pixelRatio:(preference === "low" ? 1 : Math.min(devicePixelRatio || 1,2)),
+      preference, low, automaticLow, pixelRatio:(preference === "low" ? 1 : Math.min(devicePixelRatio || 1, isTouchFlight() ? 1.25 : 1.5)),
       starCount:flight.use3d ? renderer3d.starCount : low ? 108 : 264,
       antialias:flight.use3d && renderer3d.antialias, renderer:flight.use3d ? "webgl" : "canvas2d"
     };
@@ -7206,7 +7206,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
     if (flightDebug) {
       window.__flightDebug = flight;
       Object.defineProperties(flight,{
-        evoTier:{get:()=>flight.evo?.tier??0},
+        evoTier:{get:()=>flight.evo?.tier??0},renderInfo:{get:()=>renderer3d?.info?.render?{...renderer3d.info.render}:null},
         setEvoTier:{value:(n,instant=false)=>{
           if(!flight.evo) return false;
           setEvoTier(flight,clamp(n|0,0,3),{instant,reason:"debug"});
@@ -10151,9 +10151,9 @@ score 算盤蛛 近期戰役分數突破先前紀錄 記分小助手 積分獵�
     input.disabled = false;
     resetFlightInput("enable");
     syncRawInputMode();
-    input.lang = g.raw ? "en" : "zh-Hant";
-    input.placeholder = g.raw ? "在這裡輸入注音" : "在這裡輸入中文";
-    input.setAttribute("aria-label",g.raw ? "注音射擊輸入" : "中文射擊輸入");
+    input.lang = (g.en || g.raw) ? "en" : "zh-Hant";
+    input.placeholder = g.en ? "Type English here" : g.raw ? "在這裡輸入注音" : "在這裡輸入中文";
+    input.setAttribute("aria-label",g.en ? "English typing input" : g.raw ? "注音射擊輸入" : "中文射擊輸入");
     paintNextKey();
     syncTouchUI();
     focusFlightInput();
@@ -10316,8 +10316,10 @@ score 算盤蛛 近期戰役分數突破先前紀錄 記分小助手 積分獵�
     const g = flight;
     const input = $("flight-input");
     const cancelComposition = g.composing;
-    if (cancelComposition || (g.committed && reason !== "switch")) g.ignoreInputUntil = performance.now() + 150;
+    const shouldGuard = (reason === "miss" || reason === "release") && (cancelComposition || g.committed);
+    g.ignoreInputUntil = shouldGuard ? performance.now() + 60 : 0;
     g.composing = false;
+    g.composingAt = 0;
     g.typedTarget?.tag.classList.remove("charging");
     if (cancelComposition) g.imeCommitFrame = 1;
     g.compositionText = "";
@@ -10329,10 +10331,10 @@ score 算盤蛛 近期戰役分數突破先前紀錄 記分小助手 積分獵�
     g.partialMatch = false;
     if (reason !== "switch") g.committed = null;
     input.value = "";
-    if (cancelComposition) {
+    if (cancelComposition && !isTouchFlight() && (reason === "release" || reason === "miss")) {
       input.blur();
       input.value = "";
-      requestAnimationFrame(focusFlightInput);
+      if (g.phase === "active" && !document.hidden && !input.disabled && $("flight-message").hidden) input.focus({preventScroll:true});
     }
     if ((reason === "release" || reason === "switch") && g.lock) {
       g.lock.rawOffset = g.lock.units?.[g.lock.progress-1]?.end ?? 0;
@@ -10386,10 +10388,18 @@ score 算盤蛛 近期戰役分數突破先前紀錄 記分小助手 積分獵�
   }
 
   function focusFlightInput() {
-    if ($("finger-guide").open) return;
+    if ($("finger-guide").open || document.querySelector("dialog[open]")) return;
     const input = $("flight-input");
+    if (!input || input.disabled) return;
+    if (flight.composing && (document.activeElement !== input || (flight.composingAt && performance.now() - flight.composingAt > 6000))) {
+      flight.composing = false;
+      flight.composingAt = 0;
+      flight.compositionText = "";
+      flight.pendingPreedit = undefined;
+      flight.typedTarget?.tag.classList.remove("charging");
+    }
     if (flight.phase === "active" && !flight.composing && !document.hidden &&
-        !input.disabled && $("flight-message").hidden && document.activeElement !== input) {
+        $("flight-message").hidden && document.activeElement !== input) {
       input.focus({preventScroll:true});
     }
   }
@@ -10424,9 +10434,23 @@ score 算盤蛛 近期戰役分數突破先前紀錄 記分小助手 積分獵�
       flightStatus("已釋放鎖定");
       focusFlightInput();
     });
+    input.addEventListener("blur", () => {
+      if (flight.composing) {
+        flight.composing = false;
+        flight.composingAt = 0;
+        flight.compositionText = "";
+        flight.pendingPreedit = undefined;
+        flight.typedTarget?.tag.classList.remove("charging");
+      }
+    });
     document.addEventListener("focusout", () => {
       requestAnimationFrame(() => {
-        if (!document.activeElement?.closest(controls)) focusFlightInput();
+        const ae = document.activeElement;
+        if (flight.phase === "active" && $("flight-message").hidden && !document.querySelector("dialog[open]")) {
+          if (!ae?.closest("input,textarea,select,[contenteditable],#flight-settings,[role=dialog]")) focusFlightInput();
+        } else if (!ae?.closest(controls)) {
+          focusFlightInput();
+        }
       });
     });
     document.addEventListener("keydown", event => {
@@ -10452,6 +10476,23 @@ score 算盤蛛 近期戰役分數突破先前紀錄 記分小助手 積分獵�
         event.preventDefault();
         // The settlement page has no single-tap shortcuts; leave through its buttons or the Space hold.
         if (flight.phase !== "ended") backFlight();
+      }
+      if (flight.phase === "active" && $("flight-message").hidden && !document.querySelector("dialog[open]") &&
+          document.activeElement !== input && !event.target.closest?.("input,textarea,select,[contenteditable],#flight-settings")) {
+        const isNavOrFn = event.key === "Escape" || /^F\d+$/.test(event.key) || event.key === "ArrowLeft" || event.key === "ArrowRight";
+        if (!isNavOrFn) {
+          const ae = document.activeElement;
+          if (ae && ae !== document.body && ae !== input && ae.blur) ae.blur();
+          focusFlightInput();
+          if (flight.en) {
+            const ch = /^[a-z]$/i.test(event.key) ? event.key.toLowerCase() : /^Key[A-Z]$/.test(event.code) ? event.code[3].toLowerCase() : event.code === "Space" ? " " : null;
+            if (ch) { event.preventDefault(); NG.fireEn(ch); return; }
+          } else if (flight.raw && (CODE_TO_ZHUYIN[event.code] || event.key?.length === 1)) {
+            event.preventDefault();
+            fireRaw(event.code);
+            return;
+          }
+        }
       }
       if (event.key === "Enter" && !event.isComposing && flight.phase !== "active" &&
           !event.target.closest("[data-finger-guide],[data-heat],[data-home-book],[data-home-start],[data-home-test],[data-clinic],[data-symbol],[data-route],#flight-back,#flight-return,#sound-toggle,input,select,textarea,[contenteditable],#map-view-toggle,#flight-share button,#flight-panel[data-view=map] .mission-node,#flight-panel[data-view=records] :is([data-route=map],.sortie-history-row,.sortie-history-detail button,.history-back,.sortie-trend button)")) {
@@ -10479,6 +10520,7 @@ score 算盤蛛 近期戰役分數突破先前紀錄 記分小助手 積分獵�
         return;
       }
       if(g.en){
+        if (event.key === "Unidentified" || event.key === "Process" || event.keyCode === 229) return;
         const ch=/^[a-z]$/i.test(event.key)?event.key.toLowerCase():/^Key[A-Z]$/.test(event.code)?event.code[3].toLowerCase():event.code==="Space"?" ":null;
         if(ch){event.preventDefault();if(!event.repeat) NG.fireEn(ch);}
         return;
@@ -10490,7 +10532,9 @@ score 算盤蛛 近期戰役分數突破先前紀錄 記分小助手 積分獵�
       }
     };
     // Keep readings available for a commit that arrives before the next animation frame.
+    const feedEnglishText = raw => { for (const ch of String(raw || "").toLowerCase().replace(/[^a-z ]/g, "")) { if (flight.phase !== "active") break; NG.fireEn(ch); } };
     const queuePreedit = event => {
+      flight.composingAt = performance.now();
       const value = event.data || input.value;
       flight.pendingPreedit = value;
       if (value.replace(/[\s˙]/g,"")) {
@@ -10504,12 +10548,14 @@ score 算盤蛛 近期戰役分數突破先前紀錄 記分小助手 積分獵�
         flight.lastCompositionReading = syllables.join("");
       }
     };
-    input.addEventListener("compositionstart", event => {if(flight.en){event.preventDefault();input.value="";return;}
+    input.addEventListener("compositionstart", event => {
+      if (flight.en) return;
       if (flight.phase !== "active" || flight.raw) return;
       clearWrongPick();
       flight.lastCompositionReading = "";
       flight.committed = null;
       flight.ignoreInputUntil = 0;
+      flight.composingAt = performance.now();
       if (flight.composing) return;
       flight.composing = true;
       composeLock("");
@@ -10522,8 +10568,15 @@ score 算盤蛛 近期戰役分數突破先前紀錄 記分小助手 積分獵�
     });
     input.addEventListener("compositionend", event => {
       const g = flight;
+      if (g.en) {
+        const val = event.data || input.value || "";
+        input.value = "";
+        if (g.phase === "active" && val) feedEnglishText(val);
+        return;
+      }
       if (!g.composing) { input.value = g.wrongPick?.ch || ""; return; }
       g.composing = false;
+      g.composingAt = 0;
       g.typedTarget?.tag.classList.remove("charging");
       g.imeCommitFrame = 1;
       if (!g.lock && g.pendingPreedit) composeLock(g.pendingPreedit);
@@ -10541,8 +10594,20 @@ score 算盤蛛 近期戰役分數突破先前紀錄 記分小助手 積分獵�
       focusFlightInput();
     });
     input.oninput = event => {
-      if(flight.en){input.value="";return;}
       const g = flight;
+      if (g.en) {
+        const val = input.value || event.data || "";
+        input.value = "";
+        if (g.phase === "active" && val) feedEnglishText(val);
+        return;
+      }
+      if (g.composing && !event.isComposing && event.inputType === "insertText") {
+        g.composing = false;
+        g.composingAt = 0;
+        g.compositionText = "";
+        g.pendingPreedit = undefined;
+        g.typedTarget?.tag.classList.remove("charging");
+      }
       if (g.composing) {
         if (g.phase === "active") queuePreedit(event);
         return;
@@ -13065,7 +13130,7 @@ score 算盤蛛 近期戰役分數突破先前紀錄 記分小助手 積分獵�
       if(a.kind==="beam"){
         const r=18+Math.min(40,(s.hullRadius || 55)*.21);
         a.x=x;a.y=y;
-        c.shadowBlur=10;c.shadowColor="#ff3821";
+        // shadowBlur removed for 120fps
         stroke(x,y,player.x,player.y,"#ff2f3960",fired ? 45 : 7);
         if(!fired) c.setLineDash([17,6]);
         c.lineDashOffset=-t*60;
@@ -13083,7 +13148,7 @@ score 算盤蛛 近期戰役分數突破先前紀錄 記分小助手 積分獵�
         const bend=(x<g.width/2 ? -1 : 1)*Math.min(g.width*.15,156);
         const arc=u=>x+dx*u+bend*Math.sin(u*Math.PI);
         a.x=arc(p);a.y=y+dy*p;
-        c.shadowBlur=8;c.shadowColor="#ff446d";
+        // shadowBlur removed for 120fps
         for(let i=0;i<14;i++){
           const u=Math.max(0,p-i*.017),v=Math.max(0,u-.02);
           stroke(arc(u),y+dy*u,arc(v),y+dy*v,"rgba(255,73,111,"+(1-i/14)+")",10-i*.66);
@@ -14964,7 +15029,7 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
       c.lineWidth=3.4;
       c.setLineDash([14,9]);
       c.lineDashOffset=-t*46;
-      c.shadowColor="#7dfff2"; c.shadowBlur=8;
+      // shadowBlur removed for 120fps
       c.beginPath();
       c.moveTo(aim.x,aim.y-14);
       c.lineTo(tx,ty);
@@ -14976,7 +15041,7 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
     c.strokeStyle=g.lock===e ? "#7dfff2" : "#ffd27a";
     c.lineWidth=3.2;
     c.globalAlpha=pulse;
-    c.shadowColor="#52ffef"; c.shadowBlur=14;
+    // shadowBlur removed for 120fps
     for (const [sx,sy] of [[-1,-1],[1,-1],[-1,1],[1,1]]) {
       const x=tx+sx*r, y=ty+sy*r*.74;
       c.beginPath();
@@ -15996,10 +16061,11 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
       function resize(w,h) {
         release();
         // Packed depth/stencil avoids 16-bit depth quantization at the colonnade.
-        hullTarget = new T.WebGLRenderTarget(w,h,{samples:webgl2 && !low ? 4 : 0,depthBuffer:true,stencilBuffer:true});
+        hullTarget = new T.WebGLRenderTarget(w,h,{samples:webgl2 && !low && !isTouchFlight() ? 2 : 0,depthBuffer:true,stencilBuffer:true});
         lightTarget = new T.WebGLRenderTarget(w,h,{depthBuffer:true,stencilBuffer:false});
         lastPrint.still=false;
-        const pw=Math.max(1,Math.min(w,low ? 1280 : 1920,Math.round(1920*w/h)));
+        lastPrint.at=0;
+        const pw=Math.max(1,Math.min(w,low ? 640 : 960,Math.round(960*w/h)));
         const ph=Math.round(h*pw/w);
         // WebGL2 texture storage is immutable. Reallocate before uploading a resized paper canvas.
         if(page.width!==pw||page.height!==ph) paper.dispose();
@@ -16033,24 +16099,23 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
         camera.layers.enableAll();
         gpu.setClearColor(clear,1);
         // With reduced motion the sheet can stay resident between HUD changes.
-        const still=motionReduced.matches, lobby=bridgeSkyVisible();
-        if (!still || !lastPrint.still || lastPrint.lobby!==lobby || lastPrint.phase!==g.bgBlend || lastPrint.ng!==(g.ng ? g.ng.chapter.id : 0) ||
-            lastPrint.x!==halo?.x || lastPrint.y!==halo?.y ||
-            lastPrint.radius!==halo?.px || lastPrint.strength!==halo?.strength) {
+        const still=motionReduced.matches, lobby=bridgeSkyVisible(), nowMs=performance.now();
+        const stateChanged = !lastPrint.at || lastPrint.lobby!==lobby || lastPrint.ng!==(g.ng ? g.ng.chapter.id : 0) || Math.abs((lastPrint.phase||0)-(g.bgBlend||0))>.015;
+        const due = !still && (nowMs - lastPrint.at >= 66);
+        if (stateChanged || due || (still && (!lastPrint.still || lastPrint.x!==halo?.x || lastPrint.y!==halo?.y || lastPrint.radius!==halo?.px || lastPrint.strength!==halo?.strength))) {
           pen.setTransform(page.width/width,0,0,page.height/height,0,0);
           drawPaper(pen,g,width,height,g.motionTime);
           if (halo) drawHalo(pen,halo.x,halo.y,halo.px/halo.radius,halo);
           paper.needsUpdate=true;
+          lastPrint.at=nowMs;
           lastPrint.still=still;
-          if (still) {
-            lastPrint.lobby=lobby;
-            lastPrint.phase=g.bgBlend;
-            lastPrint.ng=g.ng ? g.ng.chapter.id : 0;
-            lastPrint.x=halo?.x;
-            lastPrint.y=halo?.y;
-            lastPrint.radius=halo?.px;
-            lastPrint.strength=halo?.strength;
-          }
+          lastPrint.lobby=lobby;
+          lastPrint.phase=g.bgBlend;
+          lastPrint.ng=g.ng ? g.ng.chapter.id : 0;
+          lastPrint.x=halo?.x;
+          lastPrint.y=halo?.y;
+          lastPrint.radius=halo?.px;
+          lastPrint.strength=halo?.strength;
         }
         sheet.uniforms.cloud.value=g.ng?.view.biome.id==="spires"?1:0;
         const orbiting=g.ng?.strafe?.blend||0,k=canvas.height/height;
@@ -19663,8 +19728,8 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
           float falloff=rays*(1.-smoothstep(.04,.52,length(path)));
           if(falloff>.001){
             vec3 shaft=vec3(0.);
-            for(int i=0;i<10;i++){
-              float t=(float(i)+.5)*.09;
+            for(int i=0;i<6;i++){
+              float t=(float(i)+.5)*.15;
               vec3 sampleLight=texture2D(farGlow,st+path*t).rgb;
               shaft+=min(sampleLight,vec3(2.))*smoothstep(.08,.4,sampleLight.r)*(1.-t*.63);
             }
@@ -19691,7 +19756,7 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
       }
       function resize(w,h) {
         release();
-        for (const divisor of [1,2,2,4,4]) {
+        for (const divisor of [1,4,4,8,8]) {
           const rt = new T.WebGLRenderTarget(Math.ceil(w/divisor),Math.ceil(h/divisor),
             {type,depthBuffer:divisor===1,stencilBuffer:divisor===1});
           targets.push(rt);
@@ -20069,10 +20134,11 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
     const stage=$("flight-stage"),drive=evoEnabled(g)?evoOverdrive(g):0;
     if(!drive && stage.hasAttribute("data-evo-drive")) paintEvo(g);
     stage.toggleAttribute("data-evo-drive",!!drive);
-    if(drive){
+    if(drive && (g.time - (g._driveCssAt||0) >= .05 || g._driveCssAt > g.time)){
+      g._driveCssAt = g.time;
       const still=motionReduced.matches;
-      stage.style.setProperty("--drive",still ? .06 : creamArt() ? .26 : drive*.12*(.5+.5*Math.sin(g.time*12)));
-      stage.style.setProperty("--push",(still?0:g.motionTime*60%6)+"px");
+      stage.style.setProperty("--drive",(still ? .06 : creamArt() ? .26 : drive*.12*(.5+.5*Math.sin(g.time*12))).toFixed(3));
+      stage.style.setProperty("--push",(still?0:g.motionTime*60%6).toFixed(1)+"px");
     }
     if (g.use3d) {
       try {
@@ -20467,7 +20533,7 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
           c.fillStyle=accent;
           c.strokeStyle="#2b2f36";
           c.lineWidth=1;
-          if (!paper) { c.shadowColor=accent; c.shadowBlur=7; }
+          // shadowBlur removed for 120fps
           for (let j=0;j<3;j++) {
             const a=(i===1 ? -1 : 1)*ORBIT_OMEGA*(motionReduced.matches ? 0 : g.motionTime)+i+j*2*Math.PI/3;
             const x=r*Math.cos(a), y=r*flat*Math.sin(a);
@@ -20863,8 +20929,7 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
       const [x,y] = project(enemy.drawX,enemy.drawY,enemy.z);
       const [px,py] = project(...player);
       c.strokeStyle = "#ff3458";
-      c.shadowColor = "#ff3458";
-      c.shadowBlur = cream ? 0 : 9;
+      // shadowBlur removed for 120fps
       if (cream) c.strokeStyle="#fff";
       c.lineWidth = cream ? 1.5 : 4;
       c.beginPath();
@@ -21273,8 +21338,7 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
     }
     c.strokeStyle = confirm ? "#fffad5" : "#83fff0";
     c.lineWidth = confirm ? 3 : 1.5+pulse;
-    c.shadowColor = "#41ffe3";
-    c.shadowBlur = 4+pulse*5;
+    // shadowBlur removed for 120fps
     c.beginPath();
     for (const x of [-1,1]) {
       for (const y of [-1,1]) {
@@ -26157,7 +26221,7 @@ const WEAPONS={
             c.translate(cx,mid);
           } else c.translate(cx,cy);
           c.scale(w*r,h*r);
-          if(!cream) {c.globalCompositeOperation="lighter";c.shadowColor=colors[2];c.shadowBlur=10;}
+          if(!cream) {c.globalCompositeOperation="lighter";}
           c.beginPath();
           if(id==="canyon") {c.moveTo(-1,-1);c.lineTo(-.36,1);c.lineTo(.36,1);c.lineTo(1,-1);}
           else if(id==="pantheon") {c.ellipse(0,0,h/w,1,0,0,Math.PI*2);for(let i=0;i<24;i++){const a=i*Math.PI/12,k=i%6?.95:.88;c.moveTo(h/w*Math.cos(a),Math.sin(a));c.lineTo(h/w*k*Math.cos(a),k*Math.sin(a));}}
@@ -26181,7 +26245,7 @@ const WEAPONS={
       if(k<.01)return;
       const C=g.ng.view.bossScreen||{x:w/2,y:h*.43},rnd=seeded(176),n=((g.low?36:72)+8*Math.floor(g.combo/10))*(1+g.ng.view.fever.k*1.1);
       c.save();flowClip(c,g,w,h);
-      for(const e of g.enemies)if(e.plate){const p=e.plate;c.beginPath();c.rect(0,0,w,h);c.rect(p.x-e.tag.offsetWidth/2,p.y-30,e.tag.offsetWidth,60);c.clip("evenodd");}
+      for(const e of g.enemies)if(e.plate){const p=e.plate,ew=Math.max(40,(p.right-p.left)||120);c.beginPath();c.rect(0,0,w,h);c.rect(p.x-ew/2,p.y-30,ew,60);c.clip("evenodd");}
       if(!creamArt())c.globalCompositeOperation="lighter";
       for(let i=0;i<n;i++){
         const far=i%3===0,a=w*(.22+.5*rnd()),y=C.y+h*(far?-.06-.14*rnd():.1+.42*rnd());
@@ -26342,7 +26406,7 @@ const WEAPONS={
         const x=(.5+u)*g.width,y=(.43+v)*g.height;
         c.save(); c.translate(x,y); c.rotate(.16*Math.sin(b.t)); c.globalAlpha=b.alpha;
         c.fillStyle=c.strokeStyle=P[b.kind]; c.lineWidth=2;
-        if(!creamArt()) {c.shadowColor=c.fillStyle;c.shadowBlur=10;}
+        // shadowBlur removed for 120fps
         if(b.kind==="repair") {
           polygon(c,4,24,Math.PI/4); c.stroke();
           c.fillRect(-12,-4,24,8); c.fillRect(-4,-12,8,24);
@@ -26363,7 +26427,7 @@ const WEAPONS={
         const u=still ? .3 : t,heal=item.kind==="heal";
         c.save(); c.translate(p.x,p.y); c.globalAlpha=1-t; c.lineWidth=3;
         c.fillStyle=c.strokeStyle=heal?P.repair:P.shield;
-        if(!creamArt()) { c.shadowBlur=12;c.shadowColor=c.fillStyle; }
+        // shadowBlur removed for 120fps
         if(creamArt()){
           const r=55+u*92, glow=c.createRadialGradient(0,0,0,0,0,r);
           glow.addColorStop(0,"transparent");glow.addColorStop(.5,c.fillStyle);glow.addColorStop(1,"transparent");
@@ -27523,20 +27587,31 @@ const WEAPONS={
       bus.on("chapter:enter",({id,by})=>{if(!["start","demo"].includes(by)) grant(flight,"chapter",id);},{owner:"reward"});
       // 跨關卡輸入保護：切章節／Boss 階段／場景後，若焦點不在隱藏輸入框（或殘留組字狀態），立即把焦點還給輸入框，
       // 並清掉指向已不在場上敵人的鎖定，確保不需重新點擊畫面即可繼續打字。
-      const keepTypingFocus=()=>{
+      const keepTypingFocus=(resetTransition=false)=>{
         const g=flight;
         if(!on||!g?.ng||g.phase!=="active"||document.hidden) return;
         if(document.querySelector("dialog[open]")) return;
         const input=$("flight-input");
         if(!input||input.disabled) return;
+        if(resetTransition || (g.composing && (!input.value || performance.now()-(g.composingAt||0)>6000))){
+          g.composing=false;
+          g.composingAt=0;
+          g.compositionText="";
+          g.pendingPreedit=undefined;
+          g.ignoreInputUntil=0;
+          g.committed=null;
+          g.typedTarget?.tag.classList.remove("charging");
+          if(g.wrongPick && !g.enemies.includes(g.wrongPick.enemy)) { try { clearWrongPick(); } catch {} }
+          if(!g.wrongPick && input.value) input.value="";
+        }
         const ae=document.activeElement;
-        if(ae!==input && !(g.composing && ae===input)){
+        if(ae!==input){
           if(ae && ae!==document.body && ae.blur && !ae.closest?.("input,textarea,select,[contenteditable]")) ae.blur();
           input.focus({preventScroll:true});
         }
         if(g.lock && !g.enemies.includes(g.lock)) { try { setFlightLock(null); } catch {} }
       };
-      for(const ev of ["chapter:enter","chapter:clear","boss:phase","boss:defeated","biome:change","scene:change"]) bus.on(ev,()=>{keepTypingFocus();setTimeout(keepTypingFocus,60);setTimeout(keepTypingFocus,400);},{owner:"reward"});
+      for(const ev of ["chapter:enter","chapter:clear","boss:summon","boss:phase","boss:defeated","boss:end","biome:enter","biome:change","scene:change"]) bus.on(ev,()=>{keepTypingFocus(true);setTimeout(()=>keepTypingFocus(false),60);setTimeout(()=>keepTypingFocus(false),400);},{owner:"reward"});
       document.addEventListener("pointerup",()=>{ if(on&&flight?.ng) setTimeout(keepTypingFocus,0); },true);
       window.addEventListener("focus",()=>{ if(on&&flight?.ng) setTimeout(keepTypingFocus,0); });
       bus.on("boss:phase",({to})=>{
@@ -27775,7 +27850,14 @@ const WEAPONS={
       for(const e of list) {
         const tag=e.tag,a=e.screen,role=e.ng?.role;
         const dx=a.x-x,dy=a.y-y,d=Math.hypot(dx,dy)||1,side=dx<0?-1:1;
-        const wide=tag.classList.contains("ng-band")||tag.scrollWidth>tag.clientWidth+2||tag.offsetHeight>h*.25;
+        const mKey=e.text+"|"+e.progress+"|"+tag.className+"|"+Math.round(limit);
+        if(e._mKey!==mKey){
+          e._mKey=mKey;
+          e._natW=tag.offsetWidth||1;
+          e._natH=tag.offsetHeight||1;
+          e._wide=tag.classList.contains("ng-band")||tag.scrollWidth>tag.clientWidth+2||e._natH>h*.25;
+        }
+        const wide=e._wide;
         let tx=a.x+dx/d*r*.55,ty=a.y+dy/d*r*.55;
         if(!e.ng) {tx=side<0?w*.12:w*.88;ty=a.y;}
         else if(wide) {tx=x;ty=h-110;}
@@ -27783,7 +27865,7 @@ const WEAPONS={
         else if(role==="core") {const k=v.core.socket-1;tx=x+k*r*1.65;ty=y+(1.65-.35*Math.abs(k))*r;}
         else if(role==="finisher") {tx=x;ty=y+1.4*r;}
         else if(role==="weak") {tx=x;ty=y+2.6*r;}
-        const naturalW=tag.offsetWidth||1,naturalH=tag.offsetHeight||1;
+        const naturalW=e._natW,naturalH=e._natH;
         let scale=Math.min(!e.ng&&e!==g.lock ? .85:1,
           (e.ng?w-12:w*.39)/naturalW,(h*.34)/naturalH);
         let best;
