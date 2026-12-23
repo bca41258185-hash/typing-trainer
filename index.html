@@ -15088,7 +15088,7 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
 
   const renderer3d = (() => {
     const T = window.THREE;
-    const STAR_COUNT = 2000;
+    const STAR_COUNT = 1200;
     const Z_SCALE = .68;
     const palettes = {
       player:[0x084e9a,0x1aceff], foe:[0x9e2546,0xff465d], gunship:[0x9a391a,0xff954e],
@@ -16013,8 +16013,10 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
             return 1.-step(.003,min(abs(t.a-.875),max(0.,abs(t.a-.96)-.013)));
           }
           float ally=0.;
+          float coverAcc=0.;
           float shape(vec2 o,inout float playerInk){
             vec4 t=texture2D(hull,st+o/res);
+            coverAcc=max(coverAcc,t.a);
             playerInk=max(playerInk,porcelain(t));
             ally=max(ally,1.-step(.004,abs(t.a-.875)));
             return t.a*.75+dot(t.rgb,vec3(.4));
@@ -16028,6 +16030,7 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
             c=mix(c,pigment,press*.93);
             // Coated hulls on top, then their inked edges.
             vec4 h=texture2D(hull,st);
+            coverAcc=h.a;
             float fine=porcelain(h);
             vec3 stone=srgb(h.rgb/max(h.a,.0001));
             float lit=length((gl_FragCoord.xy-aura.xy)/aura.z);
@@ -16039,8 +16042,7 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
             float down=shape(vec2(0.,-1.),fine);
             float edge=length(vec2(right-left,up-down));
             // Contours dissolve with their fill, so a fogged base never leaves a wireframe.
-            float cover=max(h.a,max(max(texture2D(hull,st+vec2(1.,0.)/res).a,texture2D(hull,st-vec2(1.,0.)/res).a),
-              max(texture2D(hull,st+vec2(0.,1.)/res).a,texture2D(hull,st-vec2(0.,1.)/res).a)));
+            float cover=coverAcc;
             float dissolve=cloud*smoothstep(.42,.5,st.y);
             edge*=mix(cover*smoothstep(.7+.245*dissolve,.95+.035*dissolve,cover),1.,fine);
             // Masonry deep in the haze gives up its hairline before its tone.
@@ -16062,7 +16064,7 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
         release();
         // Packed depth/stencil avoids 16-bit depth quantization at the colonnade.
         hullTarget = new T.WebGLRenderTarget(w,h,{samples:webgl2 && !low && !isTouchFlight() ? 2 : 0,depthBuffer:true,stencilBuffer:true});
-        lightTarget = new T.WebGLRenderTarget(w,h,{depthBuffer:true,stencilBuffer:false});
+        lightTarget = new T.WebGLRenderTarget(Math.max(1,Math.ceil(w/2)),Math.max(1,Math.ceil(h/2)),{depthBuffer:true,stencilBuffer:false});
         lastPrint.still=false;
         lastPrint.at=0;
         const pw=Math.max(1,Math.min(w,low ? 640 : 960,Math.round(960*w/h)));
@@ -18237,7 +18239,7 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
           const main = mark(new T.LineSegments(segs(low ? G.ring.lines.filter((_,k) => k%2 === 0 || k%3 === 0) : G.ring.lines,q => [q[0],q[1],0,q[2],q[3],0]),lineMat(P.ring[i%2])));
           const accent = mark(new T.LineSegments(segs(G.ring.accent,q => [q[0],q[1],0,q[2],q[3],0]),lineMat(P.gold)));
           grp.add(main,accent);
-          const band = new T.Mesh(new T.TorusGeometry(1,cream3d ? .007 : .012,6,low ? 48 : 96),cream3d ?
+          const band = new T.Mesh(new T.TorusGeometry(1,cream3d ? .007 : .012,5,low ? 32 : 56),cream3d ?
             new T.MeshBasicMaterial({color:hue(P.ink),transparent:true,toneMapped:false}) :
             new T.MeshBasicMaterial({color:new T.Color(P.ring[i%2]),transparent:true,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false}));
           band.userData.paper = cream3d;
@@ -18249,13 +18251,35 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
         for (const side of [-1,1]) {
           const grp = new T.Group();
           root.add(grp);
+          const tPos=[], tCol=[], tEdge=[];
           for (const [ya,yb,wa,wb] of G.tower.segs) {
-            const spine = solid(new T.CylinderGeometry(wb,wa,yb-ya,6),P.shell,ink,grp);
-            spine.position.y = (ya+yb)/2;
+            const cyl = new T.CylinderGeometry(wb,wa,yb-ya,6);
+            cyl.translate(0,(ya+yb)/2,0);
+            const bCyl = bake(cyl,P.shell);
+            const cp = bCyl.attributes.position.array, cc = bCyl.attributes.color.array;
+            for(let k=0;k<cp.length;k++) tPos.push(cp[k]);
+            for(let k=0;k<cc.length;k++) tCol.push(cc[k]);
+            const ce = new T.EdgesGeometry(cyl).attributes.position.array;
+            for(let k=0;k<ce.length;k++) tEdge.push(ce[k]);
             const fin = new T.BufferGeometry();
             fin.setAttribute("position",new T.Float32BufferAttribute([-side*wb,yb-.02,0,-side*(wb+.13),yb-.1,0,-side*wb,yb-.24,0],3));
-            solid(fin,[P.shell[1],P.shell[1],P.shell[1]],cream3d ? P.ink : P.edge2,grp);
+            const bFin = bake(fin,[P.shell[1],P.shell[1],P.shell[1]]);
+            const fp = bFin.attributes.position.array, fc = bFin.attributes.color.array;
+            for(let k=0;k<fp.length;k++) tPos.push(fp[k]);
+            for(let k=0;k<fc.length;k++) tCol.push(fc[k]);
+            const fe = new T.EdgesGeometry(fin).attributes.position.array;
+            for(let k=0;k<fe.length;k++) tEdge.push(fe[k]);
+            cyl.dispose(); bCyl.dispose(); fin.dispose(); bFin.dispose();
           }
+          const tGeo = new T.BufferGeometry();
+          tGeo.setAttribute("position",new T.Float32BufferAttribute(tPos,3));
+          tGeo.setAttribute("color",new T.Float32BufferAttribute(tCol,3));
+          const tMesh = new T.Mesh(tGeo,new T.MeshBasicMaterial({vertexColors:true,transparent:true,side:T.DoubleSide,toneMapped:false}));
+          const eGeo = new T.BufferGeometry();
+          eGeo.setAttribute("position",new T.Float32BufferAttribute(tEdge,3));
+          const tLine = mark(new T.LineSegments(eGeo,lineMat(ink)));
+          tMesh.userData.paper = cream3d; tMesh.frustumCulled = false; tMesh.add(tLine); tMesh.userData.edge = tLine;
+          grp.add(tMesh);
           const channel = mark(new T.LineSegments(segs([[0,-.78,0,.62]],q => [q[0],q[1],-.12,q[2],q[3],-.12]),lineMat(cream3d ? P.gold : P.edge)));
           grp.add(channel);
           const muzzle = solid(new T.OctahedronGeometry(1,0),P.gem,cream3d ? P.ink : P.edge2,root);
@@ -18366,8 +18390,9 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
           if(tag==="carriage"||tag.startsWith("door")){mesh.position.set(...G.animatePart([0,0,0],tag,v));continue;}
           const {position,color}=mesh.geometry.attributes;
           let k=0;
+          const pigment = tint;
           for(const f of tag==="armor"?G.plates(v):list){
-            const pigment=new T.Color(P.shell[f.tone]||P[f.tone]||P.hit).convertSRGBToLinear();
+            pigment.set(P.shell[f.tone]||P[f.tone]||P.hit).convertSRGBToLinear();
             for(const i of [0,1,2,0,2,3]){
               position.setXYZ(k,...G.animatePart(f.pts[i],tag,v));color.setXYZ(k,pigment.r,pigment.g,pigment.b);
               if(tag==="armor")color.setW(k,f.alpha);
@@ -18659,12 +18684,12 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
           billboard:new T.PlaneGeometry(),chassis:loft([[-1.9,.066,.058,-.04],[-1.14,.28,.17,.02],[-.42,.47,.29,.045],[.41,.49,.29,.02],[1.08,.38,.21,0],[1.29,.26,.17,0]]),
           wing:loft([[.19,.81,.12,.04],[.86,.61,.081,-.29],[1.52,.33,.047,-.84],[1.88,.19,.038,-1.08]],true),
           duct:new T.CylinderGeometry(.48,.52,1,16),plume:new T.ConeGeometry(.62,1,24,8,true),
-          globe:new T.SphereGeometry(.5,low ? 32 : 64,low ? 20 : 40),
+          globe:new T.SphereGeometry(.5,low ? 20 : 32,low ? 14 : 20),
           box:new T.BoxGeometry(), cone:new T.ConeGeometry(.5,1,5), tube:new T.CylinderGeometry(.5,.5,1,8),
-          diamond:new T.OctahedronGeometry(.5), sphere:new T.SphereGeometry(.5,16,10),
-          ring:new T.TorusGeometry(.5,.041,5,24), orbit:new T.RingGeometry(.255,.5,128),
+          diamond:new T.OctahedronGeometry(.5), sphere:new T.SphereGeometry(.5,12,8),
+          ring:new T.TorusGeometry(.5,.041,5,20), orbit:new T.RingGeometry(.255,.5,64),
           rock:new T.IcosahedronGeometry(.5),
-          shock:new T.RingGeometry(.488,.50,80)
+          shock:new T.RingGeometry(.488,.50,48)
         };
         // Built on first use (only the hex carrier needs it), so the default scene allocates exactly what it always did.
         Object.defineProperty(geometry,"hex",{configurable:true, enumerable:false, get() {
@@ -19508,7 +19533,7 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
           const strip=jet.ribbon,pos=strip.geometry.attributes.position,r=orbitRadii(drift).R_ship*.1;
           strip.visible=true;strip.material.color.setHex(cream3d?0x253342:engineColors[tier]);
           strip.material.opacity=drift.blend*drift.orbitK;
-          strip.position.copy(jet.nozzle.localToWorld(new T.Vector3(0,0,jet.z)));strip.quaternion.copy(camera.quaternion);
+          position.set(0,0,jet.z);strip.position.copy(jet.nozzle.localToWorld(position));strip.quaternion.copy(camera.quaternion);
           for(let i=0;i<16;i++){
             const t=i*.018,a=t*drift.orbitSpeed;
             for(let j=0;j<2;j++)pos.setXYZ(2*i+j,-r*Math.sin(a)+(j-.5)*.11*(1-i/15),0,(9+5*thrust)*t+r*(1-Math.cos(a)));
@@ -19716,11 +19741,9 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
           // target sharp. The text and reticles are separate, later layers.
           vec2 radial=(st-vec2(.5,.57))*flow.y-vec2(flow.x,0.);
           float shutter=speed*smoothstep(.18,.28,distance(st,shipUV))*smoothstep(.22,.56,length(radial))*smoothstep(.09,.21,distance(st,focus));
-          if(shutter>.01){
-            vec3 trail=vec3(0.);
-            for(int i=1;i<=4;i++)
-              trail+=texture2D(hdr,st-radial*(float(i)*.009*shutter)).rgb;
-            c=mix(c,aces(.34*trail),.58*shutter);
+          if(shutter>.02){
+            vec3 trail=texture2D(hdr,st-radial*(.014*shutter)).rgb+texture2D(hdr,st-radial*(.028*shutter)).rgb;
+            c=mix(c,aces(.68*trail),.55*shutter);
           }
           // Gather the quarter-resolution bloom along the projected sun
           // direction. Occluded samples carry no light into the shaft.
@@ -19735,10 +19758,10 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
             }
             c+=shaft*falloff*.036*(1.-c);
           }
-          if(fringe>.01){
+          if(fringe>.015){
             vec2 delta=p*pixel*fringe*(.42+2.4*r);
-            c.r=expose(st+delta).r;
-            c.b=expose(st-delta).b;
+            c.r=aces(1.36*texture2D(hdr,st+delta).rgb).r;
+            c.b=aces(1.36*texture2D(hdr,st-delta).rgb).b;
           }
           float l=dot(c,vec3(.2126,.7152,.0722));
           c=mix(c*vec3(.94,1.03,1.07),c*vec3(1.045,1.,.964),l);
@@ -19756,9 +19779,9 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
       }
       function resize(w,h) {
         release();
-        for (const divisor of [1,4,4,8,8]) {
+        for (const divisor of [1,4,4]) {
           const rt = new T.WebGLRenderTarget(Math.ceil(w/divisor),Math.ceil(h/divisor),
-            {type,depthBuffer:divisor===1,stencilBuffer:divisor===1});
+            {type,depthBuffer:divisor===1,stencilBuffer:false});
           targets.push(rt);
           gpu.setRenderTarget(rt);
           const complete = gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;
@@ -19771,7 +19794,7 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
         grade.uniforms.pixel.value.set(1/w,1/h);
         grade.uniforms.hdr.value = targets[0].texture;
         grade.uniforms.nearGlow.value = targets[2].texture;
-        grade.uniforms.farGlow.value = targets[4].texture;
+        grade.uniforms.farGlow.value = targets[2].texture;
         return true;
       }
       function draw() {
@@ -19779,8 +19802,8 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
         gpu.toneMapping = T.NoToneMapping;
         gpu.render(scene,camera);
         screen.material = blur;
-        for (let i=1;i<5;i++) {
-          const out = targets[i], radius = i<3 ? 1 : 1.85;
+        for (let i=1;i<3;i++) {
+          const out = targets[i], radius = 1.35;
           blur.uniforms.src.value = targets[i-1].texture;
           blur.uniforms.threshold.value = i===1 ? 1 : 0;
           blur.uniforms.stride.value.set(i%2 ? radius/out.width : 0,i%2 ? 0 : radius/out.height);
@@ -21585,6 +21608,38 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
     }
     drawFlightFrame(dt,elapsed);
     if (g.imeCommitFrame) g.imeCommitFrame--;
+    if (elapsed > 0 && elapsed < 1.5) {
+      const ms = elapsed * 1000;
+      const pf = animateFlight._pf || (animateFlight._pf = { buf: new Float32Array(60), sorted: new Float32Array(60), idx: 0, count: 0, ema: 16.6, slow: 0, fast: 0, rung: 0, lastStep: 0 });
+      pf.buf[pf.idx] = ms; pf.idx = (pf.idx + 1) % 60; if (pf.count < 60) pf.count++;
+      pf.ema = pf.ema * 0.9 + ms * 0.1;
+      const rungs = isTouchFlight() ? [1.25, 1.0, 0.85] : [1.5, 1.25, 1.0, 0.85];
+      const maxCap = Math.min(devicePixelRatio || 1, rungs[0]);
+      if (g.phase === "active" && window.__flightQuality?.preference === "auto" && now - pf.lastStep > 2500) {
+        if (pf.ema > 20) { pf.slow++; pf.fast = 0; } else if (pf.ema < 11) { pf.fast++; pf.slow = 0; } else { pf.slow = 0; pf.fast = 0; }
+        if (pf.slow >= 24 && pf.rung < rungs.length - 1) {
+          pf.rung++; pf.slow = 0; pf.lastStep = now;
+          window.__flightQuality.pixelRatio = Math.min(maxCap, rungs[pf.rung]);
+        } else if (pf.fast >= 90 && pf.rung > 0) {
+          pf.rung--; pf.fast = 0; pf.lastStep = now;
+          window.__flightQuality.pixelRatio = Math.min(maxCap, rungs[pf.rung]);
+        }
+      }
+      if ((pf.idx & 7) === 0 && pf.count >= 8) {
+        let sum = 0; for (let i = 0; i < pf.count; i++) { const v = pf.buf[i]; sum += v; pf.sorted[i] = v; }
+        const view = pf.sorted.subarray(0, pf.count); view.sort();
+        const avg = sum / pf.count, p95 = view[Math.min(pf.count - 1, Math.floor(pf.count * 0.95))];
+        const ri = renderer3d?.info?.render;
+        const st = window.__PERF_STATS__ || (window.__PERF_STATS__ = {});
+        st.fps = Math.round(1000 / Math.max(1, avg));
+        st.avgFrameMs = Math.round(avg * 100) / 100;
+        st.p95FrameMs = Math.round(p95 * 100) / 100;
+        st.dpr = window.__flightQuality?.pixelRatio || 1;
+        st.drawCalls = ri?.calls ?? 0;
+        st.triangles = ri?.triangles ?? 0;
+        st.governorRung = pf.rung;
+      }
+    }
     if (flightDebug) paintFlightDebug(now,elapsed);
     flightFrame = requestAnimationFrame(animateFlight);
   }
@@ -27794,7 +27849,7 @@ const WEAPONS={
     const COLUMN=["ng-chapter-chip","ng-weakbar","ng-talent","ng-cue","ng-fever"];
     function hudZones(g,w,h) {
       const cache=g.ng.hudZones ??= {at:-9,w:0,h:0,list:[]};
-      if(Math.abs(g.time-cache.at)>.05||cache.w!==w||cache.h!==h||g.phase==="paused") {
+      if(Math.abs(g.time-cache.at)>.25||cache.w!==w||cache.h!==h||g.phase==="paused") {
         const origin=stage().getBoundingClientRect(),list=[];
         const rect=id=>{
           const node=$(id),b=node&&!node.hidden&&node.getBoundingClientRect();
