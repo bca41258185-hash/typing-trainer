@@ -817,6 +817,29 @@ html,body { margin:0; background:var(--c-030818); color:var(--c-edfaff); }
   -webkit-text-fill-color:transparent;
   font-size:28px; line-height:normal; pointer-events:none;
 }
+#view-game.touch #flight-input {
+  left:50% !important; top:auto !important; bottom:10px !important;
+  transform:translateX(-50%);
+  width:min(320px, 76vw) !important; height:42px !important;
+  padding:0 16px; border-radius:999px;
+  border:1px solid rgba(102,237,255,.38);
+  background:rgba(4,16,31,.72);
+  backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);
+  color:#e8fbff; -webkit-text-fill-color:#e8fbff; caret-color:#52ffef;
+  font-size:16px !important; text-align:center;
+  pointer-events:auto; z-index:12;
+  box-shadow:0 4px 18px rgba(0,0,0,.35);
+}
+#view-game.touch #flight-input::placeholder { color:rgba(190,235,255,.68); -webkit-text-fill-color:rgba(190,235,255,.68); }
+#view-game.touch #flight-input:focus { border-color:rgba(82,255,239,.85); background:rgba(4,16,31,.82); }
+html[data-art-style="cream"] #view-game.touch #flight-input {
+  background:rgba(250,249,246,.88); border-color:rgba(30,31,34,.28);
+  color:#1e1f22; -webkit-text-fill-color:#1e1f22; caret-color:#c8642d;
+  box-shadow:0 4px 14px rgba(30,31,34,.12);
+}
+html[data-art-style="cream"] #view-game.touch #flight-input::placeholder { color:rgba(30,31,34,.55); -webkit-text-fill-color:rgba(30,31,34,.55); }
+#view-game.touch.show-touchpad #flight-input,
+#view-game.touch #flight-input:disabled { opacity:0; pointer-events:none; }
 #flight-input:disabled { pointer-events:none; }
 #flight-hud .flight-battle-actions { display:flex; align-items:center; gap:4px; padding:3px 5px; }
 #view-game .flight-battle-actions button { min-height:44px; min-width:44px; padding:4px; white-space:nowrap; }
@@ -5249,6 +5272,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
   const coarsePointer = matchMedia("(pointer: coarse)");
   function isTouchFlight() {
     return coarsePointer.matches ||
+      (navigator.maxTouchPoints > 1 && /iPad|iPhone|iPod|Macintosh/i.test(navigator.userAgent)) ||
       (navigator.maxTouchPoints > 0 && matchMedia("(max-width: 820px)").matches);
   }
   const practiceBags=new Map();
@@ -7084,7 +7108,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
     const low = Boolean(flight.low || automaticLow);
     $("view-game").dataset.quality = low ? "low" : "high";
     window.__flightQuality = {
-      preference, low, automaticLow, pixelRatio:(preference === "low" ? 1 : Math.min(devicePixelRatio || 1, isTouchFlight() ? 1.25 : 1.5)),
+      preference, low, automaticLow, pixelRatio:(preference === "low" ? 1 : Math.min(devicePixelRatio || 1, isTouchFlight() ? 1.15 : 1.25)),
       starCount:flight.use3d ? renderer3d.starCount : low ? 108 : 264,
       antialias:flight.use3d && renderer3d.antialias, renderer:flight.use3d ? "webgl" : "canvas2d"
     };
@@ -7150,7 +7174,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
         <div id="attack-readout" hidden></div>
         <div class="flight-labels" id="flight-labels"></div>
         <button id="flight-release-lock" type="button">放開鎖定</button>
-        <input id="flight-input" aria-label="射擊輸入" tabindex="-1" disabled autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+        <input id="flight-input" aria-label="射擊輸入" tabindex="0" disabled autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="send">
         <p class="flight-sr-only" id="flight-status" role="status"></p>
         <div class="flight-warning" id="flight-warning" hidden>
           <div role="status"><small>警報 · 母艦進入航道</small><strong id="flight-boss-name"></strong></div>
@@ -9792,6 +9816,7 @@ score 算盤蛛 近期戰役分數突破先前紀錄 記分小助手 積分獵�
   function layoutFlightInput(starting = false) {
     const g = flight;
     if ((!starting && g.composing) || g.imeCommitFrame) return;
+    if (isTouchFlight()) return;
     const target = g.typedTarget;
     if (!target) return;
     const force = g.inputTarget !== target || g.inputLayoutDirty;
@@ -9802,7 +9827,7 @@ score 算盤蛛 近期戰役分數突破先前紀錄 記分小助手 積分獵�
     const input = $("flight-input");
     const stage = $("flight-stage").getBoundingClientRect();
     const box = row.getBoundingClientRect();
-    const font = Math.round(parseFloat(getComputedStyle(row).fontSize) * (target.tagScale ?? 1));
+    const font = Math.max(16, Math.round(parseFloat(getComputedStyle(row).fontSize) * (target.tagScale ?? 1)));
     const left = Math.round(box.left-stage.left), top = Math.round(box.top-stage.top);
     const width = Math.round(box.width), height = Math.round(box.height);
     const style = input.style;
@@ -10437,7 +10462,13 @@ score 算盤蛛 近期戰役分數突破先前紀錄 記分小助手 積分獵�
     const stage = $("flight-stage");
     const isStageSurface = target => !target.closest(controls + ",#flight-message,#flight-panel");
     stage.addEventListener("mousedown", event => {
-      if (document.activeElement === input && isStageSurface(event.target)) event.preventDefault();
+      if (!isTouchFlight() && document.activeElement === input && isStageSurface(event.target)) event.preventDefault();
+    });
+    stage.addEventListener("pointerdown", event => {
+      if (flight.phase !== "active" || !$("flight-message").hidden || document.querySelector("dialog[open]")) return;
+      if (isStageSurface(event.target) && !input.disabled && document.activeElement !== input) {
+        input.focus({preventScroll:true});
+      }
     });
     stage.addEventListener("click", event => {
       if (isStageSurface(event.target)) focusFlightInput();
@@ -10595,72 +10626,98 @@ score 算盤蛛 近期戰役分數突破先前紀錄 記分小助手 積分獵�
     });
     input.addEventListener("compositionend", event => {
       const g = flight;
+      const rawVal = event.data || input.value || "";
       if (g.en) {
-        const val = event.data || input.value || "";
+        g.composing = false; g.composingAt = 0;
         input.value = "";
-        if (g.phase === "active" && val) feedEnglishText(val);
+        if (g.phase === "active" && rawVal) feedEnglishText(rawVal);
         return;
       }
-      if (!g.composing) { input.value = g.wrongPick?.ch || ""; return; }
+      if (!g.composing && !rawVal) { input.value = g.wrongPick?.ch || ""; return; }
       g.composing = false;
       g.composingAt = 0;
       g.typedTarget?.tag.classList.remove("charging");
       g.imeCommitFrame = 1;
       if (!g.lock && g.pendingPreedit) composeLock(g.pendingPreedit);
       g.pendingPreedit = undefined;
+      // On iPadOS Safari, tapping a Zhuyin candidate often fires compositionend(data:"") while
+      // input.value still holds raw Bopomofo, followed immediately by input(insertReplacementText).
+      // Never feed bare Bopomofo to fireIME when event.data is empty!
+      const isBareZhuyin = !event.data && !g.raw && /^[ㄅ-ㄩˊˇˋ˙\s]+$/.test(rawVal);
+      const value = isBareZhuyin ? "" : rawVal;
       input.value = "";
       g.compositionText = "";
       g.partialMatch = false;
-      const value = event.data || "";
-      g.committed = {value, at:performance.now()};
+      g.committed = value ? {value, at:performance.now()} : null;
       if (g.lock) updateFlightTag(g.lock);
       g.ignoreInputUntil = 0;
       if (g.phase === "active" && value) fireIME(value,g.lastCompositionReading ? g.lastCompositionSyllables : []);
       g.lastCompositionReading = "";
       g.lastCompositionSyllables = [];
-      focusFlightInput();
+      if (!isTouchFlight()) focusFlightInput();
     });
     input.oninput = event => {
       const g = flight;
+      const itype = event.inputType || "";
+      const isSafariCommit = itype === "insertText" || itype === "insertReplacementText" ||
+        itype === "insertFromComposition" || itype === "insertFromPaste";
       if (g.en) {
+        if (event.isComposing) { g.composingAt = performance.now(); return; }
         const val = input.value || event.data || "";
         input.value = "";
+        g.composing = false; g.composingAt = 0;
         if (g.phase === "active" && val) feedEnglishText(val);
         return;
       }
-      if (g.composing && !event.isComposing && event.inputType === "insertText") {
+      const curVal = input.value || "";
+      const hasHanzi = /[\u4e00-\u9fff\u3400-\u4dbf]/.test(curVal);
+      const hasZhuyin = /[ㄅ-ㄩˊˇˋ˙]/.test(curVal);
+      if (g.composing && !event.isComposing && (isSafariCommit || (hasHanzi && !hasZhuyin))) {
         g.composing = false;
         g.composingAt = 0;
         g.compositionText = "";
         g.pendingPreedit = undefined;
         g.typedTarget?.tag.classList.remove("charging");
       }
-      if (g.composing) {
+      if (event.isComposing || (g.composing && !isSafariCommit && hasZhuyin)) {
         if (g.phase === "active") queuePreedit(event);
         return;
       }
+      if (g.composing) {
+        if (curVal && !hasZhuyin) {
+          g.composing = false; g.composingAt = 0; g.compositionText = ""; g.pendingPreedit = undefined;
+          g.typedTarget?.tag.classList.remove("charging");
+        } else {
+          if (g.phase === "active") queuePreedit(event);
+          return;
+        }
+      }
       const pick = g.wrongPick;
-      let value = input.value;
-      const fromComposition = event.isComposing || /composition/i.test(event.inputType);
+      let value = curVal || (isSafariCommit ? (event.data || "") : "");
+      const fromComposition = event.isComposing || itype === "insertCompositionText";
       const ignore = performance.now() < g.ignoreInputUntil;
-      const duplicate = g.committed && performance.now()-g.committed.at < 80 &&
-        (fromComposition || (!event.inputType && value === g.committed.value));
-      g.committed = null;
+      const duplicate = g.committed && g.committed.value && performance.now()-g.committed.at < 80 &&
+        value === g.committed.value;
+      if (duplicate) g.committed = null;
       if (g.phase !== "active" || ignore || fromComposition || duplicate) {
-        input.value = pick?.ch || "";
+        if (!event.isComposing) input.value = pick?.ch || "";
         return;
       }
+      g.committed = null;
       if (pick) {
         value = event.data ?? (value.startsWith(pick.ch) ? value.slice(pick.ch.length) : value);
         clearWrongPick();
       }
       input.value = "";
       if (!value) return;
+      g.committed = {value, at:performance.now()};
       if (g.raw) {
         for (const key of value) {
           if (!fireRaw(RAW_INPUT_CODES[key.toUpperCase()] || ZHUYIN_TO_CODE[key])) break;
         }
-      } else fireIME(value);
+      } else fireIME(value, g.lastCompositionReading ? g.lastCompositionSyllables : []);
+      g.lastCompositionReading = "";
+      g.lastCompositionSyllables = [];
     };
     input.onpaste = input.ondrop = event => event.preventDefault();
   }
@@ -15248,11 +15305,24 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
       const key = [color,emissive,intensity].join("/");
       if (!materials.has(key)) {
         const plated = intensity < .4 && color !== palettes.rock[0];
-        materials.set(key,new T.MeshStandardMaterial({
+        const m = new T.MeshStandardMaterial({
           color,emissive,emissiveIntensity:plated ? 1.55 : intensity,
           ...(plated ? armor : {}),...(plated && intensity>=.15 ? {map:trimMap} : {}),metalness:plated ? .76 : .42,roughness:plated ? .82 : .44,
-          envMapIntensity:.85,flatShading:true
-        }));
+          envMapIntensity:.95,flatShading:true
+        });
+        if (plated) {
+          m.onBeforeCompile = shader => {
+            shader.fragmentShader = shader.fragmentShader.replace(
+              '#include <dithering_fragment>',
+              'float _f = 1.0 - max(dot(normalize(normal), normalize(vViewPosition)), 0.0);\n' +
+              'float _rim = _f * _f * _f;\n' +
+              'gl_FragColor.rgb += _rim * vec3(0.20, 0.60, 1.12) * 0.68;\n' +
+              '#include <dithering_fragment>'
+            );
+          };
+          m.customProgramCacheKey = () => 'space-fresnel-rim-v1';
+        }
+        materials.set(key, m);
       }
       return materials.get(key);
     }
@@ -15381,17 +15451,45 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
 
     // Static parts are transformed once into a shared, material-sorted buffer per class.
     const hullCache = new Map();
+    function getCollapsedHullMats() {
+      if (!materials.has("hull-vc-solid")) {
+        const solid = new T.MeshStandardMaterial({
+          vertexColors:true, ...armor, metalness:.74, roughness:.68, envMapIntensity:.95, flatShading:true
+        });
+        solid.onBeforeCompile = shader => {
+          shader.fragmentShader = shader.fragmentShader.replace(
+            '#include <dithering_fragment>',
+            'float _f = 1.0 - max(dot(normalize(normal), normalize(vViewPosition)), 0.0);\n' +
+            'float _rim = _f * _f * _f;\n' +
+            'gl_FragColor.rgb += _rim * vec3(0.24, 0.66, 1.18) * 0.72;\n' +
+            '#include <dithering_fragment>'
+          );
+        };
+        solid.customProgramCacheKey = () => 'hull-vc-fresnel-v1';
+        const lamp = new T.MeshBasicMaterial({vertexColors:true, toneMapped:false});
+        materials.set("hull-vc-solid", solid);
+        materials.set("hull-vc-lamp", lamp);
+      }
+      return [materials.get("hull-vc-solid"), materials.get("hull-vc-lamp")];
+    }
     function hullBatch(hull,key,build) {
       if (!hullCache.has(key)) {
         const group = new T.Group(), batches=new Map();
         build((...args)=>part(group,...args));
         const merged = new T.BufferGeometry();
-        const p=[], n=[], uv=[], paints=[];
+        const p=[], n=[], uv=[], c=[], paints=[];
+        const collapse = !cream3d && key !== "boss" && key !== "battleship";
+        const [vcSolid, vcLamp] = collapse ? getCollapsedHullMats() : [null, null];
+        const tmpCol = new T.Color();
         // Keep component boundaries for capping each loft separately at breakup.
         const components=key==="boss" || key==="battleship" ? new Set() : null;
         for (const mesh of group.children) {
-          if (!batches.has(mesh.material)) batches.set(mesh.material,[]);
-          batches.get(mesh.material).push(mesh);
+          const mat = mesh.material;
+          const bucket = collapse
+            ? ((mat.emissiveIntensity >= 1.8 || mat.isMeshBasicMaterial) ? vcLamp : vcSolid)
+            : mat;
+          if (!batches.has(bucket)) batches.set(bucket,[]);
+          batches.get(bucket).push(mesh);
         }
         for (const [paint,meshes] of batches) {
           const start = p.length/3;
@@ -15401,12 +15499,27 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
             const normal = new T.Matrix3().getNormalMatrix(mesh.matrix);
             const geo=mesh.geometry, attr=geo.attributes;
             const flip=mesh.matrix.determinant()<0;
+            if (collapse) {
+              const srcMat = mesh.material;
+              if (paint === vcLamp) {
+                tmpCol.copy(srcMat.emissive && srcMat.emissive.getHex() ? srcMat.emissive : srcMat.color)
+                  .multiplyScalar(Math.min(3.5, Math.max(1.2, (srcMat.emissiveIntensity || 1.5) * 0.55)));
+              } else {
+                tmpCol.copy(srcMat.color);
+                if (srcMat.emissive && srcMat.emissiveIntensity > 0) {
+                  tmpCol.r = Math.min(1.3, tmpCol.r + srcMat.emissive.r * Math.min(0.45, srcMat.emissiveIntensity * 0.18));
+                  tmpCol.g = Math.min(1.3, tmpCol.g + srcMat.emissive.g * Math.min(0.45, srcMat.emissiveIntensity * 0.18));
+                  tmpCol.b = Math.min(1.3, tmpCol.b + srcMat.emissive.b * Math.min(0.45, srcMat.emissiveIntensity * 0.18));
+                }
+              }
+            }
             for (let k=0;k<(geo.index || attr.position).count;k++) {
               const j=flip ? k+2-2*(k%3) : k;
               const i=geo.index ? geo.index.getX(j) : j;
               position.fromBufferAttribute(attr.position,i).applyMatrix4(mesh.matrix).toArray(p,p.length);
               position.fromBufferAttribute(attr.normal,i).applyNormalMatrix(normal).toArray(n,n.length);
               uv.push(attr.uv.getX(i),attr.uv.getY(i));
+              if (collapse) c.push(tmpCol.r, tmpCol.g, tmpCol.b);
             }
           }
           merged.addGroup(start,p.length/3-start,paints.length);
@@ -15415,6 +15528,7 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
         merged.setAttribute("position",new T.Float32BufferAttribute(p,3));
         merged.setAttribute("normal",new T.Float32BufferAttribute(n,3));
         merged.setAttribute("uv",new T.Float32BufferAttribute(uv,2));
+        if (collapse) merged.setAttribute("color",new T.Float32BufferAttribute(c,3));
         hullCache.set(key,{merged,paints,components});
       }
       const {merged,paints}=hullCache.get(key);
@@ -15528,7 +15642,7 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
     function fitDecks(ship,skin,dark,turret) {
       const {type,hull,root}=ship;
       const capital=type==="boss" || type==="battleship";
-      const count=low ? 3 : capital ? 18 : 9;
+      const count=low ? 3 : capital ? 12 : 6;
       const tiers=capital ? 3 : 2;
       const lamp=material(0xfff3c2,capital ? 0xffc771 : 0x8ceaff,2.65);
       const steel=material(0x708dad,0x071627,.09);
@@ -15861,23 +15975,15 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
       const exhaust=scout ? material(0xffdfaa,light,3.1) : circuit;
       function engine(x,y,z,size) {
         p("tube",dark,x,y,z,size,size*1.8,size,Math.PI/2);
-        if (!low) {
-          p("ring",skin,x,y,z+size*.87,size,size,size);
-          p("tube",dark,x,y,z-size*.94,size*.74,size*.14,size*.74,Math.PI/2);
-          p("ring",trim,x,y,z-size,size*.78,size,size);
-        }
-        p("tube",exhaust,x,y,z+size*.85,size*.67,size*.14,size*.67,Math.PI/2);
-        const flame = p("cone",ally ? additive(light) : exhaust,x,y,z+size,size*.46,size*1.8,size*.46,Math.PI/2);
+        const flame = p("cone",ally ? additive(light) : exhaust,x,y,z+size,size*.5,size*1.9,size*.5,Math.PI/2);
         jets.push({flame,halo:glow(hull,light,x,y,z+size,size*2.9),size,z});
       }
       function turret(x,y,z,size) {
         const mount = new T.Group();
         mount.position.set(x,y,z);
         hull.add(mount);
-        part(mount,"tube",dark,0,0,0,size,size*.32,size);
-        for (const side of [-1,1]) part(mount,"box",trim,side*size*.23,size*.15,size*.33,size*.13,size*.13,size);
+        part(mount,"box",trim,0,size*.12,size*.22,size*.58,size*.24,size*1.05);
         turrets.push(mount);
-
       }
       let tips = [1.43,.14,.69];
       if (ally) {
@@ -16075,8 +16181,8 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
             edge*=mix(cover*smoothstep(.7+.245*dissolve,.95+.035*dissolve,cover),1.,fine);
             // Masonry deep in the haze gives up its hairline before its tone.
             edge*=max(max(ally,1.-step(.94,cover)),smoothstep(.946,.958,cover));
-            vec3 heavy=mix(c,vec3(.115,.142,.18),smoothstep(.09,.34,edge)*.86);
-            vec3 hairline=mix(c,vec3(.173,.212,.259),smoothstep(.12,1.45,edge)*.46);
+            vec3 heavy=mix(c,vec3(.105,.132,.172),smoothstep(.08,.30,edge)*.90);
+            vec3 hairline=mix(c,vec3(.165,.202,.248),smoothstep(.11,1.35,edge)*.50);
             c=mix(heavy,hairline,fine);
             c=mix(c,pigment,press*.2*h.a);
             gl_FragColor=vec4(c,1.);
@@ -16091,7 +16197,7 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
       function resize(w,h) {
         release();
         // Packed depth/stencil avoids 16-bit depth quantization at the colonnade.
-        hullTarget = new T.WebGLRenderTarget(w,h,{samples:webgl2 && !low && !isTouchFlight() ? 2 : 0,depthBuffer:true,stencilBuffer:true});
+        hullTarget = new T.WebGLRenderTarget(w,h,{samples:0,depthBuffer:true,stencilBuffer:true});
         lightTarget = new T.WebGLRenderTarget(Math.max(1,Math.ceil(w/2)),Math.max(1,Math.ceil(h/2)),{depthBuffer:true,stencilBuffer:false});
         lastPrint.still=false;
         lastPrint.at=0;
@@ -16516,18 +16622,16 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
       star.userData.transmission=1;
       scenery.add(star);
       for (const [w,h,color,opacity] of [
-        [82,82,0xff6922,.37],[34,34,0xffae4d,.73],[13,13,0xffeec1,1],
-        [6,6,0xffffff,1],[80,1.1,0xffbe73,.84],[1,37,0xffdfae,.72],
-        [108,3,0xff8942,.27],[3,3,0xffffff,1]
+        [86,86,0xff6922,.42],[28,28,0xffbe6b,.82],[7.5,7.5,0xfff6dc,1],
+        [92,1.5,0xffc67d,.86]
       ]) {
         const ray = glow(star,color,0,0,0,w,h);
         Object.assign(ray.material,{fog:false,opacity,toneMapped:false});
-        if (!low && w<14) ray.material.color.multiplyScalar(w<=6 ? 9 : 3);
+        if (!low && w<14) ray.material.color.multiplyScalar(6.5);
         ray.userData.power=opacity;
         ray.renderOrder = -4;
-        if (w>90) extraLayers.push(ray);
       }
-      if (!low) for (const [x,s] of [[.27,4],[.4,2],[.65,10],[1.28,15]]) {
+      if (!low) for (const [x,s] of [[.34,5],[.95,12]]) {
         const lens = glow(star,x<.5 ? 0xffbc69 : 0x6acfff,92*x,-37*x,0,s);
         lens.material.opacity = lens.userData.power = .12;
         lens.userData.distance=x;
@@ -16845,21 +16949,26 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
       const patch=code=>"uniform float farDepth;\n"+code.replace(/\}\s*$/,
         "gl_Position.z=mix(-projectionMatrix[2][2]*gl_Position.w,gl_Position.z,farDepth);}");
       root.traverse(node=>{
-        let m=node.material;
-        if(!m) return;
+        if(!node.material) return;
         if(!node.renderOrder) node.renderOrder=order;
-        if(m.isShaderMaterial) {
-          if(m.uniforms.farDepth) return;
-          m.uniforms.farDepth=farDepth;m.vertexShader=patch(m.vertexShader);
-        } else {
-          if(m.userData.horizon) return;
-          // Cached hull paints are shared with the fleet. Never patch those in place.
-          if(m.isMeshStandardMaterial) m=node.material=m.clone();
-          m.userData.horizon=true;
-          m.onBeforeCompile=shader=>{shader.uniforms.farDepth=farDepth;shader.vertexShader=patch(shader.vertexShader);};
-          m.customProgramCacheKey=()=>"horizon";
-        }
-        m.needsUpdate=true;
+        const isArr=Array.isArray(node.material);
+        const list=isArr?node.material:[node.material];
+        const out=list.map(orig=>{
+          let m=orig;
+          if(m.isShaderMaterial) {
+            if(m.uniforms.farDepth) return m;
+            m.uniforms.farDepth=farDepth;m.vertexShader=patch(m.vertexShader);
+          } else {
+            if(m.userData.horizon) return m;
+            if(m.isMeshStandardMaterial || m.isMeshBasicMaterial) m=m.clone();
+            m.userData.horizon=true;
+            m.onBeforeCompile=shader=>{shader.uniforms.farDepth=farDepth;shader.vertexShader=patch(shader.vertexShader);};
+            m.customProgramCacheKey=()=>"horizon";
+          }
+          m.needsUpdate=true;
+          return m;
+        });
+        node.material=isArr?out:out[0];
       });
     }
 
@@ -16901,12 +17010,14 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
       station.name="distant-station";scenery.add(station);
       const metal = material(0x546881,0x273959,.23);
       const windows = material(0x69cdeb,0x429dff,.9);
-      part(station,"ring",metal,0,0,0,10,10,5);
-      part(station,"ring",windows,0,0,.26,9.4,9.4,.92);
-      part(station,"box",metal,0,0,0,14,.42,.55);
-      part(station,"box",metal,0,0,0,.46,11,.69);
-      part(station,"sphere",metal,0,0,0,2.8,2.8,2.8);
-      part(station,"box",windows,0,0,1.23,2.02,.28,.26);
+      hullBatch(station,"distant-station",p=>{
+        p("ring",metal,0,0,0,10,10,5);
+        p("ring",windows,0,0,.26,9.4,9.4,.92);
+        p("box",metal,0,0,0,14,.42,.55);
+        p("box",metal,0,0,0,.46,11,.69);
+        p("sphere",metal,0,0,0,2.8,2.8,2.8);
+        p("box",windows,0,0,1.23,2.02,.28,.26);
+      });
       glow(scenery,0x4b2e91,-26,23,-21,96,62).material.opacity = .27;
       if (!low) glow(scenery,0x15407c,29,-7,-27,110,60).material.opacity = .32;
       sendToHorizon(scenery);sendToHorizon(aurora,-7);
@@ -18056,7 +18167,8 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
           else {body.renderOrder=-1.5-order(group);edge.renderOrder=body.renderOrder+.001;}
           veil(body,haze);
           body.material.opacity=fade*(cream3d ? .946+.026*(1-haze) : .98);
-          edge.material.opacity=fade*(1-haze)*(cream3d ? .16 : .2);
+          edge.visible = cream3d || i < 2;
+          edge.material.opacity=fade*(1-haze)*(cream3d ? .16 : .22);
         });
       }
       function clipCheck(g){
@@ -18238,13 +18350,15 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
           flat.setAttribute("color",new T.BufferAttribute(col,3));
           return flat;
         }
-        function solid(geo,tones,edge,parent) {
+        function solid(geo,tones,edge,parent,noEdge=false) {
           const mesh = new T.Mesh(bake(geo,tones),new T.MeshBasicMaterial({vertexColors:true,transparent:true,side:T.DoubleSide,toneMapped:false}));
-          const line = mark(new T.LineSegments(new T.EdgesGeometry(geo),lineMat(edge)));
           mesh.userData.paper = cream3d;
           mesh.frustumCulled = false;
-          mesh.add(line);
-          mesh.userData.edge = line;
+          if (!noEdge) {
+            const line = mark(new T.LineSegments(new T.EdgesGeometry(geo),lineMat(edge)));
+            mesh.add(line);
+            mesh.userData.edge = line;
+          }
           parent.add(mesh);
           return mesh;
         }
@@ -18264,10 +18378,10 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
         for (let i=0;i<3;i++) {
           const grp = new T.Group();
           grp.rotation.order = "YXZ";
-          const main = mark(new T.LineSegments(segs(low ? G.ring.lines.filter((_,k) => k%2 === 0 || k%3 === 0) : G.ring.lines,q => [q[0],q[1],0,q[2],q[3],0]),lineMat(P.ring[i%2])));
-          const accent = mark(new T.LineSegments(segs(G.ring.accent,q => [q[0],q[1],0,q[2],q[3],0]),lineMat(P.gold)));
-          grp.add(main,accent);
-          const band = new T.Mesh(new T.TorusGeometry(1,cream3d ? .007 : .012,5,low ? 32 : 56),cream3d ?
+          const main = mark(new T.LineSegments(segs([...(low ? G.ring.lines.filter((_,k) => k%2 === 0 || k%3 === 0) : G.ring.lines), ...G.ring.accent],q => [q[0],q[1],0,q[2],q[3],0]),lineMat(P.ring[i%2])));
+          const accent = main;
+          grp.add(main);
+          const band = new T.Mesh(new T.TorusGeometry(1,cream3d ? .007 : .012,4,low ? 18 : 24),cream3d ?
             new T.MeshBasicMaterial({color:hue(P.ink),transparent:true,toneMapped:false}) :
             new T.MeshBasicMaterial({color:new T.Color(P.ring[i%2]),transparent:true,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false}));
           band.userData.paper = cream3d;
@@ -18310,8 +18424,8 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
           grp.add(tMesh);
           const channel = mark(new T.LineSegments(segs([[0,-.78,0,.62]],q => [q[0],q[1],-.12,q[2],q[3],-.12]),lineMat(cream3d ? P.gold : P.edge)));
           grp.add(channel);
-          const muzzle = solid(new T.OctahedronGeometry(1,0),P.gem,cream3d ? P.ink : P.edge2,root);
-          const muzzleHot = solid(new T.OctahedronGeometry(1,0),cream3d ? [P.hit,P.hit,P.over[1]] : [P.danger,P.danger,P.over[2]],cream3d ? P.ink : P.edge2,root);
+          const muzzle = solid(new T.OctahedronGeometry(1,0),P.gem,cream3d ? P.ink : P.edge2,root,true);
+          const muzzleHot = solid(new T.OctahedronGeometry(1,0),cream3d ? [P.hit,P.hit,P.over[1]] : [P.danger,P.danger,P.over[2]],cream3d ? P.ink : P.edge2,root,true);
           for (const m of [muzzle,muzzleHot]) { m.rotation.order = "YXZ"; m.position.set(side*G.tower.muzzle[0],G.tower.muzzle[1],G.tower.muzzle[2]); }
           const flare = cream3d ? null : glow(root,P.danger,side*G.tower.muzzle[0],G.tower.muzzle[1],G.tower.muzzle[2]-.05,.7);
           B.towers.push({side,grp,channel,muzzle,muzzleHot,flare,cool:channel.material.color.clone(),hot:cream3d ? hue(P.hit) : new T.Color(P.danger)});
@@ -18322,21 +18436,21 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
         for (const f of G.octa.faces) {
           const geo = new T.BufferGeometry();
           geo.setAttribute("position",new T.Float32BufferAttribute(f.idx.flatMap(i => G.octa.verts[i]),3));
-          const petal = solid(geo,P.shell,ink,shell);
+          const petal = solid(geo,P.shell,ink,shell,true);
           petal.userData.n = f.n;
           B.petals.push(petal);
         }
         const core = B.core = new T.Group();
         root.add(core);
         B.gem = solid(new T.IcosahedronGeometry(1,0),P.gem,cream3d ? P.ink : "#fff6d8",core);
-        B.gemHot = solid(new T.IcosahedronGeometry(1,0),P.over,cream3d ? P.ink : "#ffe0e6",core);
+        B.gemHot = solid(new T.IcosahedronGeometry(1,0),P.over,cream3d ? P.ink : "#ffe0e6",core,true);
         B.gem.rotation.order = B.gemHot.rotation.order = "YXZ";
         B.cage = mark(new T.LineSegments(new T.EdgesGeometry(new T.DodecahedronGeometry(G.cage,0)),lineMat(ink)));
         B.cage.rotation.order = "YXZ";
         core.add(B.cage);
         for (let i=0;i<3;i++) {
-          const idle = solid(new T.OctahedronGeometry(1,0),P.shell,cream3d ? P.ink : P.edge2,core);
-          const lit = solid(new T.OctahedronGeometry(1,0),cream3d ? [P.hit,P.hit,P.over[1]] : ["#ffffff",P.gem[0],P.gem[1]],cream3d ? P.ink : P.edge2,core);
+          const idle = solid(new T.OctahedronGeometry(1,0),P.shell,cream3d ? P.ink : P.edge2,core,true);
+          const lit = solid(new T.OctahedronGeometry(1,0),cream3d ? [P.hit,P.hit,P.over[1]] : ["#ffffff",P.gem[0],P.gem[1]],cream3d ? P.ink : P.edge2,core,true);
           idle.rotation.order = lit.rotation.order = "YXZ";
           B.sockets.push({idle,lit});
         }
@@ -18345,7 +18459,7 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
           B.haloHot = glow(core,P.danger,0,0,-.1,2.1);
         }
         for (let i=0;i<6;i++) {
-          const mesh = solid(i%2 ? new T.IcosahedronGeometry(1,0) : new T.OctahedronGeometry(1,0),cream3d ? [P.shell[0],P.shell[1],P.over[1]] : P.shell,cream3d ? P.ink : P.danger,root);
+          const mesh = solid(i%2 ? new T.IcosahedronGeometry(1,0) : new T.OctahedronGeometry(1,0),cream3d ? [P.shell[0],P.shell[1],P.over[1]] : P.shell,cream3d ? P.ink : P.danger,root,true);
           mesh.rotation.order = "YXZ";
           mesh.userData.flare = cream3d ? null : glow(mesh,P.danger,0,0,0,3.2);
           B.floaters.push(mesh);
@@ -18358,7 +18472,7 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
           B.breach.renderOrder=4;
           B.rim=glow(B.root,P.edge,0,-.05,1.3,4.6);            // back light: keeps the outline off the dark sky
         }
-        B.escorts=[0,1].map(()=>solid(segs(G.escort,face=>face.flat()),P.shell,ink,B.root));
+        B.escorts=[0,1].map(()=>solid(segs(G.escort,face=>face.flat()),P.shell,ink,B.root,true));
         
         B.parts=[];
         for(const tag of ["fixed","doorL","doorR","carriage","fissure","nozzle","armor"]){
@@ -18370,13 +18484,13 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
             if(tag==="armor")colors.push(0);
           }
           geo.setAttribute("position",new T.Float32BufferAttribute(pts,3));
-          const mesh=solid(geo,P.shell,ink,B.azimuth);
+          const mesh=solid(geo,P.shell,ink,B.azimuth,tag!=="fixed");
           mesh.geometry.setAttribute("color",new T.Float32BufferAttribute(colors,tag==="armor"?4:3));
           if(!cream3d&&tag==="fixed"){
             mesh.userData.rim=mark(new T.LineSegments(mesh.userData.edge.geometry,new T.LineBasicMaterial({color:P.edge,transparent:true,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false})));
             mesh.userData.rim.scale.setScalar(1.012);mesh.add(mesh.userData.rim);
           }
-          if(tag==="armor"){B.armor=mesh;mesh.material.depthWrite=false;mesh.renderOrder=3;mesh.userData.edge.visible=false;}
+          if(tag==="armor"){B.armor=mesh;mesh.material.depthWrite=false;mesh.renderOrder=3;if(mesh.userData.edge)mesh.userData.edge.visible=false;}
           B.parts.push({mesh,tag,list});
         }
       }
@@ -18712,12 +18826,12 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
           billboard:new T.PlaneGeometry(),chassis:loft([[-1.9,.066,.058,-.04],[-1.14,.28,.17,.02],[-.42,.47,.29,.045],[.41,.49,.29,.02],[1.08,.38,.21,0],[1.29,.26,.17,0]]),
           wing:loft([[.19,.81,.12,.04],[.86,.61,.081,-.29],[1.52,.33,.047,-.84],[1.88,.19,.038,-1.08]],true),
           duct:new T.CylinderGeometry(.48,.52,1,16),plume:new T.ConeGeometry(.62,1,24,8,true),
-          globe:new T.SphereGeometry(.5,low ? 20 : 32,low ? 14 : 20),
-          box:new T.BoxGeometry(), cone:new T.ConeGeometry(.5,1,5), tube:new T.CylinderGeometry(.5,.5,1,8),
-          diamond:new T.OctahedronGeometry(.5), sphere:new T.SphereGeometry(.5,12,8),
-          ring:new T.TorusGeometry(.5,.041,5,20), orbit:new T.RingGeometry(.255,.5,64),
+          globe:new T.SphereGeometry(.5,low ? 16 : 24,low ? 10 : 16),
+          box:new T.BoxGeometry(), cone:new T.ConeGeometry(.5,1,5), tube:new T.CylinderGeometry(.5,.5,1,6),
+          diamond:new T.OctahedronGeometry(.5), sphere:new T.SphereGeometry(.5,10,6),
+          ring:new T.TorusGeometry(.5,.041,4,14), orbit:new T.RingGeometry(.255,.5,40),
           rock:new T.IcosahedronGeometry(.5),
-          shock:new T.RingGeometry(.488,.50,48)
+          shock:new T.RingGeometry(.488,.50,32)
         };
         // Built on first use (only the hex carrier needs it), so the default scene allocates exactly what it always did.
         Object.defineProperty(geometry,"hex",{configurable:true, enumerable:false, get() {
@@ -19758,8 +19872,8 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
           return clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*x,0.,1.);
         }
         vec3 expose(vec2 uv){
-          return aces(1.36*(texture2D(hdr,uv).rgb+.21*texture2D(nearGlow,uv).rgb+
-            .20*texture2D(farGlow,uv).rgb));
+          vec3 glow = texture2D(nearGlow,uv).rgb;
+          return aces(1.42*(texture2D(hdr,uv).rgb + .36*glow));
         }
         void main(){
           vec2 p=st*2.-1.;
@@ -19792,8 +19906,8 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
             c.b=aces(1.36*texture2D(hdr,st-delta).rgb).b;
           }
           float l=dot(c,vec3(.2126,.7152,.0722));
-          c=mix(c*vec3(.94,1.03,1.07),c*vec3(1.045,1.,.964),l);
-          c=c*(1.-.34*smoothstep(.32,1.95,r))+vec3(.001,.002,.005);
+          c=mix(c*vec3(.90,1.03,1.11),c*vec3(1.065,1.005,.95),smoothstep(.08,.85,l));
+          c=c*(1.-.36*smoothstep(.30,1.92,r))+vec3(.001,.0025,.0065);
           vec3 displayRGB=mix(12.92*c,1.055*pow(c,vec3(.4166667))-.055,step(vec3(.0031308),c));
           float grain=fract(52.982*fract(dot(gl_FragCoord.xy+frame,vec2(.06711056,.00583715))))-.5;
           gl_FragColor=vec4(displayRGB+.012*grain,1.);
@@ -19807,7 +19921,7 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
       }
       function resize(w,h) {
         release();
-        for (const divisor of [1,4,4]) {
+        for (const divisor of [1,6,6]) {
           const rt = new T.WebGLRenderTarget(Math.ceil(w/divisor),Math.ceil(h/divisor),
             {type,depthBuffer:divisor===1,stencilBuffer:false});
           targets.push(rt);
@@ -21636,15 +21750,43 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
     }
     drawFlightFrame(dt,elapsed);
     if (g.imeCommitFrame) g.imeCommitFrame--;
+    // iPadOS / Safari IME auto-unlock watchdog (1.5s): prevents stuck composing lock.
+    if (g.phase === "active" && g.composing && g.composingAt && performance.now() - g.composingAt > 1500) {
+      const inp = $("flight-input");
+      const val = inp ? inp.value : "";
+      const hasHanzi = /[\u4e00-\u9fff\u3400-\u4dbf]/.test(val);
+      const hasZhuyin = /[ㄅ-ㄩˊˇˋ˙]/.test(val);
+      if (g.en && val) {
+        inp.value = ""; g.composing = false; g.composingAt = 0;
+        for (const ch of val.toLowerCase().replace(/[^a-z ]/g, "")) { if (g.phase !== "active") break; NG.fireEn(ch); }
+      } else if (hasHanzi && !hasZhuyin) {
+        inp.value = ""; g.composing = false; g.composingAt = 0; g.compositionText = ""; g.pendingPreedit = undefined;
+        g.typedTarget?.tag.classList.remove("charging");
+        fireIME(val, g.lastCompositionReading ? g.lastCompositionSyllables : []);
+        g.lastCompositionReading = ""; g.lastCompositionSyllables = [];
+      } else if (!val || (performance.now() - g.composingAt > 2500 && !hasZhuyin)) {
+        g.composing = false; g.composingAt = 0; g.compositionText = ""; g.pendingPreedit = undefined;
+        g.typedTarget?.tag.classList.remove("charging");
+      }
+    }
     if (elapsed > 0 && elapsed < 1.5) {
       const ms = elapsed * 1000;
-      const pf = animateFlight._pf || (animateFlight._pf = { buf: new Float32Array(60), sorted: new Float32Array(60), idx: 0, count: 0, ema: 16.6, slow: 0, fast: 0, rung: 0, lastStep: 0 });
+      const pf = animateFlight._pf || (animateFlight._pf = { buf: new Float32Array(60), sorted: new Float32Array(60), idx: 0, count: 0, ema: 16.6, slow: 0, fast: 0, rung: 0, lastStep: 0, is120: false });
       pf.buf[pf.idx] = ms; pf.idx = (pf.idx + 1) % 60; if (pf.count < 60) pf.count++;
       pf.ema = pf.ema * 0.9 + ms * 0.1;
-      const rungs = isTouchFlight() ? [1.25, 1.0, 0.85] : [1.5, 1.25, 1.0, 0.85];
+      const rungs = isTouchFlight() ? [1.15, 1.0, 0.85] : [1.25, 1.0, 0.85];
       const maxCap = Math.min(devicePixelRatio || 1, rungs[0]);
-      if (g.phase === "active" && window.__flightQuality?.preference === "auto" && now - pf.lastStep > 2500) {
-        if (pf.ema > 20) { pf.slow++; pf.fast = 0; } else if (pf.ema < 11) { pf.fast++; pf.slow = 0; } else { pf.slow = 0; pf.fast = 0; }
+      if ((pf.idx & 7) === 0 && pf.count >= 16) {
+        for (let i = 0; i < pf.count; i++) pf.sorted[i] = pf.buf[i];
+        const v16 = pf.sorted.subarray(0, pf.count); v16.sort();
+        const med = v16[pf.count >> 1];
+        if (med < 10.5) pf.is120 = true;
+        else if (med > 14.5) pf.is120 = false;
+      }
+      const downMs = pf.is120 ? 9.5 : 18.0;
+      const upMs = pf.is120 ? 6.5 : 11.0;
+      if (g.phase === "active" && window.__flightQuality?.preference === "auto" && now - pf.lastStep > 2200) {
+        if (pf.ema > downMs) { pf.slow++; pf.fast = 0; } else if (pf.ema < upMs) { pf.fast++; pf.slow = 0; } else { pf.slow = 0; pf.fast = 0; }
         if (pf.slow >= 24 && pf.rung < rungs.length - 1) {
           pf.rung++; pf.slow = 0; pf.lastStep = now;
           window.__flightQuality.pixelRatio = Math.min(maxCap, rungs[pf.rung]);
@@ -21666,6 +21808,7 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
         st.drawCalls = ri?.calls ?? 0;
         st.triangles = ri?.triangles ?? 0;
         st.governorRung = pf.rung;
+        st.refreshTarget = pf.is120 ? 120 : 60;
       }
     }
     if (flightDebug) paintFlightDebug(now,elapsed);
@@ -21822,7 +21965,7 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
       clinic:{uses:2,days:3,count:16,ratio:.7,bonus:.15,need:4},
       biome:{waveKills:8,waveSeconds:22,gateZ:64,gateSec:1.4,spacing:20,velocity:92,baseSpeed:.35,
         comboEvery:10,comboBoost:.1,maxComboBoost:.3,feverBoost:.3,gateBoost:.25,gateDecay:.6,
-        rebound:.35,zoomKick:.1,bank:14,bossBank:6,webgl:[10,6],canvas:[8,5]},
+        rebound:.35,zoomKick:.1,bank:14,bossBank:6,webgl:[5,4],canvas:[8,5]},
       vitals:{shieldMax:40,aegisMax:60,mult:1.5,low:30,layer:8,phase:10,combo:{10:4,25:6,50:10}},
       beacon:{every:26,life:9,threshold:40,cooldown:10,z:14,kinds:["repair","shield"],repair:18,shield:20},
       chapter:{introSec:2.6,outroSec:1.0,blendSec:1.2,paceClamp:[.7,1.35]},
@@ -23380,18 +23523,18 @@ const WEAPONS={
         const x=s*14.4;
         // Scalloped shaft with entasis, a bronze collar, capital and moulded base.
         const flute=j=>j%3===1?.93:1;
-        lathe(x,[[-17.2,2.62],[-11,2.8,j=>j%3===2?1:0],[-3,2.98,j=>j%3===2?1:0],[9,3.1,j=>j%3===2?1:0]],60,flute);
+        lathe(x,[[-17.2,2.62],[-11,2.8,j=>j%3===2?1:0],[-3,2.98,j=>j%3===2?1:0],[9,3.1,j=>j%3===2?1:0]],24,flute);
         for(const [y,r] of [[-17.8,3.12],[-10.6,3.2],[6.9,3.55]])
-          lathe(x,[[y,2.6],[y,r,3],[y+.22,r+.1,3],[y+.62,r+.1,3],[y+.62,r-.12,5],[y+.86,r-.12,5],[y+.86,2.6,5]],28);
-        lathe(x,[[-20.4,4.4,0],[-19.5,4.1,0],[-18.5,3.3,0],[-17.8,2.9,1]],28);
+          lathe(x,[[y,2.6],[y,r,3],[y+.22,r+.1,3],[y+.62,r+.1,3],[y+.62,r-.12,5],[y+.86,r-.12,5],[y+.86,2.6,5]],14);
+        lathe(x,[[-20.4,4.4,0],[-19.5,4.1,0],[-18.5,3.3,0],[-17.8,2.9,1]],14);
         box(x,-21,0,9.6,1.2,9.6,0);box(x,-20.2,0,8.9,.5,8.9,3);
-        lathe(x,[[9,2.9],[9,3.7,3],[9.45,3.75,3],[9.45,3.4,5],[9.8,3.4,5],[10.2,3.95,0],[10.9,4.1,0],[11.4,3.9,1],[11.4,3.6,5],[11.8,3.6,5],[11.8,4.4,0],[12.8,4.5,0]],28);
+        lathe(x,[[9,2.9],[9,3.7,3],[9.45,3.75,3],[9.45,3.4,5],[9.8,3.4,5],[10.2,3.95,0],[10.9,4.1,0],[11.4,3.9,1],[11.4,3.6,5],[11.8,3.6,5],[11.8,4.4,0],[12.8,4.5,0]],14);
         // Service gallery around the shaft, with lit windows below.
         const gallery=-3.4;
-        lathe(x,[[gallery,2.8],[gallery,4.05,1],[gallery+.3,4.05,3],[gallery+.4,3.7,5],[gallery+.75,3.6,5],[gallery+.75,2.8,5]],32);
+        lathe(x,[[gallery,2.8],[gallery,4.05,1],[gallery+.3,4.05,3],[gallery+.4,3.7,5],[gallery+.75,3.6,5],[gallery+.75,2.8,5]],14);
         plain=true;
-        for(let j=0;j<32;j++) {
-          const at=(q,r,y)=>[x+r*Math.sin(q*tau/32),y,-r*Math.cos(q*tau/32)],out=q=>[Math.sin(q*tau/32),0,-Math.cos(q*tau/32)];
+        for(let j=0;j<14;j++) {
+          const at=(q,r,y)=>[x+r*Math.sin(q*tau/14),y,-r*Math.cos(q*tau/14)],out=q=>[Math.sin(q*tau/14),0,-Math.cos(q*tau/14)];
           face(5,[at(j,4,gallery-1.05),at(j+1,4,gallery-1.05),at(j+1,4,gallery-.92),at(j,4,gallery-.92)],null,out(j+.5));
           face(5,[at(j,4,gallery-1),at(j+.1,4,gallery-1),at(j+.1,4,gallery),at(j,4,gallery)],null,out(j));
           if(j%2) for(const y of [-1.5,.1,1.7]) face(7,[at(j,3.16,y),at(j+.62,3.16,y),at(j+.62,3.16,y+.95),at(j,3.16,y+.95)],null,out(j+.3));
@@ -23406,10 +23549,10 @@ const WEAPONS={
         // Continuous stylobate and entablature: the long lines that carry the speed.
         box(s*16.4,14.2,0,7,1.2,S,j=>j===0?0:1);
         plain=true;face(3,[[s*12.89,14.1,-L],[s*12.89,14.1,L],[s*12.89,14.4,L],[s*12.89,14.4,-L]],null,[-s,0,0]);plain=false;
-        rail(s*12.95,13.6,-L,L,12);
+        rail(s*12.95,13.6,-L,L,6);
         for(const [y,h,X,c] of [[-22.3,1.5,10.6,1],[-24.4,2.7,11.1,0],[-26.2,.9,10,0],[-26.9,.5,9.5,3]]) box(s*(X+4),y,0,8,h,S,c);
-        lights(s,s*11.09,-25,1.1,-L,L,18);
-        for(let k=0;k<10;k++) box(s*10.3,-25.45,-L+(k+.5)*S/10,.9,.55,.8,1);
+        lights(s,s*11.09,-25,1.1,-L,L,10);
+        for(let k=0;k<6;k++) box(s*10.3,-25.45,-L+(k+.5)*S/6,.9,.55,.8,1);
         // Half of each barrel-vault rib. A gilt lamp marks the key.
         for(const [z,w,c] of [[0,1.9,0],[-1.05,.35,3]]) for(let k=0;k<6;k++) {
           const at=q=>[s*11.4*Math.cos(q*pi/12),-27-10.5*Math.sin(q*pi/12)];
@@ -23672,7 +23815,7 @@ const WEAPONS={
     function arenaFaces(id) {
       if(rotundas.has(id)) return rotundas.get(id);
       const faces=[],tau=2*Math.PI;
-      const n={pantheon:4,spires:10,canyon:96,truss:12,astrolabe:3,orbital:48}[id],step=tau/n;
+      const n={pantheon:4,spires:6,canyon:48,truss:8,astrolabe:3,orbital:24}[id],step=tau/n;
       // haze overrides the distance fade. solid is the centroid of the convex piece in
       // progress, "lathe" a turned profile (outward by winding), null an open surface.
       // rank nudges the Canvas painter where interlocking solids share a mean depth.
@@ -23758,7 +23901,7 @@ const WEAPONS={
         if(id==="pantheon"){
           const center=66;
           const drum=(y,r,j,N)=>polar(a,center+r*Math.sin(tau*j/N),y,r*Math.cos(tau*j/N));
-          function lathe(profile,N=32){
+          function lathe(profile,N=16){
             solid="lathe";
             for(let k=1;k<profile.length;k++){
               const [t,r]=profile[k-1],[y,s,c]=profile[k];
@@ -23766,11 +23909,11 @@ const WEAPONS={
             }
             solid=null;
           }
-          // Entasis and twenty scalloped channels, with narrow raised arrises.
-          const flute=(j,y,r)=>drum(y,r-[0,.32,.62,.72,.62,.32,0][j%7],j,140);
+          // Entasis and crisp scalloped channels, with narrow raised arrises.
+          const flute=(j,y,r)=>drum(y,r-[0,.42,.72,.42,0][j%5],j,40);
           solid="lathe";
-          for(let j=0;j<140;j++)for(const [t,r,y,s] of [[-18,6.8,8,7.55],[8,7.55,18,7.4]])
-            face(j%7===6?1:0,flute(j,t,r),flute(j+1,t,r),flute(j+1,y,s),flute(j,y,s));
+          for(let j=0;j<40;j++)for(const [t,r,y,s] of [[-18,6.8,8,7.55],[8,7.55,18,7.4]])
+            face(j%5===4?1:0,flute(j,t,r),flute(j+1,t,r),flute(j+1,y,s),flute(j,y,s));
           solid=null;
           const fin=(j,t,y,r,s,w,c)=>{
             const section=(h,d)=>[-w,w].flatMap((x,k)=>(k?[d,6]:[6,d]).map(z=>{
@@ -23822,26 +23965,26 @@ const WEAPONS={
             const r=y>0?8.75:8.35;
             lathe([[y,r-1.6],[y,r,3],[y+.26,r,3],[y+.34,r-.3,5],[y+.6,r-.3,5],[y+.6,r-1.6,5]]);
             solid="lathe";plain=true;
-            for(let j=0;j<64;j++){
-              face(5,drum(y-.66,r,j,64),drum(y-.66,r,j+1,64),drum(y-.55,r,j+1,64),drum(y-.55,r,j,64));
-              face(5,drum(y-.6,r,j,64),drum(y-.6,r,j+.12,64),drum(y,r,j+.12,64),drum(y,r,j,64));
+            for(let j=0;j<20;j++){
+              face(5,drum(y-.66,r,j,20),drum(y-.66,r,j+1,20),drum(y-.55,r,j+1,20),drum(y-.55,r,j,20));
+              face(5,drum(y-.6,r,j,20),drum(y-.6,r,j+.18,20),drum(y,r,j+.18,20),drum(y,r,j,20));
             }
-            for(let j=0;j<20;j++)for(let q=0;q<2;q++)
-              face(7,drum(y+1+q*1.25,r-.92,j*7+2.7,140),drum(y+1+q*1.25,r-.92,j*7+4.3,140),drum(y+1.75+q*1.25,r-.92,j*7+4.3,140),drum(y+1.75+q*1.25,r-.92,j*7+2.7,140));
+            for(let j=0;j<10;j++)for(let q=0;q<2;q++)
+              face(7,drum(y+1+q*1.25,r-.92,j*4+1.3,40),drum(y+1+q*1.25,r-.92,j*4+2.5,40),drum(y+1.75+q*1.25,r-.92,j*4+2.5,40),drum(y+1.75+q*1.25,r-.92,j*4+1.3,40));
             solid=null;plain=false;
           }
           rank=0;hub=null;
-          for(let j=0;j<16;j++){
-            const l=j/16,b=l+1/16;
+          for(let j=0;j<8;j++){
+            const l=j/8,b=l+1/8;
             for(const [t,h,r,c] of [[-32,1,57,0],[-31,2.4,58,1],[-28.6,.5,58,5],[-28.1,1.1,57,3]])
               block(r,l,b,t,t+h,17,c);
             block(57.5,l+.011,b-.011,-30.8,-29,14,0);
-            slits(a+(l+.014)*step,a+(b-.014)*step,57.44,-30.35,.9,6);
-            rail(a+l*step,a+b*step,57,-32,.95,8);
+            slits(a+(l+.014)*step,a+(b-.014)*step,57.44,-30.35,.9,4);
+            rail(a+l*step,a+b*step,57,-32,.95,4);
             block(59,l,b,-27,-26.6,12,1);
             block(60,l+.008,b-.008,-26.6,-26.3,9,0);
             const rib=(u,k)=>pt(u,-32-44*Math.sin(k*.27),65-48*(1-Math.cos(k*.27)));
-            if(j%4===0)for(let k=0;k<5;k++){
+            if(j%2===0)for(let k=0;k<5;k++){
               const section=m=>[rib(l-.014,m),rib(l+.014,m),rib(l+.014,m).map((x,q)=>q===1?x+22:x),rib(l-.014,m).map((x,q)=>q===1?x+22:x)];
               join(section(k),section(k+1),0,true);
             }
