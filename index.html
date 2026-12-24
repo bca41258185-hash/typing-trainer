@@ -16438,7 +16438,6 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
           }
           void main(){
             vec3 c=texture2D(paper,st).rgb;
-            c=mix(c,vec3(.985,.972,.945),.42);
             vec3 e=texture2D(light,st).rgb;
             float m=max(e.r,max(e.g,e.b));
             vec3 pigment=vec3(.114,.164,.218);
@@ -16450,7 +16449,7 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
             float fine=porcelain(h);
             vec3 stone=srgb(h.rgb/max(h.a,.0001));
             float lit=length((gl_FragCoord.xy-aura.xy)/aura.z);
-            stone=mix(stone,vec3(1.,.99,.97),fine*step(.94,h.a)*step(h.a,.98)*aura.w*exp(-lit*lit));
+            stone=mix(stone,vec3(.985,.99,1.),fine*step(.94,h.a)*step(h.a,.98)*aura.w*exp(-lit*lit));
             c=mix(c,stone,max(h.a,fine));
             float left=shape(vec2(-1.,0.),fine);
             float right=shape(vec2(1.,0.),fine);
@@ -16463,10 +16462,8 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
             edge*=mix(cover*smoothstep(.7+.245*dissolve,.95+.035*dissolve,cover),1.,fine);
             // Masonry deep in the haze gives up its hairline before its tone.
             edge*=max(max(ally,1.-step(.94,cover)),smoothstep(.946,.958,cover));
-            // Lift midtones before applying ink, leaving the highlights intact.
-            c+=vec3(.55,.46,.36)*c*(1.-c);
             vec3 heavy=mix(c,vec3(.105,.132,.172),smoothstep(.08,.30,edge)*.90);
-            vec3 hairline=mix(c,vec3(.125,.157,.204),smoothstep(.11,1.35,edge)*.69);
+            vec3 hairline=mix(c,vec3(.165,.202,.248),smoothstep(.11,1.35,edge)*.50);
             c=mix(heavy,hairline,fine);
             c=mix(c,pigment,press*.2*h.a);
             gl_FragColor=vec4(c,1.);
@@ -18283,7 +18280,7 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
             side:T.DoubleSide,vertexColors:true,transparent:true,fog:false,toneMapped:false,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1
           }));
           body.material.forceSinglePass=true;
-          body.material.color.setScalar(body.userData.key=cream3d?.39:.26);
+          body.material.color.setScalar(body.userData.key=cream3d?.30:.26);
           const edge=new T.LineSegments(new T.BufferGeometry(),new T.LineBasicMaterial({
             transparent:true,depthWrite:false,fog:false,toneMapped:false,
             blending:cream3d?T.NormalBlending:T.AdditiveBlending
@@ -18381,7 +18378,7 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
         // Inhabited slits: dark glazing on paper, warm lamplight in deep space.
         inks[7]=new T.Color(cream3d?0x2f4054:0xffc56a);
         if(!cream3d)inks[7].multiplyScalar(4);
-        const fogInk=new T.Color(cream3d?0xfaf7ef:0x192443);
+        const fogInk=new T.Color(cream3d?0xdfe7ee:0x192443);
         const hue=new T.Color();
         {
           if(cream3d && id==="pantheon")inks[0].setHex(0xfffcf6);
@@ -18497,7 +18494,7 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
         // Aerial perspective: exchange direct light for the colour of the air.
         const veil=(mesh,haze)=>{
           mesh.material.color.setScalar(mesh.userData.key*(1-haze));
-          mesh.material.emissive.setHex(cream3d?0xfaf7ef:0x16224a).convertSRGBToLinear().multiplyScalar(haze);
+          mesh.material.emissive.setHex(cream3d?0xe4eaee:0x16224a).convertSRGBToLinear().multiplyScalar(haze);
         };
         if(arena.id!==v.id) batchSection(arena,v.id,-1,P);
         const {R_cam}=orbitRadii(drift);
@@ -18522,7 +18519,7 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
         // Coverage inside the porcelain band also carries contour strength on paper.
         body.material.opacity=cream3d?.96-.009*(1-blend):.98;
         veil(body,tr?.crossed?T.MathUtils.lerp(.55,AIRSPACE.skyHaze*(1-blend),1-(1-tr.q)**2):AIRSPACE.skyHaze*(1-blend));
-        edge.material.opacity=(cream3d?.16:.13)*(1-.7*(1-blend));
+        edge.material.opacity=(cream3d?.085:.13)*(1-.7*(1-blend));
         const order=slot=>slot.position.z/250;
         if(inbound){
           const dest=biomePalette(tr.to);
@@ -27196,7 +27193,7 @@ const WEAPONS={
             });
             if(!canvasInks.has(P))canvasInks.set(P,{solid:makeSwatches(true),tints:new Map()});
             const {solid,tints}=canvasInks.get(P),swatches=id==="spires"?makeSwatches(false):solid;
-            const mist=cream?[250,247,239]:[25,34,66];
+            const mist=cream?[232,236,238]:[25,34,66];
             const paint=(color,light,transmission)=>{
               const j=Math.round(light*15),q=Math.round(transmission*10),key=color*1000+j*20+q;
               if(q===10||id==="spires") return swatches[color][j];
