@@ -18318,11 +18318,17 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
         }
         s.portal.group.visible=s.arenaB.group.visible=false;
         s.masks={};
-        for(const kind of ["ring","frame","conduit"]){
+        for(const kind of NG.GATE_KINDS){
           const pts=NG.aperture(kind),positions=[];
           pts.forEach(([x,y],i)=>positions.push(0,0,0,x,y,0,...pts[(i+1)%pts.length],0));
           s.masks[kind]=new T.BufferGeometry().setAttribute("position",new T.Float32BufferAttribute(positions,3));
         }
+        s.portalAnim=[0,1].map(()=>{
+          const m=s.portal.body.clone(false);
+          m.onBeforeRender=s.portal.body.onBeforeRender;m.onAfterRender=s.portal.body.onAfterRender;
+          m.visible=false;m.frustumCulled=false;m.geometry=s.masks.ring;
+          s.portal.group.add(m);return m;
+        });
         // Reuse a slot's mesh type, with a single unlit mask pass.
         const mask=s.portalMask=s.portal.body.clone(false);
         mask.geometry=s.masks.ring;
@@ -18358,7 +18364,15 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
           }
         }
         if(!slot)return;
-        if(i===-2)slot.motion=shared.motion;
+        if(i===-2||id.endsWith("+"))slot.motion=shared.motion;
+        if(id.endsWith("+")){
+          slot.geometry=shared.body;
+          if(id==="@iris+"&&!shared.motion.inner){
+            const {base}=shared.motion,inner=shared.motion.inner=[];
+            for(let i=0;i<base.length;i+=3)if(Math.hypot(base[i],base[i+1])<14)inner.push(i/3);
+          }
+          return;
+        }
         slot.body.geometry=shared.body;slot.edge.geometry=shared.edge;
         slot.edge.material.vertexColors=true;slot.id=id;
         const clouds=i===-1&&NG.scene(id).veil;
@@ -18369,6 +18383,15 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
           blendEquationAlpha:clouds?T.MaxEquation:T.AddEquation,blendDstAlpha:clouds?T.OneFactor:T.ZeroFactor
         });
       }
+      // Enamel indices follow the section faces, independent of the destination stone.
+      const gateGlaze={
+        "@arch_monolith":[0xc34420,0x722321,0xffad09,0xffca32],
+        "@hex_lattice":[0x006680,0x043551,0xffb009,0xe33809],
+        "@iris":[0x146a82,0x122949,0xffac09,0xffc436],
+        "@iris+":[0x479cac,0x103959,0xffae13,0xffcf43],
+        "@gyro_rings":[0x046b83,0x172c52,0xe35119,0xffbd19],
+        "@gyro_rings+":[0x117d90,0x142853,0xe04a14,0xffb917]
+      };
       function bakeFaces(faces,P,id){
         flight.ng.biome.bakes++;
         const positions=[],colors=[],lines=[],lineColors=[];
@@ -18378,6 +18401,9 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
         // Inhabited slits: dark glazing on paper, warm lamplight in deep space.
         inks[7]=new T.Color(cream3d?0x2f4054:0xffc56a);
         if(!cream3d)inks[7].multiplyScalar(4);
+        if(cream3d && gateGlaze[id]){
+          [...gateGlaze[id],0x071329,0x081327,0x00ecff,0x321622].forEach((hex,k)=>inks[k].setHex(hex));
+        }
         const fogInk=new T.Color(cream3d?0xdfe7ee:0x192443);
         const hue=new T.Color();
         {
@@ -18460,10 +18486,12 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
         const b=g.ng.biome;
         if(v.state==="CRUISE"&&g.time-b.settledAt>2){
           const id=b.queue[0];
-          const key=[id,b.settledAt,g.low,!!g.ng.boss,g.width<g.height].join();
+          const kind=NG.gateKind(b,id);
+          const key=[id,kind,b.settledAt,g.low,!!g.ng.boss,g.width<g.height].join();
           if(s.preparing!==key){
             s.preparing=key;
-            s.bakeQueue=[-1,0,1,2].map(i=>[id,i]);s.bakeQueue.push(["@"+NG.scene(id).portal,0]);
+            s.bakeQueue=[-1,0,1,2].map(i=>[id,i]);s.bakeQueue.push(["@"+kind,0]);
+            if(NG.GATES[kind].anim)s.bakeQueue.push(["@"+kind+"+",0]);
             if(id==="orbital"||drift.kit>.01)s.bakeQueue.push([id,-2]);
           }
           if(s.bakeQueue.length)batchSection(null,...s.bakeQueue.shift(),biomePalette(id));
@@ -18529,11 +18557,27 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
             next.body.material.opacity=body.material.opacity;next.edge.material.opacity=edge.material.opacity;
             veil(next.body,T.MathUtils.lerp(.55,AIRSPACE.skyHaze*(1-blend),1-(1-tr.q)**2));
           }
-          mask.geometry=s.masks[tr.kind];
+          const kind=tr.kind,G=NG.GATES[kind],st=NG.gateState(kind,tr.p),[A,B]=s.portalAnim;
+          mask.geometry=s.masks[kind];
+          mask.scale.setScalar(G.live?st.open:1);mask.rotation.z=G.live?st.phi:0;
+          if(G.anim&&s.portalAnimKey!==kind+"|"+tr.to){
+            for(const m of s.portalAnim.slice(0,G.anim))batchSection(m,"@"+kind+"+",0,dest);
+            s.portalAnimKey=kind+"|"+tr.to;
+          }
+          A.visible=G.anim>0;B.visible=G.anim>1;
+          if(kind==="iris"){
+            const {base,inner}=A.motion,pos=A.geometry.attributes.position,c=Math.cos(st.phi)*st.open,s_=Math.sin(st.phi)*st.open;
+            for(const i of inner)pos.setXY(i,base[i*3]*c-base[i*3+1]*s_,base[i*3]*s_+base[i*3+1]*c);
+            pos.needsUpdate=true;A.rotation.set(0,0,0);A.scale.setScalar(1);
+          }else if(kind==="gyro_rings"){
+            A.scale.setScalar(1);A.rotation.set(st.tiltA,0,st.spinA,"XYZ");
+            B.scale.setScalar(1.13);B.rotation.set(0,st.tiltB,st.spinB,"XYZ");
+          }
           Object.assign(mask.material,{stencilWrite:stencil,colorWrite:!stencil,depthWrite:!stencil,depthTest:!stencil});
           mask.material.color.set(dest.paints3d[0]);
           if(s.portal.dest!==tr.to||s.portal.id!=="@"+tr.kind){batchSection(s.portal,"@"+tr.kind,0,dest);s.portal.dest=tr.to;}
           place(s.portal,NG.portalPose(v,drift),0);
+          A.renderOrder=B.renderOrder=s.portal.body.renderOrder+.0005;
           // Once the aperture fills the lens, the mask plane would clip at the near plane.
           if(tr.z<2){
             mask.visible=!stencil;mask.position.z=stencil?0:2-tr.z;
@@ -18558,6 +18602,7 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
           group.rotation.set(0,az,roll,"YXZ");
           if(cream3d){group.renderOrder=-100-z*.25;body.renderOrder=0;edge.renderOrder=1;}
           else {body.renderOrder=-1.5-order(group);edge.renderOrder=body.renderOrder+.001;}
+          if(cream3d && slot===s.portal && gateGlaze[slot.id])haze*=.065;
           veil(body,haze);
           body.material.opacity=fade*(cream3d ? .946+.026*(1-haze) : .98);
           edge.visible = cream3d || i < 2;
@@ -18587,7 +18632,7 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
           const samples=values.map(value=>{
             const gate=key==="portal"?value:null;
             if(gate)value=gate.dir;
-            const pose=orbit?{deg:value}:{dir:value};
+            const pose=orbit?{deg:value}:gate?{dir:value,kind:gate.kind,p:gate.p}:{dir:value};
             // The strafe limits carry the corridor offset and its full yaw.
             const test={...drift,orbitK:+!spin,kit:orbit&&!spin?1:0,x:0,vx:0,blend:value.blend??+orbit,orbitAngle:orbit?(value.angle??value)*Math.PI/180:0,...(orbit?{}:{x:value*.225,vx:value*9})};
             poseArchitecture(S,gate?{...v,tr:{...gate,q:.6*gate.p,z:(1-gate.p)*v.segments*20,to:v.id,from:v.id,kSeam:Infinity}}:v,test,P);
@@ -18631,7 +18676,7 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
           const orbit=sweep("angles",Array.from({length:24},(_,i)=>i*15));
           const strafe=sweep("positions",[-1,0,1]),spin=sweep("spinAngles",Array.from({length:24},(_,i)=>i*15)),
             transition=sweep("transitions",[.25,.5,.75].flatMap(blend=>[0,90,180,270].map(angle=>({blend,angle})))),
-            portal=sweep("portal",["frame","ring","conduit"].flatMap(kind=>[.9,.97,1].flatMap(p=>[-1,0,1].map(dir=>({kind,p,dir}))))),
+            portal=sweep("portal",NG.GATE_KINDS.flatMap(kind=>[.9,.97,1].flatMap(p=>[-1,0,1].map(dir=>({kind,p,dir}))))),
             clipCount=portal.clipCount+orbit.clipCount+strafe.clipCount+spin.clipCount+transition.clipCount;
           return {ok:!clipCount,renderer:"3d",scene:v.id,arenaBlend:drift.blend,usingArena:drift.blend>0,
             ...orbitRadii(drift),shipRadius:radius,camRadius,portal,orbit,spin,transition,kitMeshes:S.kit.body.geometry.attributes.position?1:0,strafe,clipCount};
@@ -19191,7 +19236,31 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
           console.warn("NextGen 3D view disabled",error?.message);
         }
       }
-      return {sync,clear,probe,clipCheck,info:() => ({built:!!S,builds,dead,zoom:camera ? Math.round(camera.zoom*1000)/1000 : 1,
+      function prepareGate(to,kind){
+        if(dead)return;
+        if(!S||S.scene!==scene||S.hull!==player.hull||S.cream!==cream3d){clear();build();}
+        const dest=biomePalette(to);
+        for(const i of [-1,0,1,2])batchSection(null,to,i,dest);
+        batchSection(null,"@"+kind,0,dest);
+        if(NG.GATES[kind].anim)batchSection(null,"@"+kind+"+",0,dest);
+        if(to==="orbital"||flight.ng.strafe?.kit>.01)batchSection(null,to,-2,dest);
+      }
+      function gateProbe(){
+        if(!S)return {};
+        const {portalMask:m,portalAnim:anim,portal}=S;
+        const kind=Object.keys(S.masks).find(k=>S.masks[k]===m.geometry);
+        let radius=null;
+        if(anim[0].visible){
+          const pos=anim[0].geometry.attributes.position;
+          radius=Infinity;
+          for(let i=0;i<pos.count;i++)radius=Math.min(radius,Math.hypot(pos.getX(i),pos.getY(i)));
+        }
+        return {mask:{kind,verts:m.geometry.attributes.position.count/3,scale:m.scale.x,rotZ:m.rotation.z,
+            stencil:m.material.stencilWrite,visible:m.visible},anim:anim.map(a=>a.visible&&portal.group.visible),
+          animRot:anim.map(a=>a.rotation.toArray().slice(0,3)),radius,roll:portal.group.rotation.z,
+          portalVisible:portal.group.visible,calls:gpu.info.render.calls,queued:S.bakeQueue.length};
+      }
+      return {sync,clear,probe,clipCheck,prepareGate,gateProbe,info:() => ({built:!!S,builds,dead,zoom:camera ? Math.round(camera.zoom*1000)/1000 : 1,
         boss:S?.boss ? {visible:S.boss.root.visible,rings:S.boss.rings.filter(r => r.grp.visible).length,petals:S.boss.petals.filter(m => m.visible).length,
           floaters:S.boss.floaters.filter(m => m.visible).length,core:S.boss.core.visible,towers:S.boss.towers.filter(t => t.grp.visible).length} : null,
         visible:S ? {needles:S.needles.filter(m => m.visible).length,prisms:S.prisms.filter(m => m.visible).length,
@@ -20666,7 +20735,7 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
       if (flight.use3d) { if (!restart(container)) fallbackFlight3d(); }
       else dispose();
     }
-    return {init,restart,restyle,clearNG:ng3d.clear,get ng() { return ng3d.info(); },ngProbe:ng3d.probe,clipCheck:ng3d.clipCheck,get playerHull() { return gpu ? playerHullId : null; },
+    return {init,restart,restyle,clearNG:ng3d.clear,get ng() { return ng3d.info(); },ngProbe:ng3d.probe,clipCheck:ng3d.clipCheck,prepareGate:ng3d.prepareGate,gateProbe:ng3d.gateProbe,get playerHull() { return gpu ? playerHullId : null; },
       funnelVolley,evoPulse,evoShock,evoHitStar,evoBeaconFx,
       resize,syncEnemies,update,render,dispose,reset,pause,remove,miss,impact,spawnLaser3d,
       wingVolley,armorStage,spawnExplosion3d,spawnDebris3d, get automaticLow() { return automaticLow; },
@@ -23860,16 +23929,108 @@ const WEAPONS={
       veil:id==="spires"||id==="nebula_conduit",
       base:["canyon","orbital"].includes(id)?id:"fleet"}));
     const scene=id=>SCENES.find(s=>s.id===id);
-    function aperture(kind){
+    const GATES={
+      ring:{},frame:{},conduit:{},
+      iris:         {anim:1,live:true, pull:.35,warpIn:.80,warp:1.0},
+      arch_monolith:{anim:0,           pull:.22,warpIn:.84,warp:.8},
+      hex_lattice:  {anim:0,           pull:.50,warpIn:.58,warp:1.3},
+      gyro_rings:   {anim:2,           pull:.40,warpIn:.74,warp:1.1}
+    };
+    const GATE_KINDS=Object.keys(GATES);
+    const GATE_AFFINITY={
+
+      astrolabe:{gyro_rings:3,arch_monolith:2,frame:2,iris:1},
+      canyon:   {arch_monolith:3,frame:2,hex_lattice:1},
+      truss:    {frame:3,hex_lattice:2,arch_monolith:2,iris:1},
+      orbital:  {ring:3,gyro_rings:2,iris:2,conduit:1},
+      spires:   {arch_monolith:3,frame:2,iris:1},
+      pantheon: {arch_monolith:3,iris:2,frame:2},
+
+      ringed_orbit:   {gyro_rings:3,ring:2,iris:1},
+      asteroid_belt:  {hex_lattice:3,ring:2,iris:2,conduit:1},
+      dyson_array:    {iris:3,gyro_rings:3,hex_lattice:2,ring:1},
+      nebula_conduit: {conduit:3,hex_lattice:2,gyro_rings:1},
+      orbital_drydock:{hex_lattice:3,gyro_rings:3,ring:1,frame:1}
+    };
+    const mix=(seed,n)=>{let t=(seed^Math.imul(n+1,0x9E3779B1))|0;
+      t=Math.imul(t^t>>>16,0x85EBCA6B);t=Math.imul(t^t>>>13,0xC2B2AE35);return ((t^t>>>16)>>>0)/4294967296;};
+    function gateKind(b,id){
+      if(b.gateOverride)return b.gateOverride;
+      const log=b.gateLog,last=log.at(-1),n=log.length;
+      const rows=Object.entries(GATE_AFFINITY[id]).filter(([k])=>k!==last).map(([k,w])=>{
+        const ago=log.lastIndexOf(k);
+        w*=ago<0?(n>=6?6:1.8):1+.25*Math.min(4,n-1-ago);
+        if(k===log.at(-2))w*=.35;
+        return [k,w];
+      });
+      let u=mix(b.seed,n)*rows.reduce((s,r)=>s+r[1],0);
+      for(const [k,w] of rows)if((u-=w)<=0)return k;
+      return rows.at(-1)[0];
+    }
+    function aperture(kind,st){
       if(kind==="frame")return [[-10,-11],[10,-11],[13,-8],[13,8],[10,11],[-10,11],[-13,8],[-13,-8]];
+      const poly=(n,R,a0=0)=>Array.from({length:n},(_,i)=>[R*Math.cos(a0+i*2*Math.PI/n),R*Math.sin(a0+i*2*Math.PI/n)]);
+      if(kind==="arch_monolith"){
+        const W=12.6,y0=-2,sill=12,N=24,pts=[[W,sill],[-W,sill]];
+        for(let i=0;i<=N;i++){const a=Math.PI+i*Math.PI/N;pts.push([W*Math.cos(a),y0+W*Math.sin(a)]);}
+        return pts;
+      }
+      if(kind==="hex_lattice")return poly(6,14.6,Math.PI/6);
+      if(kind==="iris"){
+        const open=st?.open??1,phi=st?.phi??0;
+        return poly(12,12.6*open/Math.cos(Math.PI/12),Math.PI/12+phi);
+      }
+      if(kind==="gyro_rings")return poly(48,12.7,0);
       const n=kind==="ring"?48:6,r=n===48?13:13.5;
       return Array.from({length:n},(_,i)=>[r*Math.cos(i*2*Math.PI/n),r*Math.sin(i*2*Math.PI/n)]);
+    }
+    const seg=(p,a,b)=>ease3(clamp((p-a)/(b-a),0,1));
+    function gateState(kind,p){
+      if(kind==="iris"){
+        const s=clamp((p-.06)/.72,0,1)*3,i=Math.min(2,Math.floor(s));
+        const open=.32+.68*(i+ease3(s-i))/3;
+        return {open,phi:.40*(1-open)};
+      }
+      if(kind==="gyro_rings"){
+        const a=seg(p,.54,.79),b=seg(p,.58,.80);
+        return {tiltA:.66*(1-a),spinA:1.9*(1-seg(p,.05,.80))**2,tiltB:-.73*(1-b),spinB:-1.5*(1-seg(p,.18,.84))**2};
+      }
+      if(kind==="hex_lattice")return {roll:-Math.PI/3*(1-seg(p,.04,.78))};
+      return {};
+    }
+    // Invert p = (1-pull)t + pull*t² without losing precision near zero.
+    function heldPhase(tr){
+      const a=1-tr.pull;
+      return 2*tr.hold/(a+Math.sqrt(a*a+4*tr.pull*tr.hold));
+    }
+    const noGateFaces=[];
+    function gateAnimFaces(kind,st,low=false){
+      if(!GATES[kind].anim)return noGateFaces;
+      const faces=section("@"+kind+"+",0);
+      if(kind==="iris"){
+        const c=st.open*Math.cos(st.phi),s=st.open*Math.sin(st.phi);
+        return faces.map(f=>({...f,points:f.points.map(([x,y,z])=>
+          Math.hypot(x,y)<14?[c*x-s*y,s*x+c*y,z]:[x,y,z])}));
+      }
+      function ring(tilt,spin,second){
+        const c=Math.cos(spin),s=Math.sin(spin),u=Math.cos(tilt),v=Math.sin(tilt);
+        function rotate([x,y,z],scale=1){
+          const a=(c*x-s*y)*scale,b=(s*x+c*y)*scale,d=z*scale;
+          return second?[u*a+v*d,b,u*d-v*a]:[a,u*b-v*d,v*b+u*d];
+        }
+        return faces.map(f=>{
+          const [nx,ny,nz]=rotate([f.nx,f.ny,f.nz]),points=f.points.map(p=>rotate(p,second?1.13:1));
+          return {...f,nx,ny,nz,points,z:points.reduce((sum,p)=>sum+p[2],0)/points.length};
+        });
+      }
+      const A=ring(st.tiltA,st.spinA,false);
+      return low?A:A.concat(ring(st.tiltB,st.spinB,true));
     }
     const sectionScene=(v,k)=>v.tr?(k<v.tr.kSeam?v.tr.from:v.tr.to):v.id;
     const arrivalZ=(tr,d)=>arenaStandoff(d)*(1+CFG.biome.portal.farK*(1-tr.q)**2);
     function portalPose(v,drift){
       const z=v.tr.z,base=sectionPose(v,0,drift),l=v.segments*CFG.biome.spacing;
-      return {...base,z,roll:0,fade:clamp(v.tr.p*12,0,1),haze:Math.min(.85,Math.max(0,z/l))};
+      return {...base,z,roll:gateState(v.tr.kind,v.tr.p).roll||0,fade:clamp(v.tr.p*12,0,1),haze:Math.min(.85,Math.max(0,z/l))};
     }
     const biome = (() => {
       const C=CFG.biome;
@@ -23888,7 +24049,7 @@ const WEAPONS={
       }
       function pick(g,b,exclude=[]){
         const h=b.history, last=h.at(-1), cats=h.slice(-2).map(id=>scene(id).category);
-        const chapter=g.ng.chapter.id, prev=prefs.ng?.sceneLog||{};
+        const chapter=g.ng.chapter.id, prev=b.openingLog||prefs.ng?.sceneLog||{};
         const rows=SCENES.filter(s=>s.id!==last&&s.id!==h.at(-2)&&!exclude.includes(s.id)).map(s=>{
           if(cats.length===2&&cats[0]===cats[1]&&cats[0]===s.category) return [s,0];
           let w=s.weight;
@@ -23916,7 +24077,7 @@ const WEAPONS={
       function enter(g,instant) {
         const b=g.ng.biome,{target:id,from,by}=b;
         Object.assign(b,{id,state:instant?"CRUISE":"GATE_HIT",entered:g.time,waveAt:g.time,kills:g.ng.chapter.kills});
-        if(instant){b.tr=null;b.settledAt=g.time;}else b.tr.crossed=true;
+        if(instant){b.gateOverride=null;b.tr=null;b.settledAt=g.time;}else b.tr.crossed=true;
         b.history.push(id);
         if(by!=="wave")b.queue=[];
         refill(g,b);
@@ -23936,9 +24097,9 @@ const WEAPONS={
         if(!instant&&!opts.force&&id===b.id&&b.state==="CRUISE")return "already";
         if(b.tr&&!instant){
           if(b.state==="GATE_IN"&&portalP(b)<P.retarget){
-            b.tr.to=b.target=id;b.tr.kind=scene(id).portal;b.by=by;
+            b.tr.to=b.target=id;b.by=by;
             if(by==="boss"){
-              const elapsed=g.time-b.at,phase=elapsed/b.tr.duration;
+              const phase=b.tr.hold==null?(g.time-b.at)/b.tr.duration:heldPhase(b.tr);
               b.tr.duration=Math.min(b.tr.duration,P.bossSec/(1-phase));
               b.at=g.time-phase*b.tr.duration;
             }
@@ -23947,16 +24108,19 @@ const WEAPONS={
           b.pending={id,by,opts};return "queued";
         }
         Object.assign(b,{from:b.id,target:id,by,state:"GATE_IN",at:g.time,pending:null});
-        bus.emit("biome:request",{id,from:b.id,by,instant});
+        const kind=instant?null:gateKind(b,id);
+        bus.emit("biome:request",{id,from:b.id,by,instant,kind});
         if(instant){enter(g,true);return "instant";}
         const S=C.spacing,far=(count(g)-.6)*S,fast=by==="boss"?P.bossSec:opts.fast?P.fastSec:0;
         const kSeam=Math.ceil((b.travel+.6*S+(fast?Math.max(.35*far,fast*C.velocity*b.speed):far))/S);
         const seam=kSeam*S,D0=seam-b.travel-.6*S;
-        b.tr={to:id,from:b.id,kind:scene(id).portal,at:g.time,kSeam,seam,D0,fast,crossed:false,start:b.travel,duration:fast||P.approachSec};
+        b.gateLog.push(kind);
+        b.tr={to:id,from:b.id,kind,pull:GATES[kind].pull??P.pull,at:g.time,kSeam,seam,D0,fast,crossed:false,start:b.travel,duration:fast||P.approachSec};
         return "started";
       }
       function start(g,opts){
-        const b=g.ng.biome={id:null,travel:0,speed:C.baseSpeed,auto:true,gates:0,kickAt:-99,bank:0,history:[],tr:null,bakes:0};
+        const b=g.ng.biome={id:null,travel:0,speed:C.baseSpeed,auto:true,gates:0,kickAt:-99,bank:0,history:[],gateLog:[],tr:null,bakes:0};
+        b.openingLog=prefs.ng?.sceneLog||{};b.opening=scene(opts.scene)?.id;
         seedQueue(b,opts.sceneSeed??(Date.now()^Math.random()*2**32));
         request(g,g.tutorial?"pantheon":scene(opts.scene)?.id||pick(g,b),"start",true);
       }
@@ -23970,17 +24134,18 @@ const WEAPONS={
         if(b.state==="GATE_IN"){
           const tr=b.tr,t=clamp((g.time-b.at)/tr.duration,0,1);
           // Integrate a rising velocity once for both the lane and its absolute seam.
-          b.travel=tr.start+tr.D0*t*(1-P.pull*(1-t));
-          if(still||portalZ(b)<=1e-6||g.time-b.at>=P.maxSec)enter(g,still);
+          if(tr.hold!=null)b.travel=tr.start+tr.D0*tr.hold;
+          else b.travel=tr.start+tr.D0*t*(1-tr.pull*(1-t));
+          if(still||(tr.hold==null&&(portalZ(b)<=1e-6||g.time-b.at>=P.maxSec)))enter(g,still);
         }else if(b.state==="GATE_HIT")b.state="ARRIVE";
         else if(b.state==="ARRIVE"){
-          if(still||g.time-b.entered>=P.arriveSec){b.tr=null;b.state="CRUISE";b.settledAt=g.time;bus.emit("biome:settled",{id:b.id});}
+          if(still||g.time-b.entered>=P.arriveSec){b.tr=null;b.state="CRUISE";b.gateOverride=null;b.settledAt=g.time;bus.emit("biome:settled",{id:b.id});}
         }else if(b.pending){const p=b.pending;b.pending=null;request(g,p.id,p.by,false,p.opts);}
         else if(b.auto&&!g.ng.boss&&legDone(g,b))next(g,"wave");
         const age=g.time-b.kickAt;
         const combo=Math.min(C.maxComboBoost,C.comboBoost*Math.floor(g.combo/C.comboEvery));
         // Thrust eases in, so a combo step or FEVER reads as acceleration.
-        const pace=Math.min(1,C.baseSpeed+(b.state==="GATE_IN"?P.pull*portalP(b):0)+combo+(g.ng.fever.on?C.feverBoost:0)+C.gateBoost*Math.max(0,1-age/C.gateDecay));
+        const pace=Math.min(1,C.baseSpeed+(b.state==="GATE_IN"?b.tr.pull*portalP(b):0)+combo+(g.ng.fever.on?C.feverBoost:0)+C.gateBoost*Math.max(0,1-age/C.gateDecay));
         b.speed=still?pace:lerp(b.speed,pace,1-Math.exp(-dt*6));
         if(!still&&b.state!=="GATE_IN"&&b.state!=="GATE_HIT") b.travel+=step*C.velocity*b.speed;
         const target=g.lock?.screen;
@@ -23991,7 +24156,8 @@ const WEAPONS={
         const {id,from,state,auto,speed,travel,gates}=g.ng.biome;
         const b=g.ng.biome,tr=b.tr,p=tr?portalP(b):0;
         const q=!tr?1:tr.crossed?.6+.4*clamp((g.time-b.entered)/P.arriveSec,0,1):.6*p;
-        const warp=!tr?0:tr.crossed?1-clamp((g.time-b.entered)/P.warpOut,0,1):ease3(clamp((p-P.warpIn)/(1-P.warpIn),0,1));
+        const F=tr&&GATES[tr.kind];
+        const warp=!tr?0:tr.crossed?1-clamp((g.time-b.entered)/P.warpOut,0,1):(F.warp??1)*seg(p,F.warpIn??P.warpIn,1);
         return {id,from,state,auto,speed,travel,gates,segments:count(g),category:scene(id).category,target:b.target,queue:b.queue.slice(),
           tr:tr?{...tr,p,z:portalZ(b),q,warp}:null};
       }
@@ -24004,7 +24170,7 @@ const WEAPONS={
 
       bus.on("boss:summon",()=>request(flight,"pantheon","boss"),{owner:"biome"});
       bus.on("boss:end",()=>{if(flight.ng?.biome?.auto&&!flight.ng.boss) next(flight,"boss-end");},{owner:"biome"});
-      return {id:"biome",start,tick,seedQueue,refill,stop(g){Object.assign(g.ng.biome,{state:"CRUISE",tr:null,pending:null});},view,snapshot,request,next};
+      return {id:"biome",start,tick,seedQueue,refill,pick,stop(g){Object.assign(g.ng.biome,{state:"CRUISE",tr:null,pending:null});},view,snapshot,request,next};
     })();
 
     // Rush corridor. Real metres around the flight axis: X right, Y down, Z ahead.
@@ -24015,7 +24181,7 @@ const WEAPONS={
       const key=id+variant;
       if(sections.has(key)) return sections.get(key);
       const faces=[],pi=Math.PI,tau=2*pi,S=CFG.biome.spacing,L=S/2;
-      const ringed=id==="astrolabe"||id==="orbital";
+      const ringed=id==="astrolabe"||id==="orbital"||id==="@gyro_rings"||id==="@gyro_rings+";
       const hash=(i,k=0)=>{const v=Math.sin(i*127.1+k*311.7+17.3)*43758.5453;return v-Math.floor(v);};
       let plain=false;
       // Outward normal from a reference point inside the solid, or along a given direction.
@@ -24254,14 +24420,125 @@ const WEAPONS={
           }
         }
         // Raised block across the ring, flush to its front.
-        function block(a,half,R,W,z,D,color,t=0) {
+        function block(a,half,R,W,z,D,color,t=0,cap=true) {
           const end=q=>[at(q,R,z,t),at(q,R+W,z,t),at(q,R+W,z+D,t),at(q,R,z+D,t)];
-          join(end(a-half),end(a+half),color);
+          join(end(a-half),end(a+half),color,cap);
         }
         const loop=(n,fn)=>{for(let j=0;j<n;j++)fn(j,j*tau/n,(j+1)*tau/n);};
         const strip=(a,b,r,R,z,c)=>face(c,[at(a,r,z),at(b,r,z),at(b,R,z),at(a,R,z)],null,[0,0,-1]);
         const sides=[-1,1];
-        if(id==="@ring"){
+        function gateRim(kind,{z0=-1.6,z1=1.6,lip=.8,wall=1,trim=3,skip=()=>false}={}){
+          const pts=aperture(kind),n=pts.length,out=([x,y],d)=>{const r=Math.hypot(x,y);return [x*(1+d/r),y*(1+d/r)];};
+          for(let i=0;i<n;i++){
+            if(skip(i))continue;
+            const a=pts[i],b=pts[(i+1)%n],mx=-(a[0]+b[0])/2,my=-(a[1]+b[1])/2,l=Math.hypot(mx,my)||1;
+            face(wall,[[...a,z0],[...b,z0],[...b,z1],[...a,z1]],null,[mx/l,my/l,0]);
+            const A=out(a,lip),B=out(b,lip);
+            face(trim,[[...a,z0],[...b,z0],[...B,z0],[...A,z0]],null,[0,0,-1]);
+          }
+        }
+        if(id==="@iris+"){
+          const bladeR=12.6/Math.cos(pi/12);
+          loop(12,(k)=>{
+            const va=Math.PI/12+k*Math.PI/6, vb=va+Math.PI/6, sw=.55;
+            const V=(a,r=bladeR,z=-.06)=>at(a,r,z), O=(a,z=-.06)=>at(a+sw,15.4,z);
+            // Fan across the short diagonal so the blades do not bridge the pupil.
+            face(k%2?0:1,[V(vb),O(vb),O(va),V(va)],null,[0,0,-1]);
+            face(3,[V(va,bladeR,-.12),V(vb,bladeR,-.12),V(vb,13.5,-.12),V(va,13.5,-.12)],null,[0,0,-1]);
+            face(5,[V(va,bladeR,-.1),V(va+.075,bladeR,-.1),O(va+.075,-.1),O(va,-.1)],null,[0,0,-1]);
+            face(k%2?6:2,[V(va,bladeR,-.11),V(va+.021,bladeR,-.11),O(va+.021,-.11),O(va,-.11)],null,[0,0,-1]);
+          });
+        }else if(id==="@iris"){
+          gateRim("iris",{lip:.5});
+          loop(12,(j,a,b)=>{
+            const m=b;a+=pi/12;b+=pi/12;
+            strip(a,b,13.54,16.8,-1.6,j%2?0:1);
+            // Folded tips land on the aperture chord, outside the clear bore.
+            face(j%2?1:0,[at(a,12.6/Math.cos(pi/12),-1.69),at(a+.16,14.6,-1.69),at(b,14.6,-1.69),at(b,13.55,-1.69)],null,[0,0,-1]);
+            strip(a,a+.018,13.55,16.8,-1.71,5);
+            strip(a,b,16.45,16.8,-1.66,5);
+            strip(a,b,13.56,16.8,.5,5);
+            block(m,.085,15.6,2.6,-2.2,3.6,1);
+            plain=true;strip(m-.03,m+.03,16.4,17.6,-2.25,6);strip(a,b,16.8,17.05,-1.65,3);plain=false;
+          });
+          loop(4,(j,a)=>{
+            a+=pi/4;
+            const tip=at(a,27,-3);
+            beam(at(a,17.6,0),tip,.9,1.2,3);box(...tip,2,2,2,2);
+          });
+        }else if(id==="@arch_monolith"){
+          gateRim("arch_monolith",{z0:-1.8,z1:1.8,lip:1});
+          loop(24,(j,a,b)=>{
+            const stone=(q,r,z=-1.8)=>[r*Math.cos(pi+q/2),-2+r*Math.sin(pi+q/2),z];
+            face(j%2?0:1,[stone(a,13.6),stone(b,13.6),stone(b,15.6),stone(a,15.6)],null,[0,0,-1]);
+            const [A,B]=[a,b].map(q=>stone(q,15.6,-1.6));
+            face(0,[A,B,[B[0],-18,-1.6],[A[0],-18,-1.6]],null,[0,0,-1]);
+          });
+          box(0,-16.8,-2.3,2.8,4.2,1.6,2);
+          for(const s of sides){
+            box(s*18,10.5,-.2,9.6,5,6.4,1);box(s*17.6,-5,0,8,26,5,0);
+            box(s*18.2,-21.5,0,6.4,7,4.2,0);box(s*18.6,-27.5,0,4.6,5,3.4,1);
+            box(s*18.6,-30.4,0,5.4,.8,4,3);
+            beam([s*18.6,-30.8,0],[s*18.6,-34.5,0],.3,.3,5);box(s*18.6,-34.9,0,.6,.6,.6,6);
+            box(s*17.6,-18,0,8.8,.5,5.8,3);box(s*18.2,-25,0,7.2,.5,5,3);
+            box(s*17.6,-10,0,8.3,.8,5.3,2);box(s*17.6,2,0,8.3,.8,5.3,3);
+            for(const y of [-15,-13,-5,5])box(s*17.6,y,-2.51,7.95,.11,.08,5);
+            panes(-2.52,-8,6,s*15.2,s*20,3);
+            plain=true;face(6,[[12.9,-1],[13.15,-1],[13.15,10],[12.9,10]].map(([x,y])=>[s*x,y,-1.85]),null,[0,0,-1]);plain=false;
+            beam([s*21.6,-14.5,0],[s*24.2,-18,0],.8,1.2,1);
+          }
+          box(0,-19.2,0,49,2.4,5,0);box(0,-17.85,0,49.6,.3,5.6,3);
+          panes(-2.02,-21.45,1.5,-16,16,22);
+          for(let k=-2;k<=2;k++)box(k*6.5,-21.45,0,.7,2.1,3,0);
+          box(0,-23.4,0,40,1.8,4,1);box(0,-24.5,0,41,.4,4.6,3);
+          box(0,12.91,-.5,43.2,1.78,7,1);box(0,14.5,-1.75,50,1.4,9.5,0);
+          panes(-4.02,12.5,.25,-21,21,1,1,3);
+        }else if(id==="@hex_lattice"){
+          gateRim("hex_lattice",{z0:-1.2,z1:1.2,lip:1.5,trim:0});
+          function hexFrame(R,W,z,rot,color){
+            loop(6,(j,a,b)=>{
+              a+=rot;b+=rot;
+              strip(a,b,R,R+W,z,color);
+              face(5,[at(a,R,z),at(b,R,z),at(b,R,z+.8),at(a,R,z+.8)],null,at((a+b)/2,-1,0));
+            });
+          }
+          hexFrame(18.4,1.2,-5,0,1);hexFrame(22.6,1,-10,pi/6,0);
+          loop(6,(j,a,b)=>{
+            const m=(a+b)/2;
+            plain=true;strip(m,m+pi/3,14.65,14.9,-1.25,6);plain=false;
+            for(const q of [a,b]){
+              beam(at(m,15.4,0),at(q,18.9,-5),.77,.77,3);
+              beam(at(q,18.9,-5),at(m,23,-10),.55,.55,2);
+            }
+            beam(at(m,15.4,-.34),at(b,18.9,-5.34),.14,.14,6);
+            const [x,y]=at(m,23,-5);
+            const cell=(q,r)=>[x+r*Math.cos(q),y+r*Math.sin(q),-5];
+            loop(6,(k,u,v)=>face(j%2?2:3,[cell(u,2.65),cell(v,2.65),cell(v,3.2),cell(u,3.2)],null,[0,0,-1]));
+            beam(at(m,16.8,-5),at(m,20.3,-5),.25,.25,5);
+            strip(m,m+.3,15.5,19,2,1);
+          });
+        }else if(id==="@gyro_rings"){
+          gateRim("gyro_rings",{z0:-1.3,z1:1.3,lip:.5});
+          loop(48,(j,a,b)=>{
+
+            strip(a,b,13.2,14.4,-1.3,j%2?0:1);
+            if(j%12===0)return; // Bearing clamps cover these four ticks.
+            plain=true;strip(a-.006,a+.006,13.35,j%4?13.8:14.3,-1.36,5);plain=false;
+          });
+          for(const s of sides){
+            box(s*16.6,0,0,5.6,2.4,3,1);box(s*15.6,0,0,1,2.8,3.5,3);
+            box(0,s*16.6,0,2.4,5.6,3,1);box(0,s*16.4,0,2.8,1,3.5,3);
+            box(s*15.6,0,-1.8,.5,.5,.5,6);box(0,s*16.4,-1.8,.5,.5,.5,6);
+          }
+        }else if(id==="@gyro_rings+"){
+          // Adjacent sectors share their ends. Omit hidden caps.
+          loop(32,(j,a,b)=>{
+            block((a+b)/2,pi/32,20.5,2,-.6,1.2,k=>k%2?1:0,0,false);
+            strip(a,b,22.17,22.5,-.63,6);
+            strip(a,b,20.5,20.76,-.63,3);
+          });
+          loop(8,(j,a)=>block(a,.05,20.3,2.4,-.75,1.5,j%2?3:2));
+        }else if(id==="@ring"){
           loop(48,(j,a,b)=>{
             strip(a,b,13,15.6,-1.5,j%4===0?1:0);
             face(1,[at(a,13,-1.5),at(b,13,-1.5),at(b,13,1.5),at(a,13,1.5)],null,[-Math.cos(a),-Math.sin(a),0]);
@@ -27107,10 +27384,13 @@ const WEAPONS={
           const zoom=clamp(v.zoom*(1+g.ng.view.fever.push),.86,1.08);
           const blend=drift?.blend||0,f=h*.785*zoom;
           const tr=v.tr,inbound=tr&&!tr.crossed,pose=inbound&&portalPose(v,drift);
+          const st=inbound&&gateState(tr.kind,tr.p);
           let bounds,gateInk,sourceInk;
           if(inbound){
             const ap=new Path2D(),co=Math.cos(pose.az),si=Math.sin(pose.az);
-            const pts=aperture(tr.kind).map(([x,y])=>{
+            const cr=Math.cos(pose.roll),sr=Math.sin(pose.roll);
+            const pts=aperture(tr.kind,st).map(([x0,y0])=>{
+              const x=cr*x0-sr*y0,y=sr*x0+cr*y0;
               const u=x*laneScale(w/h)+pose.x,d=Math.max(.1,pose.z*co-u*si);
               return [cx+f*(u*co+pose.z*si)/d,h*.5+f*y/d];
             });
@@ -27253,7 +27533,7 @@ const WEAPONS={
               const co=Math.cos(roll),si=Math.sin(roll),ca=Math.cos(az),sa=Math.sin(az),visible=[];
               const sliver=deep>60?1.6:.7;
               const eye=[-(base/squeeze)*co,(base/squeeze)*si,-deep];
-              for(const {color,points,plain,nx,ny,nz,transmission} of section(gate?id:sectionScene(v,k),i%3)) {
+              for(const {color,points,plain,nx,ny,nz,transmission} of gate?section(id,0).concat(gateAnimFaces(tr.kind,st,g.low)):section(sectionScene(v,k),i%3)) {
                 if(plain && deep>(g.low?40:72)) continue;
                 const [px,py,pz]=points[0];
                 if((eye[0]-px)*nx+(eye[1]-py)*ny+(eye[2]-pz)*nz<=0) continue;
@@ -29403,8 +29683,11 @@ const WEAPONS={
           check(world.map(([x,y,z])=>[x*co+z*si,y,eye+z*co-x*si]));
         }
         if(gate){
-          const {x:u,z:d,az}=portalPose({...v,tr:gate},drift);
-          for(const {points} of section("@"+gate.kind,0))check(points.map(([x,y,z])=>bossTurn([x*laneScale(g.width/g.height)+u,y,z+d],az)));
+          const {roll,x:u,z:d,az}=portalPose({...v,tr:gate},drift);
+          for(const {points} of section("@"+gate.kind,0).concat(gateAnimFaces(gate.kind,gateState(gate.kind,gate.p)))){
+            const world=points.map(([x,y,z])=>bossTurn([(x*Math.cos(roll)-y*Math.sin(roll))*laneScale(g.width/g.height)+u,x*Math.sin(roll)+y*Math.cos(roll),z+d],az));
+            for(let j=2;j<world.length;j++)check([world[0],world[j-1],world[j]]);
+          }
         }else if(blend<.46)for(let i=0;i<v.segments;i++){
           const {roll,x:u,z:d,az,fade}=sectionPose(v,i,drift);
           if(!fade||d>48)continue;
@@ -29415,7 +29698,7 @@ const WEAPONS={
       const sweep=(key,list)=>({[key]:list,minShipClearance:Math.min(...list.map(x=>x.shipClearance)),minCamClearance:Math.min(...list.map(x=>x.camClearance)),clipCount:list.filter(x=>x.clip).length});
       const orbit=sweep("angles",angles.map(x=>sample(x,1))),spin=sweep("spinAngles",angles.map(x=>sample(x,1,0,true))),
         strafe=sweep("positions",[-1,0,1].map(x=>sample(0,0,x))),transition=sweep("transitions",[.25,.5,.75].flatMap(b=>[0,90,180,270].map(a=>sample(a,b))));
-      const portal=sweep("portal",["ring","frame","conduit"].flatMap(kind=>[.9,.97,1].flatMap(p=>
+      const portal=sweep("portal",GATE_KINDS.flatMap(kind=>[.9,.97,1].flatMap(p=>
         [-1,0,1].map(dir=>sample(0,0,dir,false,{kind,p,z:(1-p)*v.segments*CFG.biome.spacing})))));
       const clipCount=orbit.clipCount+spin.clipCount+strafe.clipCount+transition.clipCount+portal.clipCount;
       return {scene:v.id,renderer:"2d",orbit,spin,strafe,transition,portal,clipCount,ok:!clipCount};
@@ -29423,6 +29706,51 @@ const WEAPONS={
 
     const api = {
       gept,langAudit,
+      gateForce:({to,kind})=>forceDemo(g=>{
+        const b=g.ng.biome;
+        if(!scene(to)||!GATE_KINDS.includes(kind)||b.tr)return "invalid";
+        b.gateOverride=kind;
+        if(g.use3d)renderer3d.prepareGate(to,kind);
+        return biome.request(g,to,"demo",false,{force:true});
+      }),
+      gateHold:p=>forceDemo(g=>{
+        const b=g.ng.biome,tr=b.tr;
+        if(!tr||tr.crossed)return inactive();
+        if(p!=null)tr.hold=clamp(p,0,1);
+        if(tr.hold!=null){
+          b.travel=tr.start+tr.D0*tr.hold;
+          b.at=g.time-heldPhase(tr)*tr.duration;
+        }
+        if(p==null)tr.hold=null;
+        return {ok:true};
+      }),
+      gateProbe(){
+        const g=live();if(!g)return inactive();
+        const t=api.transition();
+        return {...t,renderer:g.use3d?"3d":"2d",st:t.kind?gateState(t.kind,t.p):{},
+          mask:null,anim:null,animRot:null,portalVisible:null,calls:null,...(g.use3d?renderer3d.gateProbe():{})};
+      },
+      gatePlan({seed,n}){
+        const current=live()?.ng.biome,g={ng:{chapter:{id:live()?.ng.chapter?.id??1}}};
+        const b={history:[],gateLog:[],openingLog:current?.openingLog};
+        biome.seedQueue(b,seed);
+        b.history.push(current?.opening||biome.pick(g,b));
+        return Array.from({length:n},()=>{
+          const to=biome.pick(g,b),kind=gateKind(b,to);
+          b.history.push(to);b.gateLog.push(kind);
+          return {to,kind};
+        });
+      },
+      gateInfo(){
+        const apertures={},faces={};
+        for(const k of GATE_KINDS){
+          apertures[k]=aperture(k);
+          const fixed=section("@"+k,0),moving=gateAnimFaces(k,gateState(k,0));
+          const hist=list=>list.reduce((h,f)=>{h[f.color]++;return h;},Array(8).fill(0));
+          faces[k]={static:fixed.length,anim:moving.length,colors:hist(fixed),animColors:hist(moving)};
+        }
+        return {kinds:GATE_KINDS.slice(),affinity:structuredClone(GATE_AFFINITY),apertures,faces};
+      },
       history:()=>({last:store.history.at(-1),enBest:dailyHistory().get(todayStr())?.enBest}),
       lang(lang){
         if(lang===undefined)return prefs.lang;
@@ -29778,7 +30106,7 @@ const WEAPONS={
       // ?arch=1：高亮入口但不自動開始（需使用者手勢）。
       setTimeout(() => { const button = document.querySelector(".ng-entry .ng-lang button"); if (button) button.setAttribute("data-pulse",""); },400);
     }
-    return {CFG,pilot:()=>Object.hasOwn(WEAPONS,pending?.ship)?pending.ship:null,languageUI,localize,englishWord,missEn,fireEn,recordEn,weaponFires,VERSION,bus,pin,hudZones,layoutTags:(...args)=>guard("layout",()=>layoutBossTags(...args)),weakInterval:CFG.weak.interval,scene,sectionScene,portalPose,arrivalZ,aperture,section,sectionPose,arenaFaces,orbitKitFaces,segmentCapacity:CFG.biome.webgl[0],on:() => on,tap,filter,draw2d,exit,palette,motif,chapterIdOf,rig,
+    return {CFG,pilot:()=>Object.hasOwn(WEAPONS,pending?.ship)?pending.ship:null,languageUI,localize,englishWord,missEn,fireEn,recordEn,weaponFires,VERSION,bus,pin,hudZones,layoutTags:(...args)=>guard("layout",()=>layoutBossTags(...args)),weakInterval:CFG.weak.interval,scene,sectionScene,portalPose,arrivalZ,GATES,GATE_KINDS,gateState,gateKind,gateAnimFaces,aperture,section,sectionPose,arenaFaces,orbitKitFaces,segmentCapacity:CFG.biome.webgl[0],on:() => on,tap,filter,draw2d,exit,palette,motif,chapterIdOf,rig,
       demo:{entryMarkup:() => { tapStats.entry.calls++; return demo.entryMarkup(); },enter:opts => api.enter(opts)},
       curriculum,chapter,talent,boss,fever,music,bossGeo,api};
   })();
