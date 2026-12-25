@@ -21832,10 +21832,17 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
       const heading = target ? clamp(Math.atan2(target.x,-target.z)*(cream3d ? .82 : .59),-.39,.39) : 0;
       const drift=reduced ? 0 : g.motionTime;
       const elevation = target ? clamp(Math.atan2(target.y+1,-target.z)*(cream3d ? .51 : .32),-.09,.13) : 0;
-      if (reduced) {
+      // The spring bodies below feed on themselves: one non-finite input (a pooled ship that has not
+      // been posed yet, a NaN camera for a single frame) would latch pilot+chase at NaN for the rest of
+      // the run, blanking the 3D view and killing the cream overlay. Drop the bad frame and recentre.
+      const finiteRig = Number.isFinite(heading+elevation+boost+drift+fov+chase.zoomRate+trauma+
+        pilot.pos.x+pilot.pos.y+pilot.pos.z+pilot.quat.w+pilot.vel.x+pilot.vel.y+pilot.vel.z+pilot.angVel.x+pilot.angVel.y+pilot.angVel.z+
+        chase.pos.x+chase.pos.y+chase.pos.z+chase.quat.w+chase.vel.x+chase.vel.y+chase.vel.z+chase.angVel.x+chase.angVel.y+chase.angVel.z);
+      if (reduced || !finiteRig) {
         pilot.reset(); chase.reset();
         fov = FOV_BASE; chase.zoomRate = trauma = 0;
       }
+      if (!finiteRig) { accumulator = 0; return; }
       while (accumulator+1e-10>=fixedDt) {
         accumulator -= fixedDt;
         steps++; substeps++;
@@ -33513,7 +33520,7 @@ const WEAPONS={
     function drawOverlay(c,g,w,h) {
       // Projected wing extrema keep the condensation outside any hull silhouette.
       const b=g.playerBounds,p=g.playerScreen;
-      if(b && p && g.phase==="active" && !reducedMotion() && Number.isFinite(b.leftY+b.rightY)){
+      if(b && p && g.phase==="active" && !reducedMotion() && Number.isFinite(b.leftY+b.rightY+b.left+b.right+p.y)){
         const {side}=flightFlow(g),cream=creamArt();
         c.save();
         for(const sign of [-1,1]){

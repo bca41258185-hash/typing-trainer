@@ -19,6 +19,10 @@
    - **喘息時的閃躲小段（21:20 追加）**：波次間喘息時不出字，但安排少量小隕石、小飛彈朝飛船衝來，玩家用**左右閃躲鍵**（iPad 有對應觸控）躲開——讓閃躲在這裡有明確用途。要有清楚的來襲預告（方向提示、軌跡線），躲過有完美閃避回饋／小獎勵；被打中只扣很少血（或只扣護盾），不能破壞「放鬆看宇宙」的感覺，數量少、節奏慢、由易到難。
    - 驗證：headless 模擬 40/50/60 WPM、90% 正確率的「已校準玩家」，整局時長都落在約 160–200 秒；模擬連續撐過 3 分鐘後下一局難度確實上升、明顯過早結束則下降；在 celestial-scenes-verify 加對應測試。
 
+8. **（2026-12-25 22:07 使用者需求）注音依教育部重編國語辭典校正**：下一輪一開始先執行 `node review/apply-zhuyin-fixes.cjs index.html`（冪等，只套 high 518 筆；先備份到 backups/index.pre-zhuyin.html），再手動補兩項人工確認：「看看」11 處改 ㄎㄢˋ ㄎㄢ˙、「尺寸」的尺改 ㄔˇ。套用後 check-integrity PASS、姓名 0、JS 語法正確；把 apply 結果（套用／SKIP 筆數）記進本檔。細節見 review/zhuyin-audit.md。
+
+9. **（2026-12-26 03:45 使用者授權）目標 7＋8 做完就推正式版**：當目標 7（3 分鐘長度、波次喘息、喘息閃躲、跨局難度）與目標 8（注音修正）都實作完成、celestial-scenes-verify 全 PASS（含你新增的整局時長與注音測試）、check-integrity PASS、個人姓名 0 時，建立檔案 review/autopilot/READY-MAIN（內容寫中文摘要：做了什麼、驗證數字）。外層腳本看到它就會把 index.html 推上 main（正式版）。不必等 Opus/Fable 總驗收才建 READY-MAIN；之後的修正照常推 celestial-wip。你自己仍絕不 git commit/push。
+
 ## 硬性限制
 - 只改 /workspace/typing-trainer-fable-demo/index.html（及 review/ 下的測試、報告檔）
 - 絕不 git commit / push，絕不碰 /workspace/typing-trainer/
@@ -114,3 +118,44 @@
 4. Opus 5.6 視覺審查 r1（`claude -p --model claude-opus-5-6`，寫 review/celestial-opus-review-r1.md）→ 修 P0/P1 → Fable 驗收。
 
 **第 3 輪補充（收尾前實測）**：把 `stress-boss-test.cjs` 的 ROOT 改指 backups/index.pre-celestial-scenes.html 跑了一次對照：舊版同樣出現 `boss:P2:core ok:false NO_TAG`（舊版連 P3 也是 NO_TAG，現行版 P3 floater 反而 locked+destroyed）。→ `NO_TAG` 是**腳本原本就有的狀況，不是天體／Boss 節奏改動造成的回歸**。`full-ng-test` 的 `word:""` 與 `test-boss-p2p3` 的 `p3Killed:false` 尚未做同樣對照，下一輪第 1 步只剩這兩支。
+
+### 第 4 輪（2026-12-25 約 18:40–22:03，Fable 5.2）— 補記（該輪被 run.sh 的 deadline／逾時中斷，沒有自己寫紀錄；以下由第 5 輪依檔案時間與 diff 重建，未親眼見證的部分標「推定」）
+- index.html（備份 backups/index.pre-autopilot-r4-dodge-pill.html，20:05）：閃避 HUD 膠囊移到血條外側（#ng-dodge-hud CSS）；鏡頭光暈 `transmission` 的 NaN 鎖死防護（lensFlare）。
+- celestial-scenes-verify 由 22 條擴充為 25 條：新增 V-B2（字牌重疊截圖有效性）、V-H2（閃避膠囊不壓血條，4 種視窗）、V-J（2D 巡航不退出，第 2 輪要求補的那條）。
+- Opus 5.6 視覺審查 r1 已做：`review/celestial-opus-review-r1.md` → **REQUEST_CHANGES，P0×1、P1×4、P2×8**（審的是修膠囊之前的截圖）。P0 = dodge-moment-space 左上大片純白/純黑硬邊矩形。
+- `review/dodge-glitch-probe.cjs`（22:00）是追該 P0 的未完成探針（推定）。
+- **目標 7（21:18–21:20 使用者新增）在第 4 輪完全沒有動到**（index.html 最後修改 21:27，diff 中沒有任何 3 分鐘曲線／喘息／跨局難度的程式）。
+
+### 第 5 輪（2026-12-25 22:03 起，Fable 5.2；run.sh 重啟後自稱「第 1 輪」，實為累計第 5 輪）
+**開場實測**：check-integrity PASS、個人姓名 0；celestial-scenes-verify **24/25**，FAIL = V-B2（cream：`drawOverlay` 的 `createLinearGradient` 收到非有限值，第 3 幀 NextGen 就 `exit("error")`，字牌 0 個）。
+
+**根因（用 review/autopilot/probe-b2.cjs 逐幀傾印鏡頭／機身／鎖定艦狀態查到，不是猜的）**
+- `simulate()` 用「鎖定目標敵艦的 root.position」算 heading/elevation，而 `updatePlayer` 比 `updateEnemy` 早跑。只要鎖定艦有**一幀**位置非有限值（這裡是物件池裡殘留的壓力測試艦，尚未被重新擺位），`clamp(NaN)` = NaN → `pilot`/`chase` 兩個彈簧剛體自我回饋，**整局永久鎖在 NaN** → 鏡頭與機身投影全 NaN（3D 畫面空白／破圖）→ cream 的翼尖凝結尾 `drawOverlay` 每幀丟錯 → 3 次後整個模式退出。
+- 順序對調實驗：先 space 後 cream 兩者都過；先 cream 就 cream 死。所以**不是 cream 專屬**，是「壓力測試後第一次重新進場」必中；space 不會丟錯只是因為它沒有那段 2D 疊圖，畫面其實一樣是壞的。**Opus r1 的 P0（dodge-moment-space 大片硬邊矩形）很可能就是同一條鏈，但我沒有重拍那張圖驗證，下一輪要確認。**
+- 誠實說明：這次 NaN 的「源頭」是測試的假 `e.screen`，我沒有找到正式遊玩中會產生非有限敵艦位置的路徑。修的是「一幀壞值就永久鎖死＋直接退出模式」這個放大器，不是已證實的線上當機。
+
+**改了什麼（index.html，備份 backups/index.pre-autopilot-r5-pilot-nan-latch.html）**
+1. `simulate()`：輸入（heading/elevation/boost/drift/fov）或 pilot/chase 任一狀態非有限 → 兩個剛體 reset、fov 回基準、丟掉該幀累積時間後 return；下一幀恢復正常。
+2. `drawOverlay()`：有限值檢查由 `leftY+rightY` 擴到 `left/right/p.y`，壞幀只是不畫凝結尾，不再丟錯。
+
+**驗證數字（修後實跑）**
+- `node review/celestial-scenes-verify.cjs`：**25/25 PASS**（V-B2 cream/space 各 6 個字牌、activeCoveredByHigherZ=0、zoomFinite=true；V-B4 runtime errors 0）。
+- `node check-integrity.cjs`：PASS；個人姓名 0。
+
+**注意事項**
+- ⚠️ 本輪期間 review/ 下出現**別的工作階段**的新檔（`zhuyin-audit.md`、`apply-zhuyin-fixes.cjs`、`zhuyin-fixes.json`、`zhuyin-work/`、`zhuyin-cache/`，22:04–22:06），不是我建的。`apply-zhuyin-fixes.cjs` 若被執行會改 index.html 的注音資料 → 每輪改 index.html 前先看 mtime，用小範圍字串取代、不要整檔覆寫舊副本。
+- box 仍會被掛起（verify 起訖 wall clock 22:30→23:26）。headless Chrome 偶發 goto 逾時，`pkill -f "google-chrome.*swiftshader"` 後重跑即可。
+- `node review/portal-variants-verify.cjs`（修後，02:25–03:47 實跑；中間 box 被掛起）：**25/25 PASS、EXIT 0**，舊門型／巡航對 `_baseline-git29-*` 像素差全為 0 → 剛體防護對正常畫面零影響。（前兩次嘗試死在 `page.screenshot` 30s 逾時與 goto 逾時，是環境問題，非斷言失敗。）
+- 收尾再確認：check-integrity PASS、個人姓名 0、index.html 未被其他工作階段改動（mtime 為本輪修補時間）。
+
+**目標狀態（第 5 輪結束）**
+1 ✅ celestial verify 25/25｜2 🟡 塵帶硬邊已修（第 2 輪），仍缺 1920×1080 雙風格截圖＋Opus 確認｜3 🟡 portal 25/25 ✅、integrity ✅、姓名 0 ✅；`full-ng-test` 的 `word:""` 與 `test-boss-p2p3` 的 `p3Killed:false` 仍未與舊版對照｜4 🟡 字牌重疊雙風格截圖本輪已重生且有效（各 6 牌）；dodge-moment-space 需重拍確認 P0 消失；缺 belt 寬螢幕｜5 ❌ r1 = REQUEST_CHANGES（P0×1、P1×4），尚未修完重審｜6 ❌ 未開始｜**7 ❌ 完全未開始（使用者標為最高優先）**。
+**未建立 DONE。本輪沒有做任何 git commit/push。**
+
+**下一步（依序；目標 7 最大，建議下一輪整輪給它）**
+1. **目標 7 實作**（先備份）：無盡局難度曲線（開頭慢→平滑遞增，扣血量隨時間升）、依 store 內最近 20–30 局 WPM／正確率校準崩潰點≈180 秒、跨局 ↑/↓ 並在結算顯示、每波結束 3–5 秒觀景喘息（不出字不扣血、只顯示小倒數）＋喘息中的小隕石／飛彈閃躲段（有來襲預告、完美閃避小獎勵、被打中只扣很少）。先讀現有 NG 波次／扣血／store 結構再動手，不要另起一套。
+2. 目標 7 驗證：仿 `review/boss-duration-sim.cjs` 做整局 bot 模擬（40/50/60 WPM、90%），整局 160–200 秒；連續撐過 3 分鐘→下一局變難、<2 分鐘→放寬；併入 celestial-scenes-verify。
+3. 重拍 dodge-moment-space 確認 r1 的 P0 已因本輪修補消失；處理 r1 的 4 個 P1（封面標題壓主題選單等，見 review/celestial-opus-review-r1.md）。
+4. belt 1920×1080 雙風格截圖 → Opus 5.6 審查 r2（寫 review/celestial-opus-review-r2.md）→ 修完再審到 APPROVE → Fable 驗收寫 review/celestial-scenes-fable-accept.md。
+5. 兩支 Boss 傾印腳本與舊版對照（低優先）。
+- 診斷工具留存：`review/autopilot/probe-b2.cjs`（從 verify 切出的逐幀鏡頭／機身／鎖定艦傾印）。
