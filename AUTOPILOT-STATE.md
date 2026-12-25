@@ -181,3 +181,43 @@
   - 強制／展示場次（`g.ng.tainted`，即任何 api 強制指令後）pacer 完全不介入，所以 boss-duration-sim、portal 套件的行為不變；`?pacer=0` 或 `api.enter({pacer:false})` 可關閉。
   - 未做：喘息時「鏡頭拉遠」——只做了放慢（世界流速），沒有動鏡頭 FOV（那段在 simulate() 剛體裡，風險高）。
 - 其他改動點：`filters.damage` 先過 pacer；兩處打錯字扣血改走 `NG.filter("missHp")`；`vitals.heal/addShield` 乘回血折扣；出字條件加 `!g.ng.pacer.hold`；biome 流速乘 calm；`loadPrefs` 白名單加 `ng.pacer`；`api.pacer.{state,last,plan,reset,seed,dodge,rest}`。
+
+**第 6 輪補記（由第 7 輪補；該輪 03:48–05:30 沒有輸出結尾，上面的紀錄停在實作說明）**：第 7 輪開場實跑確認第 6 輪成果完整——celestial-scenes-verify 已擴為 30 條且 **30/30 PASS**（新增 V-K1 整局時長、V-K2 喘息閃躲、V-K3 每波喘息、V-K4 跨局難度、V-L 注音）。第 6 輪結束時沒有建立 READY-MAIN。
+
+### 第 7 輪（2026-12-26 05:30 起，Fable 5.2；run.sh 自稱「第 3 輪」，實為累計第 7 輪）
+**開場實測**：celestial-scenes-verify 30/30 PASS、check-integrity PASS、個人姓名 0。`portal-variants-verify` 對第 6 輪後的 index.html 實跑：**25/25 PASS、EXIT 0**（pacer 沒有動到強制場次）。
+- V-K1 實測（40/50/60 WPM、90%，已校準局）：zh-ime 204.4／178.8／175.0、zh-raw 201.9／192.6／193.7、en 186.6／200.4／179.2 秒，全部血量耗盡結束；各模式平均 186.1／196.1／188.7 秒。
+- 重看本輪重生的 `dodge-moment-space.png`：**Opus r1 的 P0（左上大片硬邊矩形）已不存在**，畫面正常（第 5 輪的 NaN 鎖死修補即其根因，現已目視確認）。
+
+**改了什麼（index.html，備份 backups/index.pre-autopilot-r7-cover-layout.html）— 修 Opus r1 的 P1-1、P1-2**
+1. **封面主題選單被大標題壓到（P1-1）**：根因是 `.launch-deck` 內其他元素全是 absolute，只有 `#cover-topic-bar` 是 static，於是落在最上方、正好在標題底下。修法：把它的 markup 移進 `.launch-actions`（開始按鈕那一格）當最後一項，排在「開始戰役」下方；窄螢幕與矮螢幕兩個 media query 各把 `.launch-actions` 上移（42%→36%、53%→45%）並把選單縮小，避免壓到機庫列。
+2. **米白風格 English 選項看不見（P1-2）**：`.ng-entry.ng-lang-only .ng-lang` 的深藍底蓋掉了 cream 覆寫 → 補一條 cream 規則（白底、深色邊）。
+- P1-3（閃避膠囊被血條蓋）第 4 輪已修、V-H2 守著；P1-4（字牌重疊截圖無效）第 5 輪已修、V-B2 守著。**r1 的 P0＋4 個 P1 至此全部處理完，待 Opus r2 複審確認。**
+
+**測試**：celestial-scenes-verify 新增 **V-E6-cover-picker-no-overlap**（7 種視窗 × 2 風格：主題選單不與標題／語言切換／機庫／數據欄／空白鍵提示重疊、不出畫面；語言切換底色 cream 亮、space 暗）。
+
+**驗證數字（修後實跑）**
+- `node review/celestial-scenes-verify.cjs`：**31/31 PASS、EXIT 0**（第一次死在 `page.goto` 30s 逾時＝環境問題，`pkill google-chrome` 後重跑通過）。
+- `node check-integrity.cjs`：PASS；個人姓名 0。
+- portal 套件未在封面修改後重跑（修改只有封面 CSS／markup 位置，不涉及遊戲中畫面）。
+
+**READY-MAIN：已建立**（目標 9 條件成立：目標 7＋8 實作完成、verify 31/31、integrity PASS、姓名 0）。內容見 `review/autopilot/READY-MAIN`。我沒有做任何 git commit/push；推送由外層 push-wip.sh 執行。
+
+**Opus 5.6 視覺複審 r2（06:00，`review/celestial-opus-review-r2.md`）→ REQUEST_CHANGES：P0×0、P1×3、P2×11。**
+- r1 逐項：P0 破圖 **已修**；P1-1 封面重疊 **已修**；P1-2 English 對比 **已修**；asteroid_belt 青瓷四邊形 **已修**（以 4 張為準）；觀景喘息功能 **符合規格**（只有 P2）。
+- r2 的 3 個 P1 與我之後的處理：
+  1. **boss-sentence-space：長句牌右上角蓋住「容積」字牌的注音開頭**（約 (1066–1120, 365–385)）→ **真問題，本輪未修**。
+  2. belt-fx 六張 1920×1080 英文畫面血條壓住閃避膠囊 → **是舊截圖**（r4wide 拍於膠囊修正前）。本輪用現行版重拍 `celestial-shots/belt-fx/*-r7wide.png`（cream 4 張、space 3 張），目視 cream-orbit-090：血條 (896–1024) 與「DODGE READY」膠囊 (1084–1232) 並排不重疊。**非程式問題，待 r3 用新圖確認。**
+  3. tag-overlap 兩張沒有字牌 → **測試截圖時序問題**：V-B2 量測當下有 6 個字牌，但截圖前等的 120 ms 內真實 rAF 迴圈繼續跑，字牌群撞上機身就消失了。修 verify：測試副本加 `window.__freezeLoop`，拍這兩張時凍結迴圈。重拍後 tag-overlap-cream 目視 6 個字牌、互不重疊、作用中字牌在最上層。**index.html 沒有為此改動。**
+
+**本輪最終驗證（06:28，全部改動之後）**：celestial-scenes-verify **31/31 PASS、EXIT 0**；check-integrity PASS；個人姓名 0。
+
+**目標狀態（第 7 輪結束）**
+1 ✅ 31/31｜2 ✅ Opus r1、r2 兩輪都判定青瓷四邊形已不存在｜3 ✅ portal 25/25、integrity、姓名 0（兩支無斷言的 Boss 傾印腳本仍未與舊版對照，低優先）｜4 ✅ 雙風格截圖齊（封面含窄螢幕、belt r7wide、tag-overlap 已有效、rest-dodge）｜5 ❌ r2 = REQUEST_CHANGES（0 P0、剩 1 個真 P1）｜6 ❌ 未開始｜7 ✅（喘息只做放慢、未做鏡頭拉遠）｜8 ✅｜9 ✅ READY-MAIN 已建立。
+**未建立 DONE**（目標 5、6 未達成）。本輪我沒有做任何 git commit/push。
+
+**下一步（依序）**
+1. 修 r2 P1-1：Boss 長句牌（`ng-sentence-tag`）與一般字牌的避讓——先看字牌碰撞排版是否把長句牌的實際寬高算進去（cream 沒重疊、space 重疊，可能只是該幀位置不同）；修完在 verify 加一條「Boss 長句在場時，任何字牌與它的重疊面積為 0」。先備份。
+2. Opus r3：圖單改用 belt-fx 的 `*-r7wide.png`（不要再給 r4wide）、新的 tag-overlap 兩張、重拍的 boss-sentence 兩張。目標 APPROVE（0 P0、0 P1）。
+3. 值得順手處理的 P2：「觀景喘息 · 下一波 4」語意不明（改成「下一波 4 秒」）；rest-dodge 的 2D／1024 截圖機身旁血條缺席（確認是否刻意）。
+4. Fable 總驗收 → `review/celestial-scenes-fable-accept.md` 寫 VERDICT → 全部達成才建 DONE。
