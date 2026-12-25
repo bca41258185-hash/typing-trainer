@@ -75,3 +75,34 @@
 2. 跑 full-ng-test / test-boss-p2p3 / stress-boss-test（Boss 節奏改過，寫死舊鎖數／句長的斷言要同步）。
 3. celestial-scenes-verify 補「2D 巡航不退出、errors.count=0」一條。
 4. belt 寬螢幕雙風格截圖 → Opus 5.6 視覺審查 r1 → 修 P0/P1 → Fable 驗收。
+
+### 第 3 輪（2026-12-25 15:58–約 18:30，Fable 5.2；run.sh 重啟後自稱「第 1 輪」，實為累計第 3 輪）
+**開場實測**：celestial-scenes-verify 22/22 PASS、check-integrity PASS、個人姓名 0。本輪專攻目標 3 的 portal 套件。
+
+**修了什麼（index.html，備份 backups/index.pre-autopilot-r3-kit-bake-slice.html）**
+1. **真回歸：天體場景的「場景機構（sceneKits）」烘焙會讓巡航第 2 秒卡一下。** 自然傳送門的預烘焙佇列啟動那一幀，`sceneKits.prepare(id)` 同步把下一個場景的 3 個機構全部 `bakeFaces`，加上佇列第一項 = 單幀 4 次烘焙（portal 套件的 `bake throttle` 就是抓到這個；規則是每幀 ≤1）。修法：sceneKits 新增 `steps()/step()`，把機構烘焙拆成 `["#kit",id]` 工作排進同一條 `bakeQueue`，一幀一個；`geometry()` 會接手已分幀烤好的部分（強制傳送門仍走同步的 `prepare()`，行為不變）。
+2. **潛伏 bug：環繞套件（orbit kit，batch -2）可能在傳送門內才烘焙。** 原條件只在 `id==="orbital"||drift.kit>.01` 時預烤目的地的環繞套件；若鏡頭在佇列建立之後才進入環繞，過門時 `poseArchitecture` 會在 GATE_HIT 同步烘焙（實測 orbital→orbital_drydock 第 8 道自然門 bakesDuringGate=1）。修法：一律把 `[id,-2]` 排進預烤佇列（每場景多 1 幀烘焙，kits 快取上限仍為 2）。
+   - 佇列最長由 6 變 10 幀（仍在巡航 settle 2 秒後的 ~0.17 秒內完成）。
+
+**更新的測試（review/portal-variants-verify.cjs；原檔邏輯未放寬，註解已寫明原因）**
+- `open()` 的 page.goto 加 3 次重試（box 的 headless Chrome 偶發 30s 逾時）。
+- **Check 16/17（舊門型像素鎖）**：舊 `_baseline-*`（pre-portal 版）已過期，且**不只是天體層**——用 backups 二分：P6-complete 與舊基準 0 差異；post-wave4-p8 起 6.9%（星點／速度線位置整個換了，`?celestial=0` 也一樣）；post-wave5b 起 8.6%（閃躲更新替機身加了底光）。差異圖看過，全在星點、速度線、機身，不在門。因此新增 `--rebase`：用現行版＋`?celestial=0` 重拍 `_baseline-git29-*`（8 張），16/17 改鎖這組；舊基準保留不動。**誠實說明：這等於從 GIT-29 起重新上鎖，無法再證明「門的像素與 pre-portal 完全相同」，只能靠上面的二分＋目視。**
+- **Check 14（draw calls）**：天體層自己的 draw call 依場景／航段變動（客串天體、流星），屬設計。改用 `core = gl calls − api.celestial().calls.total`：巡航 core 必須 initial===settled===control（實測 cream 36/36/36、space 71/71/71，**與 pre-GIT-29 紀錄的 36 完全相同 → 過門後沒有殘留、天體層計數精確**）；門內上限 = 舊上限(39/74)+extra+兩個場景各自的天體巡航 call 數；變體成本 `b.calls−ring===extra` 不變。
+- waves 的佇列等待迴圈 8 → 12 幀（佇列變長，見上）。
+- 新增 `review/portal-probe.cjs`（診斷用：追蹤門內烘焙的呼叫堆疊）。
+
+**驗證數字（全部在修後的 index.html 上實跑）**
+- `node review/portal-variants-verify.cjs`：**25/25 PASS，EXIT 0**（bakesDuringGate 全 0；8 道自然門 bakes=[0×8]）。
+- `node review/celestial-scenes-verify.cjs`：**22/22 PASS**（18:2x 重跑）。
+- `node check-integrity.cjs`：PASS；個人姓名 0。
+- `full-ng-test.cjs` / `test-boss-p2p3.cjs` / `stress-boss-test.cjs`：三支都 EXIT 0、`ERRORS: []`，**但它們是沒有斷言的傾印腳本**，輸出裡有可疑訊號尚未判讀：tag 的 `word` 欄位為空（選擇器可能對不上新的字牌結構）、`boss:P2:core ok:false reason:NO_TAG`、`p3Killed:false`。**不能算通過，也還不能算失敗。**
+
+**目標狀態**：1 ✅ 22/22｜2 🟡 塵帶硬邊已修，待寬螢幕截圖＋Opus 確認｜3 🟡 portal 25/25 ✅、integrity ✅、姓名 0 ✅；剩三支 Boss 傾印腳本待判讀｜4 🟡 缺 belt 修後寬螢幕、2D 巡航｜5 ❌ 未開始｜6 ❌ 未開始。**未建立 DONE。本輪我沒有做任何 git commit/push**（注意：外層 run.sh 每輪結束會自己呼叫 push-wip.sh 推到 celestial-wip 分支，那不是我做的）。
+
+**下一步（依序）**
+1. 三支 Boss 傾印腳本：對 backups/index.pre-celestial-scenes.html 跑同一支，比對 `NO_TAG`／`word:""`／`p3Killed:false` 是否原本就這樣（腳本的 ROOT 寫死，複製到 /tmp 改 ROOT 即可）。原本就如此 → 在 STATE 記為「腳本過期、非回歸」；現在才壞 → 修 index.html 或同步腳本（Boss 節奏已改成每階段 1 句＋1 短詞）。
+2. celestial-scenes-verify 補一條「2D cream/space 巡航 ≥10 幀後 active===true 且 errors.count===0」（第 2 輪發現的 2D 退出 bug 目前沒有測試守著）。
+3. 截圖：belt 1920×1080 雙風格、2D 修後巡航；portal-shots 已由本輪 25/25 的執行重生，可用。
+4. Opus 5.6 視覺審查 r1（`claude -p --model claude-opus-5-6`，寫 review/celestial-opus-review-r1.md）→ 修 P0/P1 → Fable 驗收。
+
+**第 3 輪補充（收尾前實測）**：把 `stress-boss-test.cjs` 的 ROOT 改指 backups/index.pre-celestial-scenes.html 跑了一次對照：舊版同樣出現 `boss:P2:core ok:false NO_TAG`（舊版連 P3 也是 NO_TAG，現行版 P3 floater 反而 locked+destroyed）。→ `NO_TAG` 是**腳本原本就有的狀況，不是天體／Boss 節奏改動造成的回歸**。`full-ng-test` 的 `word:""` 與 `test-boss-p2p3` 的 `p3Killed:false` 尚未做同樣對照，下一輪第 1 步只剩這兩支。
