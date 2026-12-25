@@ -24265,8 +24265,9 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
       curriculum:{track:4,need:5,minScore:1,pools:{stage:48,shield:12,core:8,floater:12,finisher:3}},
       boss:{armor:{shift:[10,8.5,7],telegraph:1.2,halfArc:52*Math.PI/180,mult:2,fever:4,spin:-.10},z:34,y:-.45,r:6.9,zPortrait:22,yPortrait:-2.2,rPortrait:7,warnSec:1.4,entrySec:1.3,breakSec:1.2,surgeSec:1.0,chainSec:2.0,
         pulse:{telegraph:1.5,swing:.8,swingSpin:.45,swingStill:.2,strafe:4,shield:4,fever:8,score:150,damage:[6,6,6],suppress:4},
-        // Item I: Tuned for ~60-90s Boss fight (40-60 WPM @ 90% acc), heavyweight long sentences replace tedious short-word grinds; capped difficulty scaling.
-        pace:{p1:18,p2:[22,2,4],p3:[20,2,5],escorts:28,shield:[1,2],core:[2,4],floaters:[2,4],over:.35,maxScale:1.25},
+        // Item I: ~45 s at 50 WPM / 90 % (<= 60 s at 40 WPM), measured by review/boss-duration-sim.cjs. One sentence opens each phase, a short word closes it, the longest sentence is the last strike.
+        pace:{p1:18,p2:[22,2,4],p3:[20,2,5],escorts:28,shield:[1,1],core:[2,2],floaters:[2,2],over:.35,maxScale:1.25,
+          sent:{ime:[6,7],raw:[6,8],imeLast:[7,8],rawLast:[9,11],en:[17,25],enLast:[30,40]}},
         p1:{layers:2,locksPerLayer:2,tagsMax:2,pulseFirst:7,pulseEvery:10,towerEvery:7.5,towerCharge:1.2,towerDamage:3,towerStun:9},
         p2:{need:3,needFast:2,sockets:3,sealSec:1.8},
         p3:{floaters:3,floatersLow:2,tagsMax:3,pulseFrom:6.5,pulseTo:5.2,pulseStep:.3,stacksMax:3,finisherPulse:6.5},
@@ -29826,9 +29827,20 @@ const WEAPONS={
           "the young pilot flies through the clouds",
           "she plays soft music in the bright room"
         ];
-        const useSentence = role === "finisher" || role === "core" || (role === "shield" && b.shield.layers[b.shield.layer]?.done === 0);
+        const GEPT_BOSS_SHORT = [
+          "the cat sleeps all day","we walk to school","birds sing at dawn","he rides a red bike","she likes green tea",
+          "the moon is bright","we play in the park","rain falls on the roof","my dog runs fast","they eat lunch at noon",
+          "open the blue door","a fish swims by","the baby smiles at me","i read a new book","kids fly a kite",
+          "please close the window","the bus comes at nine","our class starts now","you draw a big star","join the game with us",
+          "have a nice day","visit the old town","leave the light on","use a clean cup","zoo animals wake up"
+        ];
+        // One sentence opens the shield and the core; the longest one is the last strike.
+        const last = role === "finisher";
+        const useSentence = last || (role === "core" && b.core.hits === 0) || (role === "shield" && b.shield.layer === 0 && b.shield.layers[0]?.done === 0);
+        const span = C.pace.sent[(g.en ? "en" : g.raw ? "raw" : "ime")+(last ? "Last" : "")];
         if (g.en) {
-          const baseList = useSentence ? GEPT_BOSS_SENTENCES : (pools[role] || pools.shield);
+          const fits = x => x.length >= span[0] && x.length <= span[1];
+          const baseList = useSentence ? (last ? GEPT_BOSS_SENTENCES : GEPT_BOSS_SHORT).filter(fits) : (pools[role] || pools.shield);
           const open = shuffle(baseList).filter(x => !g.enemies.some(e => e.text[0] === x[0]));
           const unused = open.filter(x => !b.used.includes(x)), list = unused.length ? unused : open;
           const text = (b.stats.locks%2===0 && list.find(x => isWeak(g,x))) || list[0];
@@ -29840,12 +29852,17 @@ const WEAPONS={
           const rawSents = topicId === "mix"
             ? Object.values(TOPICS).flatMap(t => t.sentences || [])
             : (TOPICS[topicId]?.sentences || []);
-          const cleanSent = s => String(s || "").replace(/[，。、；：！？「」『』（）s,.!?;:()-—]/g, "");
-          const busy = new Set(g.enemies.map(e => e.text));
-          const maxLen = g.raw ? 10 : 16, minLen = g.raw ? 5 : 8;
-          let sents = [...new Set(rawSents.map(cleanSent))]
-            .map(s => s.length > maxLen ? s.slice(0, maxLen) : s)
-            .filter(s => s.length >= minLen && !busy.has(s) && typable(g, s));
+          const MARKS = /[，。、；：！？「」『』（）\s,.!?;:()\-—]+/;
+          const cleanSent = s => String(s || "").split(MARKS).join("");
+          const busy = new Set(g.enemies.map(e => e.text)), firsts = new Set(g.enemies.map(e => Array.from(e.text)[0]));
+          const [minLen,maxLen] = span;
+          const size = s => Array.from(s).length;
+          const ok = s => size(s) >= minLen && size(s) <= maxLen && !busy.has(s) && typable(g, s);
+          // Whole clauses first (they read as a sentence); a clipped sentence only when a topic has too few.
+          let sents = [...new Set(rawSents.flatMap(s => String(s || "").split(MARKS)))].filter(ok);
+          if (sents.length < 4) sents = sents.concat([...new Set(rawSents.map(cleanSent))].map(s => Array.from(s).slice(0, maxLen).join("")).filter(ok));
+          const apart = sents.filter(s => !firsts.has(Array.from(s)[0]));
+          if (apart.length) sents = apart;
           if (!sents.length) {
             const words = (topicData(topicId)?.words || []).filter(w => typable(g, w));
             for (let i = 0; i + 2 < words.length && sents.length < 12; i += 3) {
@@ -29862,6 +29879,12 @@ const WEAPONS={
         const busy = new Set(g.enemies.map(enemy => enemy.text)), firsts = new Set(g.enemies.map(enemy => Array.from(enemy.text)[0]));
         const usable = list => [...new Set((list || []).map(shape))].filter(text => !busy.has(text) && typable(g,text));
         let list = usable(source);
+        // Short locks follow the chosen topic too, like the sentences above.
+        if (role !== "finisher" && Array.isArray(g.pool)) {
+          const want = role === "core" ? (g.raw ? [3,4] : [2,3]) : [2,2];
+          const topical = usable(shuffle(g.pool.filter(w => typeof w === "string" && Array.from(w).length >= want[0] && Array.from(w).length <= want[1])).slice(0,60));
+          if (topical.length >= 4) list = topical;
+        }
         if (list.length < 2 && role !== "finisher") {
           const want = role === "core" ? [3,4] : [2,2];
           list = list.concat(usable(shuffle(curriculum.terms().filter(term => term.chars.length >= want[0] && term.chars.length <= want[1]).map(term => term.text)).slice(0,40)));
@@ -29888,7 +29911,7 @@ const WEAPONS={
           if (units) enemy.units = units;
           enemy.codes = codes;
         }
-        const isBossSentence = role === "finisher" || role === "core" || (role === "shield" && (g.en ? text.includes(" ") : Array.from(text).length >= 5));
+        const isBossSentence = role === "finisher" || ((role === "core" || role === "shield") && (g.en ? text.includes(" ") : Array.from(text).length >= 5));
         enemy.ng.sentence = isBossSentence;
         enemy.tag.classList.add("ng-lock","ng-lock-"+role);
         if (isBossSentence) {
@@ -30116,7 +30139,8 @@ const WEAPONS={
         core.lockAt = g.time;
         if (!core.lock) { core.killed = true; return; }
         const size = g.raw ? core.lock.codes.length*.55 : Array.from(core.lock.text).length*1.5;
-        core.limit = g.en?Math.max(9,unitsOf(g,core.lock)*tempo(g,b)*1.6):clamp(size*1.6,5,9)+(b.fast ? 3 : 0);
+        const need = unitsOf(g,core.lock)*tempo(g,b)*2+2;      // twice this player's own pace, plus the time to find it
+        core.limit = g.en?Math.max(9,need):Math.max(clamp(size*1.6,5,9),need)+(b.fast ? 3 : 0);
       }
       function tickP2(g,b) {
         const core = b.core, P = C.p2, t = g.time-b.subAt;
