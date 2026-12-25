@@ -2123,6 +2123,13 @@ html[data-art-style="cream"] .cover-topic-bar select {
   letter-spacing: .04em;
 }
 #ng-dodge-hud[hidden] { display: none !important; }
+/* The hull bar (#ng-vitals, <=128px wide) sits centred under the ship on this same row: keep the two
+   buttons either side of it and hang the status pill outside, so its text is never covered. */
+#ng-dodge-hud { gap: 148px; }
+#ng-dodge-hud .dodge-pill { position: absolute !important; left: calc(100% + 8px); top: 50%; transform: translateY(-50%); white-space: nowrap; }
+@media (max-width: 720px) {
+  #ng-dodge-hud .dodge-pill { left: auto; right: 0; top: auto; bottom: calc(100% + 5px); transform: none; min-width: 0; padding: 4px 9px; font-size: 10px; }
+}
 #ng-dodge-hud .dodge-btn {
   min-width: 42px;
   min-height: 34px;
@@ -17255,12 +17262,16 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
       if(planet.visible)occult(destination,planet.scale.x*17.5);
       for (const rock of rocks) if (rock.visible) occult(rock.position,.54);
       for (const ship of ships.values()) occult(ship.root.position,ship.root.scale.x*(ship.aegis ? 2.9 : 1));
-      star.userData.transmission += (exposure-star.userData.transmission)*(1-Math.exp(-dt*14));
+      // One non-finite frame (camera or a ship mid-rebuild) must not latch: the smoothing below feeds on
+      // itself, and a NaN opacity turns every flare sprite into a solid over-exposed quad for good.
+      if(!Number.isFinite(exposure))exposure=0;
+      if(!Number.isFinite(star.userData.transmission))star.userData.transmission=exposure;
+      star.userData.transmission += (exposure-star.userData.transmission)*(1-Math.exp(-Math.max(0,dt||0)*14));
       for (const ray of star.children) {
         const data=ray.userData;
         ray.material.opacity=data.power*star.userData.transmission;
         if (data.distance) {
-          ray.position.set(x*(1-data.distance),y*(1-data.distance),position.z).unproject(camera).sub(origin);
+          if(Number.isFinite(x+y+position.z))ray.position.set(x*(1-data.distance),y*(1-data.distance),position.z).unproject(camera).sub(origin);
         }
       }
     }
