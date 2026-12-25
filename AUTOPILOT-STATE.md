@@ -159,3 +159,25 @@
 4. belt 1920×1080 雙風格截圖 → Opus 5.6 審查 r2（寫 review/celestial-opus-review-r2.md）→ 修完再審到 APPROVE → Fable 驗收寫 review/celestial-scenes-fable-accept.md。
 5. 兩支 Boss 傾印腳本與舊版對照（低優先）。
 - 診斷工具留存：`review/autopilot/probe-b2.cjs`（從 verify 切出的逐幀鏡頭／機身／鎖定艦傾印）。
+
+### 第 6 輪（2026-12-26 03:50 起，Fable 5.2；run.sh 自稱「第 2 輪」，實為累計第 6 輪）
+**開場實測**：celestial-scenes-verify 25/25 PASS、check-integrity PASS、個人姓名 0。本輪做目標 8（注音）＋目標 7（3 分鐘局）。
+
+**目標 8：注音（完成）**
+- 備份 `backups/index.pre-zhuyin.html` → `node review/apply-zhuyin-fixes.cjs index.html`：**high 531 筆全部套用、SKIP 0**（STATE 原寫 518，腳本實際把 medium 項目中 high 的字也算進去，共 531；與 zhuyin-audit.md 第 72 行一致）。
+- 人工確認項：新增 `review/zhuyin-fixes-manual.json`（13 筆：「看看」11 處 → ㄎㄢˋ ㄎㄢ˙，其中 5 句原本沒有覆寫所以是新增覆寫；「尺寸」2 處的尺 → ㄔˇ），用同一支腳本 `--fixes` 套用：**套用 13、SKIP 0**；再跑一次 = 套用 0（冪等）。
+- 逐筆檢查 READ_OVERRIDES 內所有含「看看／尺寸」的句子：20 處、錯 0。check-integrity PASS、姓名 0。
+- 注意：現在重跑原 high 腳本會顯示「已是正確 528、略過 3」——那 3 筆是被人工項進一步改過的句子（原注音比對不上），屬預期。
+
+**目標 7：一局約 3 分鐘、撐不住結束（實作完成，驗證見下）**
+- 基準（改前，`review/run-duration-sim.cjs` 新增的整局 bot 模擬）：40/50/60 WPM 三種模式 **打滿 420 秒都不會死**，Boss 在 88–170 秒才出現。
+- index.html（備份 `backups/index.pre-autopilot-r6-pacer.html`；補丁留存 `review/autopilot/apply-pacer-r6.cjs`＋`pacer-module-r6.js`，**僅供查閱，數值以 index.html 的 CFG.pacer 為準**）新增 NextGen 模組 `pacer`（加入 additions）：
+  - **壓力模型**：P = 場上艦數 × 玩家打完一艦的時間 ÷ 抵達時間；P 隨 u（= 不含喘息的作戰秒數 ÷ 134）由 0.4 平滑升到 1.4+，P>1 開始漏艦。同時扣血倍率 0.5→3→7（撞擊與打錯字都乘；巨像戰中上限 1.5）、回血／護盾折扣 1→0.15、撞擊最小間隔 5→0.8 秒。
+  - **依玩家校準**：玩家速度 = `prefs.ng.pacer.runs`（NextGen 自己的 localStorage 鍵，每模式近 25 局、0.85 遞減加權）與本局實測混合（有 ≥3 局紀錄時歷史權重 120 秒）。NG 場次本來就不寫既有 adaptive:v1，所以另存。
+  - **跨局**：每模式一個 level（−6…12）。本局 ≥192 秒 → +0.5…3；<168 秒 → −0.25…1；<120 秒 → −1…2.5；level 提高壓力（×1.05/級）、扣血（×1.06/級）與起始 u。結算畫面最上方 `#ng-pacer-note`：「本局撐了 m:ss（目標約 3:00）· 下一局難度 ↑ 提高／↓ 放寬／→ 維持」。
+  - **波次喘息**：每 22 秒作戰為一波 → 停止出字、等場上清空 → 喘息 4–5.4 秒（不出字、任何來源不扣血、+3 HP、世界流速降 40%）；只有上方一顆小膠囊「觀景喘息 · 下一波 N」。u ≥ 0.9 之後不再喘息（最後衝刺），巨像擊破後固定喘息一次。喘息時間不計入 u。
+  - **喘息閃躲段**：1 顆（第 3 次喘息起 2 顆）隕石／飛彈，1.15–1.6 秒預告：虛線軌跡、機身旁「◀◀ 閃避／閃避 ▶▶」、對應的觸控閃避鈕外框亮起。命中前 0.3 秒內閃 = 既有完美閃避（+6 HP、+200 分）；0.5 秒內 = 閃過 +50 分；被擦到只扣 3 護盾或 2 HP，且永遠不致命。DOM 繪製，2D/3D、兩種風格共用。
+  - **節奏**：章節時間 ×2（巨像約 95–100 秒登場、約 135–160 秒擊破），最後 20–40 秒是撐不住的階段。
+  - 強制／展示場次（`g.ng.tainted`，即任何 api 強制指令後）pacer 完全不介入，所以 boss-duration-sim、portal 套件的行為不變；`?pacer=0` 或 `api.enter({pacer:false})` 可關閉。
+  - 未做：喘息時「鏡頭拉遠」——只做了放慢（世界流速），沒有動鏡頭 FOV（那段在 simulate() 剛體裡，風險高）。
+- 其他改動點：`filters.damage` 先過 pacer；兩處打錯字扣血改走 `NG.filter("missHp")`；`vitals.heal/addShield` 乘回血折扣；出字條件加 `!g.ng.pacer.hold`；biome 流速乘 calm；`loadPrefs` 白名單加 `ng.pacer`；`api.pacer.{state,last,plan,reset,seed,dodge,rest}`。
