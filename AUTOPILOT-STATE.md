@@ -221,3 +221,44 @@
 2. Opus r3：圖單改用 belt-fx 的 `*-r7wide.png`（不要再給 r4wide）、新的 tag-overlap 兩張、重拍的 boss-sentence 兩張。目標 APPROVE（0 P0、0 P1）。
 3. 值得順手處理的 P2：「觀景喘息 · 下一波 4」語意不明（改成「下一波 4 秒」）；rest-dodge 的 2D／1024 截圖機身旁血條缺席（確認是否刻意）。
 4. Fable 總驗收 → `review/celestial-scenes-fable-accept.md` 寫 VERDICT → 全部達成才建 DONE。
+
+### 第 8 輪（2026-12-26 06:29 起，Fable 5.2；run.sh 自稱「第 4 輪」，實為累計第 8 輪）
+**注意**：本輪期間 box 的系統時鐘多次大幅跳動（06:55 → 07:33 → 12:25 → 15:37，推定是機器被暫停），run.sh 的 08:00 deadline 已過，所以這很可能是本迴圈的最後一輪。下面的時間以 `date` 當下讀數為準。
+
+**開場實測**：celestial-scenes-verify **31/31 PASS、EXIT 0**（3 分 53 秒）；check-integrity PASS；個人姓名 0。
+
+**本輪做的事：修 Opus r2 剩下唯一的真 P1（Boss 長句牌蓋住旁邊字牌）**
+- 新增探針 `review/autopilot/probe-sentence-overlap.cjs`：召喚巨像、虛擬時鐘跑 420 幀，途中鎖定長句牌，逐幀用 getBoundingClientRect 量所有可見字牌兩兩重疊面積。
+- **重現（修前，1280×800 中文 space）**：長句牌在場的 328 幀中 **58 幀**與其他字牌重疊，最大 116×78 px（9005 px²）；非長句字牌之間最大 4711 px²。所以不是 Opus 看到的那一幀碰巧，是真的會發生。
+- **根因有兩個，都在 `layoutBossTags`／`positionFlightPlate`，排版解算本身（plate）沒有錯**：
+  1. Item B「逐幀位移上限」的內插位置沒有做碰撞檢查，字牌可以滑過已放好的牌。只修這個：58 → 28 幀。
+  2. `positionFlightPlate` 的防抖低通（鎖定牌 rate 9、其他 15）讓畫面位置落後 plate；長句牌被鎖定後變高（99 → 184 px）整組重排，兩塊牌各自以不同速率滑向新位置，途中交疊約 0.3 秒。逐幀傾印確認：plate 兩兩不相交，但 DOM 位置落後 60–80 px。
+- **修法（index.html，備份 `backups/index.pre-autopilot-r8-sentence-overlap.html`；補丁留存 `review/autopilot/apply-sentence-overlap-r8.cjs`）**：
+  1. Item B 內插位置若與已放置的牌相交，就不內插、直接用解算出的位置。
+  2. `layoutBossTags` 結尾新增一段：以實際顯示位置（tagX/tagY＋plate 尺寸）兩兩檢查，相交的那一對清掉 `_stab` 直接貼到 plate。只在真的會交疊時才放棄防抖，平常的防抖行為不變。
+- 只動 `layoutBossTags`（Boss 戰專用路徑）；一般波次的 `layoutFlightTags` 沒有改。
+
+**驗證數字（修後）**
+- 探針，1280×800 中文 space：328 幀中 **0 幀重疊**，長句牌 worstArea 0，非長句字牌之間也是 0（修前 58 幀／9005／4711）。
+- `node review/celestial-scenes-verify.cjs`：**31/31 PASS、EXIT 0**（修後在 index.html 上實跑；含文字防抖相關測試，沒有被這次修改打破）。
+- `node check-integrity.cjs`：PASS；個人姓名 0。
+- **沒驗到的**：探針其餘 11 種組合（1024／1920、英文、cream）修後沒有跑完——第二個分頁 `page.goto` 逾時 180 秒（發生在時鐘跳動期間，推定是環境問題，不是遊戲問題；修到一半的版本曾跑完 zh/cream 與 en/space）。portal-variants-verify 本輪沒有重跑。boss-sentence 兩張截圖已由修後的 verify 重生，但我還沒目視。
+- 探針還沒併進 celestial-scenes-verify 當守門測試。
+
+**目標狀態（第 8 輪結束）**
+1 ✅ 31/31｜2 ✅｜3 ✅（portal 套件本輪未重跑）｜4 ✅｜5 ❌ r2 = REQUEST_CHANGES；其 3 個 P1 現在都已處理（1 個真問題本輪修掉、2 個是截圖問題第 7 輪重拍），**還沒送 r3 複審**｜6 ❌ 未開始｜7 ✅（喘息只放慢、未做鏡頭拉遠）｜8 ✅｜9 ✅。
+**未建立 DONE**（目標 5、6 未達成）。本輪我沒有做任何 git commit/push。
+
+**下一步（依序）**
+1. 把探針跑完全部 12 種組合（建議每種組合開新的 browser，避開 goto 逾時），確認都是 0 幀；然後併進 verify 成為「V-I4：Boss 長句在場時任何字牌重疊面積為 0」。
+2. 重跑 portal-variants-verify（本輪改了 Boss 排版路徑）。
+3. 目視重生的 boss-sentence-cream／space，然後 Opus r3：圖單用 belt-fx `*-r7wide.png`、新的 tag-overlap 兩張、新的 boss-sentence 兩張。目標 APPROVE（0 P0、0 P1）。
+4. 順手的 P2：「觀景喘息 · 下一波 4」改成「下一波 4 秒」。
+5. Fable 總驗收 → `review/celestial-scenes-fable-accept.md` 寫 VERDICT → 全部達成才建 DONE。
+
+**第 8 輪續記（時鐘讀數 17:18–17:35）**
+- 探針改成每種組合開新 browser 後 **12 種組合全部跑完：0 幀重疊**（1280×800／1024×768／1920×1080 × 中文／英文 × space／cream，各 328 幀；長句牌與其他字牌、非長句字牌之間都是 0）。上面「沒驗到的」第一項已補齊。
+- 重生的 `boss-sentence-space.png` 已目視：長句牌與「分母」「面積」兩塊字牌各自分開，沒有遮擋。
+- 順手修 r2 的 P2-9：喘息膠囊文字改為「觀景喘息 · 下一波 4 秒」／「BREATHER · NEXT WAVE IN 4s」（index.html 一行）。
+- 全部改動後重跑：`portal-variants-verify` **25/25 PASS、EXIT 0**；`celestial-scenes-verify` **31/31 PASS、EXIT 0**；check-integrity PASS；個人姓名 0。
+- Opus 5.6 r3 複審已送出（38 張：celestial-shots 頂層全部（不含 belt-comet 診斷圖）＋ belt-fx `*-r7wide.png`），結果見本檔下一段或 `review/celestial-opus-review-r3.md`；若該檔不存在＝本輪在 Opus 回覆前被中斷，下一輪直接重送（提示詞在 /tmp/r8/opus-prompt.txt，不保證還在，照本段描述重寫即可）。

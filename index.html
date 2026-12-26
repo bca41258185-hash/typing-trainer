@@ -34974,7 +34974,7 @@ const WEAPONS={
     function layoutBossTags(g,ordered,w,h) {
       const v=g.ng.view.boss,S=g.ng.view.bossScreen;
       const core=v.coreScreen=S?{x:S.x,y:S.y,r:S.r*bossGeo.cage}:{x:w/2,y:h*.4,r:Math.min(w,h)*.1};
-      const {x,y,r}=core,placed=[],leaders=g.ng.view.leaders=[];
+      const {x,y,r}=core,placed=[],shown=[],leaders=g.ng.view.leaders=[];
       const stage=$("flight-stage");
       if(stage.dataset.ngBoss!=="1") stage.dataset.ngBoss="1";
       const fixed=hudZones(g,w,h);
@@ -35065,7 +35065,10 @@ const WEAPONS={
               const ratio = Math.min(1, step / pdist);
               const nx = prev.x + pdx * ratio, ny = prev.y + pdy * ratio;
               const u = (best.right - best.left) / 2, z = (best.bottom - best.top) / 2;
-              best = {x:nx, y:ny, left:nx-u, right:nx+u, top:ny-z, bottom:ny+z};
+              // r8: the eased in-between position was never collision-checked, so a plate could slide
+              // across an already placed one. Ease only through free space, otherwise take the slot directly.
+              if (!placed.some(b => nx+u+3>b.left && nx-u-3<b.right && ny+z+3>b.top && ny-z-3<b.bottom))
+                best = {x:nx, y:ny, left:nx-u, right:nx+u, top:ny-z, bottom:ny+z};
             }
           }
           e._bossSlot = {x:best.x,y:best.y,tx,ty,scale:sc,text:e.text};
@@ -35076,6 +35079,17 @@ const WEAPONS={
         positionFlightPlate(e,best.left,best.top);
         e.dangerMarker.hidden=true;
         if(e.ng) leaders.push({x:a.x,y:a.y,toX:best.x,toY:best.y});
+        shown.push(e);
+      }
+      // r8: positionFlightPlate low-passes the on-screen position, so after a re-slot (e.g. the long-sentence
+      // plate growing when locked) two plates could glide through each other although their slots are disjoint.
+      // Where the displayed rectangles collide, drop the smoothing for that pair and show the solved slots.
+      for(let i=0;i<shown.length;i++) for(let j=i+1;j<shown.length;j++) {
+        const A=shown[i],B=shown[j],p=A.plate,q=B.plate;
+        const al=A.tagX,at=A.tagY,bl=B.tagX,bt=B.tagY;
+        if(al+(p.right-p.left)>bl&&al<bl+(q.right-q.left)&&at+(p.bottom-p.top)>bt&&at<bt+(q.bottom-q.top)) {
+          for(const e of [A,B]) if(e.tagX!==Math.round(e.plate.left)||e.tagY!==Math.round(e.plate.top)) { e._stab=null; positionFlightPlate(e,e.plate.left,e.plate.top); }
+        }
       }
       if(g.phase==="active") layoutFlightInput();
       return true;
@@ -35224,7 +35238,7 @@ const WEAPONS={
         if(!box){box=document.createElement("div");box.id="ng-hazards";box.setAttribute("aria-hidden","true");stage.appendChild(box);}
         hud.hidden=box.hidden=false;
         const left=Math.max(1,Math.ceil(rest.until-g.time));
-        const text=L("觀景喘息 · 下一波 ","BREATHER · NEXT WAVE ")+left;
+        const text=L("觀景喘息 · 下一波 ","BREATHER · NEXT WAVE IN ")+left+L(" 秒","s");
         if(hud.textContent!==text) hud.textContent=text;
         const pt=playerScreenPoint(), W=g.width||stage.clientWidth||1280, H=g.height||stage.clientHeight||720;
         const px=Number.isFinite(pt?.x)?pt.x:W/2, py=Number.isFinite(pt?.y)?pt.y:H*.78;
