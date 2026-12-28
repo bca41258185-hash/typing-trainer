@@ -12618,7 +12618,10 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
   });
   const COMMON_HAN = Array.from(COMMON_HAN_SOURCE).filter(ch => Object.hasOwn(ZHUYIN_DICT,ch));
   const TOPIC_FIELDS = {word:"words", sentence:"sentences", essay:"passages"};
-  const TOPIC_IDS = ["mix",...Object.keys(TOPICS)];
+  // 考試科目：建築六科題庫，與戰役母艦共用同一份內容；exam_all 是六科綜合。
+  const EXAM_ALL = "exam_all";
+  const EXAM_IDS = [EXAM_ALL,...Object.keys(SECTOR_BANK)];
+  const TOPIC_IDS = ["mix",...Object.keys(TOPICS),...EXAM_IDS];
   const MIX_TOPIC = {name:"綜合"};
   const CLAUSE_MARKS = /[，。、；：！？「」『』（）()\s]+/;
   // A reading proofed for a whole sentence also holds for its clauses, which boss locks and law enemies show alone.
@@ -12712,11 +12715,25 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
     bank.name=name;
     bank.sentences=[...ARCH_CONTENT[name],...bank.sentences];
   }
+  Object.assign(READ_OVERRIDES,{
+    "乾縮":["ㄍㄢ","ㄙㄨㄛ"], "乾式工法":["ㄍㄢ","ㄕˋ","ㄍㄨㄥ","ㄈㄚˇ"], "質心":["ㄓˊ","ㄒㄧㄣ"]
+  });
+  const EXAM_TOPICS = {};
+  {
+    // 含算式或英文符號的句子無法用注音輸入，不放進無盡模式。
+    const typable = text => /^[\p{Script=Han}，。、；：！？「」『』（）]+$/u.test(text);
+    const examTopic = (name,banks) => {
+      const sentences = [...new Set(banks.flatMap(bank => bank.sentences))].filter(typable);
+      return {name, words:[...new Set(banks.flatMap(bank => bank.words))], sentences, passages:sentences};
+    };
+    EXAM_TOPICS[EXAM_ALL] = examTopic("建築六科綜合",Object.values(SECTOR_BANK));
+    for (const [name,bank] of Object.entries(SECTOR_BANK)) EXAM_TOPICS[name] = examTopic(name,[bank]);
+  }
   const SEEN_WORD_LIMIT = 1536;
   const MIX_WORDS = new Set(MIX_TOPIC.words);
   const cleanTopic = id => TOPIC_IDS.includes(id) ? id : "mix";
   const lawSubject = () => LAW_SUBJECTS.includes(store.settings.lawSubject) ? store.settings.lawSubject : "all";
-  const topicData = id => SECTOR_BANK[id] ?? ((id === "law_mix" && LAW_SLICES[lawSubject()]) || (TOPICS[cleanTopic(id)] ?? MIX_TOPIC));
+  const topicData = id => EXAM_TOPICS[id] ?? ((id === "law_mix" && LAW_SLICES[lawSubject()]) || (TOPICS[cleanTopic(id)] ?? MIX_TOPIC));
   // Question bags are cached per pool, so each law subject needs its own bag.
   const topicBag = id => id === "law_mix" && lawSubject() !== "all" ? id+"/"+LAW_SUBJECTS.indexOf(lawSubject()) : id;
   const topicCount = id => { const data = topicData(id); return data.sentenceTopic ? data.sentences.length+" 句" : data.words.length+" 詞"; };
@@ -14869,7 +14886,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
     $("settings-endless-difficulty").oninput = event => setEndlessDifficulty(event.target.valueAsNumber);
     {
       const tp = $("settings-topic");
-      tp.innerHTML = TOPIC_IDS.map(topic => { const {name} = topicData(topic); return '<option value="' + topic + '">' + esc(name.split("（")[0]) + ' · ' + topicCount(topic) + '</option>'; }).join("");
+      tp.innerHTML = topicOptions();
       tp.onchange = () => setTopic(tp.value);
     }
     syncEndlessControls();
@@ -15667,12 +15684,16 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
       <option value="all">全部科目</option>${LAW_SUBJECTS.map(subject => `<option value="${subject}">${subject} · ${LAW_ARTICLES[subject].length} 句</option>`).join("")}</select></label>`;
   }
 
+  function topicOptions() {
+    const option = topic => `<option value="${topic}"${topic === store.settings.topic ? " selected" : ""}>${esc(topicData(topic).name.split("（")[0])}${Object.hasOwn(SECTOR_BANK,topic) ? "" : " · "+topicCount(topic)}</option>`;
+    const exam = [...EXAM_IDS,"law_building","law_mix"];
+    return TOPIC_IDS.filter(topic => !exam.includes(topic)).map(option).join("") +
+      `<optgroup label="考試科目">${exam.map(option).join("")}</optgroup>`;
+  }
+
   function topicPicker(id) {
     return `<label class="flight-topic">主題 <select id="${id}" aria-label="主題">
-      ${(id==="brief-topic" && flight.mission.type==="word" ? TOPIC_IDS.concat(ARCH_SECTORS) : TOPIC_IDS).map(topic => {
-        const {name} = topicData(topic);
-        return `<option value="${topic}"${topic === store.settings.topic ? " selected" : ""}>${esc(name.split("（")[0])} · ${topicCount(topic)}</option>`;
-      }).join("")}</select></label>`;
+      ${topicOptions()}</select></label>`;
   }
 
   function showFlightBriefing(index) {
@@ -15690,9 +15711,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
       <p>歷史最佳　${stars ? "★".repeat(stars) : "尚無星級紀錄"}</p>`;
     $("flight-result").hidden = false;
     const picker = $("brief-topic");
-    if (picker) picker.onchange = () => {
-      if(!SECTOR_BANK[picker.value]) setTopic(picker.value);
-    };
+    if (picker) picker.onchange = () => setTopic(picker.value);
   }
 
   function syncFlightDifficulty() {
@@ -15825,14 +15844,14 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
       const picks=[], buttons=[...map.querySelectorAll("button")];
       const nodes=MAP_NODES.map(({kind},i)=>{
         const button=buttons[i], done=button.classList.contains("cleared");
-        const state=done ? "done" : i===recommended ? "open" : "locked";
-        const color=done ? 0xffbd54 : state==="open" ? 0x31f5ff : 0x8398b3;
+        const state=done ? "done" : i===recommended ? "open" : "ready";
+        const color=done ? 0xffbd54 : state==="open" ? 0x31f5ff : 0x8fc4ea;
         const station=["station","gate","citadel","ark","bastion","hive"].includes(kind);
         const group=new T.Group(), body=new T.Group();
         group.add(body); scene.add(group);
         const mat=keep(new T.MeshStandardMaterial({
-          color:state==="locked" ? 0x353e52 : color,metalness:station ? .6 : .19,roughness:station ? .35 : .72,
-          emissive:color,emissiveIntensity:done ? .19 : .015,...(station ? {} : {map:rock,bumpMap:rock,bumpScale:.065})
+          color,metalness:station ? .6 : .19,roughness:station ? .35 : .72,
+          emissive:color,emissiveIntensity:done ? .19 : .1,...(station ? {} : {map:rock,bumpMap:rock,bumpScale:.065})
         }));
         const trim=basic(color);
         if(station){
@@ -15881,7 +15900,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
       map.className="atlas";
       map.replaceChildren(canvas,...buttons);
       map.insertAdjacentHTML("beforeend",'<div class="map-tip" role="tooltip" hidden></div><div class="chart-key">拖曳或滾動探索航道　↓</div>');
-      map.parentElement.querySelector(".map-legend").innerHTML='<b>★ 已完成</b>　<em>◎ 可挑戰</em>　◌ 鎖定';
+      map.parentElement.querySelector(".map-legend").innerHTML='<b>★ 已完成</b>　<em>◎ 建議下一關</em>　○ 可挑戰';
       const tip=map.querySelector(".map-tip");
       let w,h,depth,row,pan=0,side=0,press,hover=-1,travel,lastTime=0,time=0;
       const clamp=(a,n,b)=>Math.max(a,Math.min(b,n));
@@ -15920,15 +15939,14 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
         nodes[hover]?.button.classList.remove("lit");
         hover=i;
         tip.hidden=i<0;
-        canvas.style.cursor=i<0 ? "grab" : nodes[i].state==="locked" ? "help" : "pointer";
+        canvas.style.cursor=i<0 ? "grab" : "pointer";
         if(i>=0){
           nodes[i].button.classList.add("lit");
-          tip.textContent=MISSIONS[i].title+" · "+(nodes[i].state==="locked" ? "完成前一關解鎖" : "查看簡報");
+          tip.textContent=MISSIONS[i].title+" · 查看簡報";
         }
       }
       function visit(i){
         if(travel) return;
-        if(nodes[i].state==="locked"){highlight(i);return}
         if(motionReduced.matches) return navigateFlight("brief/"+i);
         highlight(-1);
         travel={i,start:performance.now(),from:camera.position.clone()};
@@ -15937,8 +15955,6 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
       nodes.forEach(({button,state},i)=>{
         button.removeAttribute("style");
         button.dataset.state=state;
-        button.setAttribute("aria-disabled",String(state==="locked"));
-        if(state==="locked") button.setAttribute("aria-label",MAP_NODES[i].name+" · "+MISSIONS[i].title+" · 鎖定");
         button.querySelector(".node-name").dataset.index=String(i+1).padStart(2,"0");
         button.onfocus=()=>{
           side=0; pan=Math.floor(i/3)*row-h*.32; constrain(); highlight(i);
@@ -15991,8 +16007,8 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
         nodes.forEach(({group,body,mat,button,state,orbit,halo},i)=>{
           const hot=i===hover, open=state==="open";
           body.rotation.y=time*.19+i;
-          mat.emissiveIntensity=hot ? .5 : open ? .24+.14*pulse : state==="done" ? .18 : .012;
-          halo.material.opacity=hot ? .85 : open ? .64+.18*pulse : state==="done" ? .41 : .09;
+          mat.emissiveIntensity=hot ? .5 : open ? .24+.14*pulse : state==="done" ? .18 : .1;
+          halo.material.opacity=hot ? .85 : open ? .64+.18*pulse : state==="done" ? .41 : .26;
           orbit.visible=open || hot; orbit.scale.setScalar(1.52+.08*pulse);
           v.copy(group.position).project(camera);
           const x=(1+v.x)*w/2, y=(1-v.y)*h/2;
@@ -17583,15 +17599,13 @@ score 算盤蛛 近期戰役分數突破先前紀錄 記分小助手 積分獵�
     for(const key in feedback) feedback[key]=0;
     clearFlightFeedback();
     const lessonIndex = MISSIONS.indexOf(mission);
-    const requested=checkpoint?.state?.topic ?? $("brief-topic")?.value;
-    const sector=lessonIndex===13 && Object.hasOwn(SECTOR_BANK,requested) ? requested : null;
     if (!demo) flightHash(mission.run ? "clinic" : mission.endless ? "endless" : "brief/" + lessonIndex);
     Object.assign(g, {
       clinicRound:demo || mission.kind==="en" ? null : clinicRound(),
       phase:"active", mission, demo, warpAt:demo || checkpoint ? null : performance.now(), returnPanel:mission.run ? "clinic" : mission.quick ? "bridge" : mission.endless ? "endless" : "map",
       difficulty:demo ? DIFFICULTIES.standard : DIFFICULTIES[store.settings.flightDifficulty], en:mission.kind==="en",lang:mission.kind==="en"?"en":mission.kind==="raw"?"zy":"zh",raw:mission.kind === "raw",
       tutorial:lessonIndex >= 0 && lessonIndex < 6, lessonIndex,
-      topic:sector ?? cleanTopic(checkpoint?.state?.topic ?? store.settings.topic),
+      topic:cleanTopic(checkpoint?.state?.topic ?? store.settings.topic),
       hanKeys:mission.endless && mission.kind === "raw" && mission.type !== "weak-keys",
       battleshipAt:12, bossKills:0, lastJudgment:"", lastDamageAt:null, hudAt:0, warningUntil:0, cruiserBudget:lessonIndex >= 3 && lessonIndex <= 6 ? .65 : .5, lastFrame:0, speed:1.55, slowUntil:0, debrisTime:0,
       boss:mission.kind === "boss", passage:["passage","boss"].includes(mission.kind),
@@ -32249,6 +32263,8 @@ const WEAPONS={
         }
         return bank;
       }
+      const examSubject = () => Object.hasOwn(SECTOR_BANK,store.settings.topic) ? store.settings.topic : null;
+      const topicTerms = () => examSubject() ? terms().filter(term => term.subject === examSubject()) : terms();
       function profile(mode,live={}) {
         const kind = mode === "raw" ? "raw" : "ime";
         const valid = token => kind === "raw" ? clinicKeys.includes(token) : /^\p{Script=Han}$/u.test(token) && Object.hasOwn(ZHUYIN_DICT,token);
@@ -32304,7 +32320,7 @@ const WEAPONS={
         const max = Math.max(...profileData.keys.map(entry => entry.score),.01);
         const weight = new Map(profileData.keys.map(entry => [entry.token,entry.score/max]));
         const bias = CHAPTERS[chapterId-1].subjects;
-        return terms().map(term => {
+        return topicTerms().map(term => {
           const tokens = profileData.mode === "raw" ? term.symbols : term.chars;
           const density = tokens.reduce((sum,token) => sum+(weight.get(token) || 0),0)/Math.sqrt(tokens.length);
           const subject = (term.subject === LAW_SUBJECT ? 1.5 : 1)*(bias.includes(term.subject) ? 1.3 : 1);
@@ -32339,7 +32355,7 @@ const WEAPONS={
           return out;
         };
         const weakFirst = ranked.concat(shuffle(list.filter(item => !item.density)));
-        const law = weakFirst.filter(item => item.term.subject === LAW_SUBJECT);
+        const law = weakFirst.filter(item => item.term.subject === (examSubject() ?? LAW_SUBJECT));
         return {
           stage,
           shield:pick(weakFirst,N.shield,term => term.chars.length <= 3),
@@ -32350,7 +32366,7 @@ const WEAPONS={
       }
       function finishers(limit) {
         const out = [];
-        for (const line of shuffle(ARCH_CONTENT[LAW_SUBJECT] || [])) {
+        for (const line of shuffle(examSubject() ? topicData(examSubject()).sentences : ARCH_CONTENT[LAW_SUBJECT] || [])) {
           for (const piece of String(line).split(/[，。、；：！？「」（）\s]/)) {
             const chars = Array.from(piece);
             if (chars.length >= 6 && chars.length <= 10 && chars.every(ch => Object.hasOwn(ZHUYIN_DICT,ch)) && !out.includes(piece)) out.push(piece);
@@ -32514,7 +32530,7 @@ const WEAPONS={
             done:round.track[token].done,hits:round.track[token].hits,misses:round.track[token].misses}])),
           order:round.order.slice(),cleared:round.cleared,total:round.total};
       }
-      return {id:"curriculum",start,tick,stop() {},apply,onKey,toggle,plan,snapshot,profile,terms,symbolsOf};
+      return {id:"curriculum",start,tick,stop() {},apply,onKey,toggle,plan,snapshot,profile,terms,topicTerms,symbolsOf};
     })();
 
     /* ================= ChapterDirector ================= */
@@ -33127,7 +33143,7 @@ const WEAPONS={
           }
           if(!text) return {ok:false,reason:"no-word"};
         }
-        for(const term of g.en||text?[]:shuffle(curriculum.terms())) {
+        for(const term of g.en||text?[]:shuffle(curriculum.topicTerms())) {
           const word=g.raw?term.chars[0]:term.text;
           if(!word || !boss.typable(g,word) || boss.isWeak(g,word)) continue;
           const keys=g.raw?boss.codesOf(word).codes:term.chars;
@@ -37316,7 +37332,7 @@ const WEAPONS={
         }
         if (list.length < 2 && role !== "finisher") {
           const want = role === "core" ? [3,4] : [2,2];
-          list = list.concat(usable(shuffle(curriculum.terms().filter(term => term.chars.length >= want[0] && term.chars.length <= want[1]).map(term => term.text)).slice(0,40)));
+          list = list.concat(usable(shuffle(curriculum.topicTerms().filter(term => term.chars.length >= want[0] && term.chars.length <= want[1]).map(term => term.text)).slice(0,40)));
         }
         if (!list.length && role === "finisher") list = usable(["建築物之耐震設計","都市計畫容積管制","無障礙通路之設置"]).concat(usable(pools.core));
         // Key by key a long clause runs past thirty strokes: keep the last lock near one breath.
@@ -41771,7 +41787,7 @@ const WEAPONS={
         const targets=[...boost,...clinicLink.snapshot(g).tokens.map(t=>t.x),
           ...round.profile.keys.filter(k=>k.source!=="default").map(k=>k.token)];
         const lawWeak=!g.en && !!TOPICS[store.settings.topic]?.sentenceTopic;
-        const terms=lawWeak?shuffle(topicData(store.settings.topic).sentences||[]).slice(0,80).map(sent=>{const chars=Array.from(sent);const piece=g.raw?chars[Math.floor(Math.random()*chars.length)]:chars.slice(0,Math.min(chars.length,2+Math.floor(Math.random()*2))).join("");return {text:piece,chars:Array.from(piece),subject:LAW_SUBJECT};}):shuffle(curriculum.terms()),subjects=CHAPTERS[g.ng.chapter.id-1].subjects;
+        const terms=lawWeak?shuffle(topicData(store.settings.topic).sentences||[]).slice(0,80).map(sent=>{const chars=Array.from(sent);const piece=g.raw?chars[Math.floor(Math.random()*chars.length)]:chars.slice(0,Math.min(chars.length,2+Math.floor(Math.random()*2))).join("");return {text:piece,chars:Array.from(piece),subject:LAW_SUBJECT};}):shuffle(curriculum.topicTerms()),subjects=CHAPTERS[g.ng.chapter.id-1].subjects;
         const busy=new Set(g.enemies.map(e=>g.raw?e.codes?.[e.rawOffset]:e.text[e.progress]));
         let best=null;
         for(const term of terms) {
