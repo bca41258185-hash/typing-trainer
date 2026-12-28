@@ -2637,7 +2637,7 @@ html[data-art-style=cream] .en-word .en-ch.cur{background:#c8f1f6;box-shadow:ins
 .cover-setup label.cs-row { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:8px; margin:0; font-weight:600; }
 .cover-setup select { width:100%; min-width:0; min-height:34px; padding:3px 8px; border-radius:8px; font-size:13px; cursor:pointer;
   border:1px solid rgba(101,235,255,.45); background:rgba(8,18,36,.92); color:#f4fbff; }
-.cover-setup .cover-topic-bar { display:block; margin:0; padding:0; border:0; background:none; box-shadow:none; }
+.cover-setup .cover-topic-bar { display:grid; gap:inherit; margin:0; padding:0; border:0; background:none; box-shadow:none; }
 .cover-setup .cover-topic-bar label { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:8px; }
 .cover-setup .cover-topic-bar select { min-height:34px; }
 .cover-setup label.cs-check { display:flex; align-items:center; gap:8px; margin:0; min-height:30px; font-weight:600; cursor:pointer; }
@@ -2675,6 +2675,7 @@ html[data-art-style="cream"] .cover-setup .cs-diff input, html[data-art-style="c
 }
 @media(max-height:500px) {
   .cover-setup { left:1.5%; top:8%; width:27%; gap:4px; padding:6px 8px; font-size:11.5px; }
+  .cover-setup .cs-diff small { display:none; }
   .cover-setup select, .cover-setup .cover-topic-bar select { min-height:28px; font-size:12px; }
   #view-game[data-home=true] .launch-deck .telemetry { top:calc(50% + 26px); }
 }
@@ -3007,6 +3008,7 @@ html[data-art-style="cream"] .cover-setup .cs-diff input, html[data-art-style="c
   /* ==== §CONTENT ==== */
   /* R24:CONTENT:BEGIN */
 const ZHUYIN_GEN = {
+"罷":"ㄅㄚˋ","嚴":"ㄧㄢˊ","賃":"ㄌㄧㄣˋ","攬":"ㄌㄢˇ","刑":"ㄒㄧㄥˊ","犯":"ㄈㄢˋ","罪":"ㄗㄨㄟˋ","遂":"ㄙㄨㄟˋ","鑒":"ㄐㄧㄢˋ","抒":"ㄕㄨ","譬":"ㄆㄧˋ","喻":"ㄩˋ","襯":"ㄔㄣˋ","誇":"ㄎㄨㄚ","荀":"ㄒㄩㄣˊ","駢":"ㄆㄧㄢˊ","儒":"ㄖㄨˊ","綢":"ㄔㄡˊ","繆":"ㄇㄡˊ","賅":"ㄍㄞ","鞠":"ㄐㄩˊ","躬":"ㄍㄨㄥ","瘁":"ㄘㄨㄟˋ","扼":"ㄜˋ","掌":"ㄓㄤˇ","握":"ㄨㄛˋ",
 "瞻":"ㄓㄢ","蓋":"ㄍㄞˋ","樑":"ㄌㄧㄤˊ","娛":"ㄩˊ","竈":"ㄗㄠˋ","瞭":"ㄌㄧㄠˋ","賠":"ㄆㄟˊ","償":"ㄔㄤˊ","妨":"ㄈㄤˊ","頹":"ㄊㄨㄟˊ","朽":"ㄒㄧㄡˇ","虞":"ㄩˊ","穎":"ㄧㄥˇ","幢":"ㄔㄨㄤˊ","替":"ㄊㄧˋ","括":"ㄎㄨㄛˋ","迅":"ㄒㄩㄣˋ","寧":"ㄋㄧㄥˊ","諧":"ㄒㄧㄝˊ","僱":"ㄍㄨˋ","傭":"ㄩㄥ","兼":"ㄐㄧㄢ","繳":"ㄐㄧㄠˇ","鑑":"ㄐㄧㄢˋ","焰":"ㄧㄢˋ","遴":"ㄌㄧㄣˊ","毀":"ㄏㄨㄟˇ","甦":"ㄙㄨ","桶":"ㄊㄨㄥˇ","瓦":"ㄨㄚˇ","灑":"ㄙㄚˇ","浦":"ㄆㄨˇ","厘":"ㄌㄧˊ","逃":"ㄊㄠˊ","搶":"ㄑㄧㄤˇ","予":"ㄩˇ","傢":"ㄐㄧㄚ","噸":"ㄉㄨㄣˋ","斤":"ㄐㄧㄣ","杆":"ㄍㄢ","隆":"ㄌㄨㄥˊ","崩":"ㄅㄥ","塌":"ㄊㄚ","殊":"ㄕㄨ","酌":"ㄓㄨㄛˊ","誠":"ㄔㄥˊ","奪":"ㄉㄨㄛˊ","俗":"ㄙㄨˊ","逾":"ㄩˊ","訟":"ㄙㄨㄥˋ","謂":"ㄨㄟˋ","懲":"ㄔㄥˊ","刪":"ㄕㄢ","脅":"ㄒㄧㄝˊ","競":"ㄐㄧㄥˋ","甘":"ㄍㄢ","尊":"ㄗㄨㄣ","激":"ㄐㄧ","薪":"ㄒㄧㄣ","頸":"ㄐㄧㄥˇ","懂":"ㄉㄨㄥˇ","扮":"ㄅㄢˋ","婉":"ㄨㄢˇ","拒":"ㄐㄩˋ","夠":"ㄍㄡˋ","糊":"ㄏㄨˊ","疊":"ㄉㄧㄝˊ",
 暢:"ㄔㄤˋ",
 忍:"ㄖㄣˇ",
@@ -12618,12 +12620,100 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
   });
   const COMMON_HAN = Array.from(COMMON_HAN_SOURCE).filter(ch => Object.hasOwn(ZHUYIN_DICT,ch));
   const TOPIC_FIELDS = {word:"words", sentence:"sentences", essay:"passages"};
-  // 考試科目：建築六科題庫，與戰役母艦共用同一份內容；exam_all 是六科綜合。
-  const EXAM_ALL = "exam_all";
-  const EXAM_IDS = [EXAM_ALL,...Object.keys(SECTOR_BANK)];
-  const TOPIC_IDS = ["mix",...Object.keys(TOPICS),...EXAM_IDS];
+  // 主題分三大類：一般、建築師考試、高考建築工程。考試科目依正式應試科目命名；
+  // 建築師各科的 id 沿用戰役母艦題庫（SECTOR_BANK）的鍵。
+  const ARCHITECT_SUBJECTS = {"建築設計與計畫":"建築計畫與設計","敷地計畫與都市設計":"敷地計畫與都市設計","營建法規":"營建法規與實務",
+    "建築結構":"建築結構","施工與構造":"建築構造與施工","建築環境控制":"建築環境控制"};
+  // 高考六科＝該科法條，加上內容相同的建築題庫（banks）或普通科目題庫（own）。
+  const CIVIL_SUBJECTS = {
+    gk_admin:{name:"建管行政與法規",banks:["營建法規"]},
+    gk_env:{name:"建築環境控制",banks:["建築環境控制"]},
+    gk_struct:{name:"建築營造與結構系統",banks:["建築結構","施工與構造"]},
+    gk_design:{name:"建築設計",banks:["建築設計與計畫","敷地計畫與都市設計"]},
+    gk_law:{name:"法學知識與英文",label:"法學知識",banks:[],own:"law"},
+    gk_chinese:{name:"國文",banks:[],own:"chinese"}
+  };
+  const TOPIC_GROUPS = [
+    {id:"general",name:"一般",label:"主題",topics:["mix",...Object.keys(TOPICS).filter(id => !["law_building","law_mix"].includes(id))]},
+    {id:"architect",name:"建築師考試",label:"科目",topics:["exam_all",...Object.keys(ARCHITECT_SUBJECTS),"law_building"]},
+    {id:"civil",name:"高考建築工程",label:"科目",topics:["gk_all",...Object.keys(CIVIL_SUBJECTS),"law_mix"]}
+  ];
+  const topicGroup = id => TOPIC_GROUPS.find(group => group.topics.includes(id)) ?? TOPIC_GROUPS[0];
+  const TOPIC_IDS = ["mix",...Object.keys(TOPICS),...TOPIC_GROUPS.slice(1).flatMap(group => group.topics).filter(id => !Object.hasOwn(TOPICS,id))];
   const MIX_TOPIC = {name:"綜合"};
   const CLAUSE_MARKS = /[，。、；：！？「」『』（）()\s]+/;
+  // 高考普通科目：法學知識與國文（公文、寫作、國學常識與成語）。
+  const CIVIL_BANK = {
+    law:{words:[
+      "憲法","法律","命令","條約","法源","法理","判例","判決","裁定","解釋","釋憲","憲法法庭",
+      "大法官","基本權利","平等權","自由權","生存權","工作權","財產權","受益權","參政權","選舉權","罷免權","創制權",
+      "複決權","訴訟權","人身自由","言論自由","宗教自由","集會自由","結社自由","隱私權","人性尊嚴","比例原則","平等原則","明確性",
+      "法律保留","法律優位","信賴保護","誠信原則","正當程序","權力分立","總統","行政院","立法院","司法院","考試院","監察院",
+      "地方制度","地方自治","自治條例","自治規則","法規命令","行政規則","行政處分","行政契約","行政指導","行政計畫","行政裁量","行政罰",
+      "行政執行","聽證","陳述意見","送達","公告","附款","撤銷","廢止","無效","訴願","訴願書","行政訴訟",
+      "撤銷訴訟","確認訴訟","給付訴訟","國家賠償","損失補償","公務員","公權力","民法","權利能力","行為能力","成年人","法人",
+      "自然人","代理","意思表示","契約","買賣","租賃","承攬","委任","債權","債務","物權","所有權",
+      "地上權","抵押權","占有","共有","侵權行為","損害賠償","消滅時效","繼承","遺囑","刑法","犯罪","故意",
+      "過失","未遂","正當防衛","緊急避難","刑罰","緩刑","假釋","罪刑法定","原告","被告","證據","上訴",
+      "抗告","勞動契約","性別平等","消費者","著作權","專利權","商標權","個人資料","資訊公開"
+    ]},
+    chinese:{words:[
+      "公文","簽呈","書函","公告","主旨","說明","擬辦","辦法","正本","副本","受文者","發文日期",
+      "發文字號","速別","密等","附件","檔號","承辦人","會辦","核示","鑒核","查照","照辦","轉知",
+      "備查","函覆","檢送","檢陳","惠請","敬請","敬陳","謹陳","茲因","依據","奉核","週知",
+      "論說文","記敘文","抒情文","應用文","題旨","立意","取材","結構","段落","起承轉合","破題","論點",
+      "論據","論證","引用","譬喻","擬人","排比","對偶","映襯","設問","層遞","誇飾","轉化",
+      "借代","雙關","頂真","倒裝","閱讀測驗","文意","字形","字音","詞義","成語","文言文","白話文",
+      "詩經","楚辭","論語","孟子","莊子","荀子","史記","漢書","唐詩","宋詞","元曲","古文",
+      "駢文","絕句","律詩","儒家","道家","法家","墨家","未雨綢繆","防微杜漸","集思廣益","因地制宜","與時俱進",
+      "腳踏實地","持之以恆","精益求精","見微知著","實事求是","言簡意賅","按部就班","循序漸進","以身作則","群策群力","同舟共濟","當仁不讓",
+      "公而忘私","鞠躬盡瘁","飲水思源","居安思危"
+    ],sentences:[
+      "檢送本次工程協調會議紀錄一份，請各單位依決議事項辦理。",
+      "有關校舍耐震補強工程一案，請於本月底前提送執行進度。",
+      "為提升公共建築的使用安全，請貴單位配合辦理現場檢查。",
+      "本案經現場勘查完成，相關照片與說明資料一併附上供參。",
+      "請承辦人員先確認公文主旨，再依序整理說明與擬辦事項。",
+      "受文者收到來函以後，應依照期限答覆並留存完整的紀錄。",
+      "撰寫公文的時候，主旨應簡明扼要，說明則要交代事情緣由。",
+      "簽呈送出以前，承辦人應檢查附件是否齊全並核對引用依據。",
+      "寫作論說文時，先提出清楚的論點，再用具體事例加以支持。",
+      "文章開頭能點明題旨，讀者便容易掌握全文想要表達的方向。",
+      "引用古人名言之後，還要說明它與題目的關係才有說服力。",
+      "結尾可以回應開頭的觀點，使整篇文章前後呼應而且完整。",
+      "閱讀文言文時，先找出句子的主語，再推敲虛詞的語氣作用。",
+      "孔子重視學習與思考並行，提醒後人不可只偏重其中一面。",
+      "孟子主張以民為本，認為執政者應先安定人民的日常生活。",
+      "荀子強調後天學習的力量，認為不斷累積才能成就學問。",
+      "莊子常用寓言說明道理，引導讀者換個角度看待眼前得失。",
+      "司馬遷撰寫史記時，藉由人物的選擇呈現時代的興衰變化。",
+      "公務人員面對民眾陳情時，應耐心傾聽並且說明處理程序。",
+      "推動公共政策之前，機關應廣泛徵詢意見並評估可能影響。",
+      "城市治理不能只看眼前成果，也要顧及下一代的生活環境。",
+      "面對反覆出現的問題，團隊應找出原因而不是急著究責。",
+      "遇到困難的時候，能虛心請教他人往往比獨自摸索更有效。",
+      "一座城市的溫度，常常藏在街角的座椅與樹蔭的細節之中。"
+    ]}
+  };
+  Object.assign(READ_OVERRIDES,{
+    "正當程序":["ㄓㄥˋ","ㄉㄤˋ","ㄔㄥˊ","ㄒㄩˋ"],
+    "行政裁量":["ㄒㄧㄥˊ","ㄓㄥˋ","ㄘㄞˊ","ㄌㄧㄤˊ"],
+    "給付訴訟":["ㄐㄧˇ","ㄈㄨˋ","ㄙㄨˋ","ㄙㄨㄥˋ"],
+    "意思表示":["ㄧˋ","ㄙ˙","ㄅㄧㄠˇ","ㄕˋ"],
+    "正當防衛":["ㄓㄥˋ","ㄉㄤˋ","ㄈㄤˊ","ㄨㄟˋ"],
+    "緊急避難":["ㄐㄧㄣˇ","ㄐㄧˊ","ㄅㄧˋ","ㄋㄢˋ"],
+    "應用文":["ㄧㄥˋ","ㄩㄥˋ","ㄨㄣˊ"],
+    "有關校舍耐震補強工程一案，請於本月底前提送執行進度。":["ㄧㄡˇ","ㄍㄨㄢ","ㄒㄧㄠˋ","ㄕㄜˋ","ㄋㄞˋ","ㄓㄣˋ","ㄅㄨˇ","ㄑㄧㄤˊ","ㄍㄨㄥ","ㄔㄥˊ","ㄧ","ㄢˋ","","ㄑㄧㄥˇ","ㄩˊ","ㄅㄣˇ","ㄩㄝˋ","ㄉㄧˇ","ㄑㄧㄢˊ","ㄊㄧˊ","ㄙㄨㄥˋ","ㄓˊ","ㄒㄧㄥˊ","ㄐㄧㄣˋ","ㄉㄨˋ",""],
+    "為提升公共建築的使用安全，請貴單位配合辦理現場檢查。":["ㄨㄟˊ","ㄊㄧˊ","ㄕㄥ","ㄍㄨㄥ","ㄍㄨㄥˋ","ㄐㄧㄢˋ","ㄓㄨˊ","ㄉㄜ˙","ㄕˇ","ㄩㄥˋ","ㄢ","ㄑㄩㄢˊ","","ㄑㄧㄥˇ","ㄍㄨㄟˋ","ㄉㄢ","ㄨㄟˋ","ㄆㄟˋ","ㄏㄜˊ","ㄅㄢˋ","ㄌㄧˇ","ㄒㄧㄢˋ","ㄔㄤˊ","ㄐㄧㄢˇ","ㄔㄚˊ",""],
+    "本案經現場勘查完成，相關照片與說明資料一併附上供參。":["ㄅㄣˇ","ㄢˋ","ㄐㄧㄥ","ㄒㄧㄢˋ","ㄔㄤˊ","ㄎㄢ","ㄔㄚˊ","ㄨㄢˊ","ㄔㄥˊ","","ㄒㄧㄤ","ㄍㄨㄢ","ㄓㄠˋ","ㄆㄧㄢˋ","ㄩˇ","ㄕㄨㄛ","ㄇㄧㄥˊ","ㄗ","ㄌㄧㄠˋ","ㄧ","ㄅㄧㄥˋ","ㄈㄨˋ","ㄕㄤˋ","ㄍㄨㄥ","ㄘㄢ",""],
+    "結尾可以回應開頭的觀點，使整篇文章前後呼應而且完整。":["ㄐㄧㄝˊ","ㄨㄟˇ","ㄎㄜˇ","ㄧˇ","ㄏㄨㄟˊ","ㄧㄥˋ","ㄎㄞ","ㄊㄡˊ","ㄉㄜ˙","ㄍㄨㄢ","ㄉㄧㄢˇ","","ㄕˇ","ㄓㄥˇ","ㄆㄧㄢ","ㄨㄣˊ","ㄓㄤ","ㄑㄧㄢˊ","ㄏㄡˋ","ㄏㄨ","ㄧㄥˋ","ㄦˊ","ㄑㄧㄝˇ","ㄨㄢˊ","ㄓㄥˇ",""],
+    "閱讀文言文時，先找出句子的主語，再推敲虛詞的語氣作用。":["ㄩㄝˋ","ㄉㄨˊ","ㄨㄣˊ","ㄧㄢˊ","ㄨㄣˊ","ㄕˊ","","ㄒㄧㄢ","ㄓㄠˇ","ㄔㄨ","ㄐㄩˋ","ㄗ˙","ㄉㄜ˙","ㄓㄨˇ","ㄩˇ","","ㄗㄞˋ","ㄊㄨㄟ","ㄑㄧㄠ","ㄒㄩ","ㄘˊ","ㄉㄜ˙","ㄩˇ","ㄑㄧˋ","ㄗㄨㄛˋ","ㄩㄥˋ",""],
+    "荀子強調後天學習的力量，認為不斷累積才能成就學問。":["ㄒㄩㄣˊ","ㄗˇ","ㄑㄧㄤˊ","ㄉㄧㄠˋ","ㄏㄡˋ","ㄊㄧㄢ","ㄒㄩㄝˊ","ㄒㄧˊ","ㄉㄜ˙","ㄌㄧˋ","ㄌㄧㄤˋ","","ㄖㄣˋ","ㄨㄟˊ","ㄅㄨˋ","ㄉㄨㄢˋ","ㄌㄟˇ","ㄐㄧ","ㄘㄞˊ","ㄋㄥˊ","ㄔㄥˊ","ㄐㄧㄡˋ","ㄒㄩㄝˊ","ㄨㄣˋ",""],
+    "公務人員面對民眾陳情時，應耐心傾聽並且說明處理程序。":["ㄍㄨㄥ","ㄨˋ","ㄖㄣˊ","ㄩㄢˊ","ㄇㄧㄢˋ","ㄉㄨㄟˋ","ㄇㄧㄣˊ","ㄓㄨㄥˋ","ㄔㄣˊ","ㄑㄧㄥˊ","ㄕˊ","","ㄧㄥ","ㄋㄞˋ","ㄒㄧㄣ","ㄑㄧㄥ","ㄊㄧㄥ","ㄅㄧㄥˋ","ㄑㄧㄝˇ","ㄕㄨㄛ","ㄇㄧㄥˊ","ㄔㄨˇ","ㄌㄧˇ","ㄔㄥˊ","ㄒㄩˋ",""],
+    "面對反覆出現的問題，團隊應找出原因而不是急著究責。":["ㄇㄧㄢˋ","ㄉㄨㄟˋ","ㄈㄢˇ","ㄈㄨˋ","ㄔㄨ","ㄒㄧㄢˋ","ㄉㄜ˙","ㄨㄣˋ","ㄊㄧˊ","","ㄊㄨㄢˊ","ㄉㄨㄟˋ","ㄧㄥ","ㄓㄠˇ","ㄔㄨ","ㄩㄢˊ","ㄧㄣ","ㄦˊ","ㄅㄨˋ","ㄕˋ","ㄐㄧˊ","ㄓㄜ˙","ㄐㄧㄡˋ","ㄗㄜˊ",""],
+    "遇到困難的時候，能虛心請教他人往往比獨自摸索更有效。":["ㄩˋ","ㄉㄠˋ","ㄎㄨㄣˋ","ㄋㄢ˙","ㄉㄜ˙","ㄕˊ","ㄏㄡˋ","","ㄋㄥˊ","ㄒㄩ","ㄒㄧㄣ","ㄑㄧㄥˇ","ㄐㄧㄠˋ","ㄊㄚ","ㄖㄣˊ","ㄨㄤˇ","ㄨㄤˇ","ㄅㄧˇ","ㄉㄨˊ","ㄗˋ","ㄇㄛ","ㄙㄨㄛˇ","ㄍㄥˋ","ㄧㄡˇ","ㄒㄧㄠˋ",""],
+    "現場":["ㄒㄧㄢˋ","ㄔㄤˊ"]
+  });
   // A reading proofed for a whole sentence also holds for its clauses, which boss locks and law enemies show alone.
   for (const [text,readings] of Object.entries(READ_OVERRIDES)) {
     let from = 0;
@@ -12726,8 +12816,13 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
       const sentences = [...new Set(banks.flatMap(bank => bank.sentences))].filter(typable);
       return {name, words:[...new Set(banks.flatMap(bank => bank.words))], sentences, passages:sentences};
     };
-    EXAM_TOPICS[EXAM_ALL] = examTopic("建築六科綜合",Object.values(SECTOR_BANK));
-    for (const [name,bank] of Object.entries(SECTOR_BANK)) EXAM_TOPICS[name] = examTopic(name,[bank]);
+    for (const [id,name] of Object.entries(ARCHITECT_SUBJECTS)) EXAM_TOPICS[id] = examTopic(name,[SECTOR_BANK[id]]);
+    EXAM_TOPICS.exam_all = examTopic("六科綜合",Object.keys(ARCHITECT_SUBJECTS).map(id => EXAM_TOPICS[id]));
+    for (const [id,{name,label,banks,own}] of Object.entries(CIVIL_SUBJECTS)) {
+      EXAM_TOPICS[id] = examTopic(label ?? name,[{words:[],sentences:LAW_ARTICLES[name]},...(own ? [{sentences:[],...CIVIL_BANK[own]}] : []),
+        ...banks.map(bank => SECTOR_BANK[bank])]);
+    }
+    EXAM_TOPICS.gk_all = examTopic("六科綜合",Object.keys(CIVIL_SUBJECTS).map(id => EXAM_TOPICS[id]));
   }
   const SEEN_WORD_LIMIT = 1536;
   const MIX_WORDS = new Set(MIX_TOPIC.words);
@@ -14240,13 +14335,13 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
       $("cover-difficulty-value").textContent = d + " · " + difficultyLabel(d);
     }
     const bar = $("cover-topic-bar");
-    if (bar) { bar.hidden = en; const p = $("cover-topic"); if (p) p.value = st.topic || "mix"; }
+    if (bar) bar.hidden = en;
+    syncTopicPickers(en);
     const di = $("default-input");
     if (di) { di.value = input; di.parentElement.hidden = en; }
     const sl = $("settings-long-sentences"); if (sl) sl.checked = long;
     const sd = $("settings-endless-difficulty");
     if (sd) { sd.value = d; $("settings-endless-difficulty-value").textContent = d + " · " + difficultyLabel(d); }
-    const stp = $("settings-topic"); if (stp) { stp.value = st.topic || "mix"; stp.parentElement.hidden = en; }
     for (const select of document.querySelectorAll("[data-law-subject]")) {
       select.value = lawSubject();
       select.closest("label").hidden = en || st.topic !== "law_mix";
@@ -14276,8 +14371,6 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
     syncEndlessControls();
     const ci = $("cover-input");
     ci.onchange = () => { setEndlessInput(ci.value); ci.blur(); };
-    const p = $("cover-topic");
-    p.onchange = () => { setTopic(p.value); p.blur(); };
     $("cover-long-sentences").onchange = e => setEndlessLong(e.target.checked);
     $("cover-difficulty").oninput = e => setEndlessDifficulty(e.target.valueAsNumber);
   }
@@ -14743,7 +14836,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
         <section id="flight-settings" class="flight-panel" hidden>
           <h2>輸入模式與設定</h2><p>變更會自動儲存。戰役依關卡指定輸入方式，顯示模式於下次出擊生效。</p>
           <div class="flight-controls settings-fields">
-          <label>主題 <select id="settings-topic" aria-label="主題"></select></label>
+          ${topicPicker("settings-topic")}
           ${lawSubjectPicker("settings-law-subject")}
           <label>無盡輸入方式 <select id="default-input"><option value="ime">中文輸入法</option><option value="raw">注音鍵位</option></select></label>
           <label>顯示模式 <select id="display-mode"><option value="auto">自動 · 優先 3D</option><option value="2d">2D 省效能</option></select></label>
@@ -14830,7 +14923,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
       window.__setTopic = setTopic;
       window.__contentAudit = {
         dictionary:ZHUYIN_DICT, topics:{mix:MIX_TOPIC,...TOPICS}, overrides:READ_OVERRIDES,
-        sectors:SECTOR_BANK, makeBag:items=>new QuestionBag(items),flagshipLine,formation,
+        sectors:SECTOR_BANK, exam:EXAM_TOPICS, makeBag:items=>new QuestionBag(items),flagshipLine,formation,
         contextReadings, homophones:HOMOPHONE_GROUPS, commonHan:COMMON_HAN, passageOrder
       };
       flight.movementAudit = {missions:MISSIONS, profiles:PROFILES, needTime, rawEnemyCodes,
@@ -14884,11 +14977,6 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
     $("default-input").onchange = event => setEndlessInput(event.target.value);
     $("settings-long-sentences").onchange = event => setEndlessLong(event.target.checked);
     $("settings-endless-difficulty").oninput = event => setEndlessDifficulty(event.target.valueAsNumber);
-    {
-      const tp = $("settings-topic");
-      tp.innerHTML = topicOptions();
-      tp.onchange = () => setTopic(tp.value);
-    }
     syncEndlessControls();
     const forced2D = new URLSearchParams(location.search).get("renderer") === "2d";
     $("display-mode").disabled = forced2D;
@@ -15674,26 +15762,48 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
   function setTopic(id) {
     store.settings.topic = cleanTopic(id);
     saveStore();
-    for (const selector of document.querySelectorAll(".flight-topic select")) selector.value = store.settings.topic;
     syncEndlessControls();
   }
 
   // 只有「法條句子」主題需要；其他主題與英文模式由 syncEndlessControls 隱藏。
   function lawSubjectPicker(id) {
-    return `<label class="cs-row law-subject" hidden>科目 <select id="${id}" data-law-subject aria-label="法條科目">
+    return `<label class="cs-row law-subject" hidden>法條範圍 <select id="${id}" data-law-subject aria-label="法條範圍">
       <option value="all">全部科目</option>${LAW_SUBJECTS.map(subject => `<option value="${subject}">${subject} · ${LAW_ARTICLES[subject].length} 句</option>`).join("")}</select></label>`;
   }
 
-  function topicOptions() {
-    const option = topic => `<option value="${topic}"${topic === store.settings.topic ? " selected" : ""}>${esc(topicData(topic).name.split("（")[0])}${Object.hasOwn(SECTOR_BANK,topic) ? "" : " · "+topicCount(topic)}</option>`;
-    const exam = [...EXAM_IDS,"law_building","law_mix"];
-    return TOPIC_IDS.filter(topic => !exam.includes(topic)).map(option).join("") +
-      `<optgroup label="考試科目">${exam.map(option).join("")}</optgroup>`;
+  // 第一層選大類，第二層只列該類的主題或科目。
+  function topicOptions(group) {
+    return group.topics.map(topic => {
+      const single = Object.hasOwn(EXAM_TOPICS,topic) && !topic.endsWith("_all");
+      return `<option value="${topic}">${esc(topicData(topic).name.split("（")[0])}${single ? "" : " · "+topicCount(topic)}</option>`;
+    }).join("");
   }
 
   function topicPicker(id) {
-    return `<label class="flight-topic">主題 <select id="${id}" aria-label="主題">
-      ${topicOptions()}</select></label>`;
+    return `<label class="flight-topic">類別 <select data-topic-group aria-label="類別">
+      ${TOPIC_GROUPS.map(group => `<option value="${group.id}">${group.name}</option>`).join("")}</select></label>
+      <label class="flight-topic"><span data-topic-label>主題</span> <select id="${id}" data-topic-select aria-label="主題或科目"></select></label>`;
+  }
+
+  const lastTopic = {};
+  function syncTopicPickers(en) {
+    const topic = cleanTopic(store.settings.topic), group = topicGroup(topic);
+    lastTopic[group.id] = topic;
+    // 每個選單的「類別」與「主題」各自成對，封面、設定、無盡模式與任務簡報共用同一個設定。
+    const release = select => { if (select.closest("#cover-setup")) select.blur(); };
+    for (const select of document.querySelectorAll("[data-topic-group]")) {
+      select.value = group.id;
+      select.closest("label").hidden = en && !select.closest("#flight-result");
+      select.onchange = () => { const next = TOPIC_GROUPS.find(({id}) => id === select.value); setTopic(lastTopic[next.id] ?? next.topics[0]); release(select); };
+    }
+    for (const select of document.querySelectorAll("[data-topic-select]")) {
+      if (select.dataset.group !== group.id) { select.innerHTML = topicOptions(group); select.dataset.group = group.id; }
+      select.value = topic;
+      const label = select.closest("label");
+      label.hidden = en && !select.closest("#flight-result");
+      label.querySelector("[data-topic-label]").textContent = group.label;
+      select.onchange = () => { setTopic(select.value); release(select); };
+    }
   }
 
   function showFlightBriefing(index) {
@@ -15710,8 +15820,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
       ${Object.hasOwn(TOPIC_FIELDS,mission.type) && mission.kind !== "boss" ? topicPicker("brief-topic") : ""}
       <p>歷史最佳　${stars ? "★".repeat(stars) : "尚無星級紀錄"}</p>`;
     $("flight-result").hidden = false;
-    const picker = $("brief-topic");
-    if (picker) picker.onchange = () => setTopic(picker.value);
+    syncEndlessControls();
   }
 
   function syncFlightDifficulty() {
@@ -16222,10 +16331,8 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
       const sentences = $("endless-long-sentences");
       sentences.checked = store.settings.endlessLongSentences !== false;
       sentences.onchange = () => setEndlessLong(sentences.checked);
-      const picker = $("endless-topic");
-      picker.onchange = () => setTopic(picker.value);
       input.onchange = () => setEndlessInput(input.value);
-      if (NG.api.lang() === "en") input.parentElement.hidden = picker.parentElement.hidden = true;
+      if (NG.api.lang() === "en") input.parentElement.hidden = true;
       syncEndlessControls();
       $("endless-time").value = String(store.settings.endlessTime ?? 60);
       const slider = $("endless-difficulty");
@@ -32263,8 +32370,21 @@ const WEAPONS={
         }
         return bank;
       }
-      const examSubject = () => Object.hasOwn(SECTOR_BANK,store.settings.topic) ? store.settings.topic : null;
-      const topicTerms = () => examSubject() ? terms().filter(term => term.subject === examSubject()) : terms();
+      const examTopic = () => EXAM_TOPICS[store.settings.topic];
+      const examTerms = new Map();
+      function topicTerms() {
+        const exam = examTopic();
+        if (!exam) return terms();
+        if (!examTerms.has(exam)) {
+          const known = new Map(terms().map(term => [term.text,term]));
+          examTerms.set(exam,exam.words.map(text => {
+            if (known.has(text)) return known.get(text);
+            const chars = Array.from(text), symbols = chars.map(symbolsOf);
+            return chars.length >= 2 && chars.length <= 4 && symbols.every(Boolean) ? {text,subject:LAW_SUBJECT,chars,symbols:symbols.flat()} : null;
+          }).filter(Boolean));
+        }
+        return examTerms.get(exam);
+      }
       function profile(mode,live={}) {
         const kind = mode === "raw" ? "raw" : "ime";
         const valid = token => kind === "raw" ? clinicKeys.includes(token) : /^\p{Script=Han}$/u.test(token) && Object.hasOwn(ZHUYIN_DICT,token);
@@ -32355,7 +32475,7 @@ const WEAPONS={
           return out;
         };
         const weakFirst = ranked.concat(shuffle(list.filter(item => !item.density)));
-        const law = weakFirst.filter(item => item.term.subject === (examSubject() ?? LAW_SUBJECT));
+        const law = weakFirst.filter(item => examTopic() || item.term.subject === LAW_SUBJECT);
         return {
           stage,
           shield:pick(weakFirst,N.shield,term => term.chars.length <= 3),
@@ -32366,7 +32486,7 @@ const WEAPONS={
       }
       function finishers(limit) {
         const out = [];
-        for (const line of shuffle(examSubject() ? topicData(examSubject()).sentences : ARCH_CONTENT[LAW_SUBJECT] || [])) {
+        for (const line of shuffle(examTopic() ? examTopic().sentences : ARCH_CONTENT[LAW_SUBJECT] || [])) {
           for (const piece of String(line).split(/[，。、；：！？「」（）\s]/)) {
             const chars = Array.from(piece);
             if (chars.length >= 6 && chars.length <= 10 && chars.every(ch => Object.hasOwn(ZHUYIN_DICT,ch)) && !out.includes(piece)) out.push(piece);
