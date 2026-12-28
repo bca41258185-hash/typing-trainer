@@ -13727,6 +13727,8 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
   const ADAPTIVE_CAP = 30;
   const ADAPTIVE_LIMIT = 25;       // furthest the tuner may move from the player's own slider value
   const ADAPTIVE_STEP = 5;         // largest change between two consecutive rounds
+  // A quick round is built to end with the hull at zero after about three minutes; only an early end is a failure.
+  const QUICK_EARLY = 120;
   const WEAK_BIAS = .35;           // share of spawns steered toward persistent weak keys
   function readAdaptive() {
     try {
@@ -13794,15 +13796,22 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
     plan.offset = plan.difficulty-base;
     return plan;
   }
-  function adaptiveNote(kind, base, played) {
+  function adaptiveNote(kind, base, played, quick = false) {
     const plan = adaptivePlan(kind,base);
     if (!plan.n) return {plan,text:""};
+    if (quick) {
+      // Arrival speed in a quick round follows the pacer, so report the word difficulty instead of a speed.
+      const focus = plan.weak.length ? "，並加強 " + plan.weak.slice(0,3).join("、") : "";
+      return {plan,text:`依近 ${plan.n} 局表現：下一局題目難度${played === plan.difficulty ? "維持 "+played : " "+played+" → "+plan.difficulty}${focus}`};
+    }
     const change = Math.round((endlessPace(plan.difficulty)/endlessPace(played)-1)*100);
     const pace = change ? "速度 " + (change > 0 ? "+" : "−") + Math.abs(change) + "%" : "速度維持";
     const weak = plan.weak.length ? "，下一局加強 " + plan.weak.slice(0,3).join("、") : "";
     return {plan,change,text:`依近 ${plan.n} 局趨勢微調：${pace}${weak}`};
   }
   function recordAdaptiveRound(g, summary, abandoned) {
+    // A handful of keys says nothing about the pilot's level.
+    if (g.correct+g.errors < 20) return;
     const data = readAdaptive();
     const weak = Object.fromEntries(Object.entries(g.roundWeak || {}).sort((a,b) => b[1]-a[1]).slice(0,12));
     data.rounds.push({
@@ -13810,7 +13819,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
       speed:summary.speed, unit:summary.unit, reactionMs:summary.reactionMs == null ? null : Math.round(summary.reactionMs),
       duration:Math.round(g.playedTime*10)/10, score:g.score, kills:g.kills,
       difficulty:g.endlessDifficulty, base:g.adaptive?.base ?? g.endlessDifficulty, offset:g.adaptive?.offset ?? 0,
-      failed:g.hp <= 0, abandoned:Boolean(abandoned), weak
+      failed:g.hp <= 0 && (!g.mission.quick || g.playedTime < QUICK_EARLY), abandoned:Boolean(abandoned), weak
     });
     data.rounds = data.rounds.slice(-ADAPTIVE_CAP);
     writeLocal(ADAPTIVE_KEY,JSON.stringify(data));
@@ -15204,7 +15213,7 @@ const COMMON_HAN_SOURCE = "的一是在不了有和人這中大為上個國我�
     const m = g.mission;
     const sentence = g.passage || m.type==="sentence";
     const length = sentence ? (m.type==="sentence" && (g.clinicRound.longest || 0)<=15 ? "短句":"長句") :
-      m.type==="word" ? "詞語":"單字";
+      m.type==="word" || (m.type==="ng" && !g.raw) ? "詞語":"單字";
     const mode = !m.endless ? "戰役" : m.type?.startsWith("weak-") ? "弱點特訓":"無盡";
     settleClinic(g.clinicRound,mode,g.raw?"raw":sentence?"sentence":"ime",length,g.playedTime);
   }
@@ -17618,6 +17627,7 @@ score 算盤蛛 近期戰役分數突破先前紀錄 記分小助手 積分獵�
     paintPilotChip(true);
     g.capacity = flightCapacity();
     clearFlightTargets();
+    retryFlight3d();
     showFlightRenderer(renderer3d.init($("flight-stage")));
     flightEffect("reset");
     resetFlightInput("start");
@@ -19784,7 +19794,7 @@ score 算盤蛛 近期戰役分數突破先前紀錄 記分小助手 積分獵�
     const g = flight;
     if (!["active","paused"].includes(g.phase)) return;
     NG.tap("finish",g,abandoned);
-    if (!g.mission.run && !g.mission.ng) clinicFlight(g);
+    if (!g.mission.run && !g.wasForced) clinicFlight(g);
     g.phase = "ended";
     if (g.scenario) paintScenario(g);
     flightEffect("pause");
@@ -19810,7 +19820,9 @@ score 算盤蛛 近期戰役分數突破先前紀錄 記分小助手 積分獵�
     }
     // Walking away from a campaign sortie is not a result: it must not set records or feed the radar.
     const discard = abandoned && !mission.endless;
-    const recorded = !g.demo && !mission.ng && !discard && Boolean(g.correct || g.errors || g.wrongPicks || g.playedTime >= 3);
+    // 主模式照常記錄；只有被強制操控的展示場次不算。英文局另由 NG.recordEn 記錄，沒打過字就離開也不留紀錄。
+    const typed = Boolean(g.correct || g.errors || g.wrongPicks);
+    const recorded = !g.demo && !g.wasForced && !g.en && !discard && (typed || (!mission.ng && g.playedTime >= 3));
     if (g.pilotBonus) g.score += g.pilotBonus;
     const summary = {discard,speed,unit,acc,completion,won,stars,hp:g.hp,kills:g.kills,errors:g.errors,
       raw:g.raw, endless:mission.endless, lessonIndex:g.lessonIndex, endlessDifficulty:g.endlessDifficulty,
@@ -19828,7 +19840,7 @@ score 算盤蛛 近期戰役分數突破先前紀錄 記分小助手 積分獵�
     summary.pilotBonus = g.pilotBonus || 0;
     if (mission.endless && recorded) {
       recordAdaptiveRound(g,summary,abandoned);
-      summary.adaptive = adaptiveNote(adaptiveKind(mission),g.adaptive?.base ?? g.endlessDifficulty,g.endlessDifficulty).text;
+      summary.adaptive = adaptiveNote(adaptiveKind(mission),g.adaptive?.base ?? g.endlessDifficulty,g.endlessDifficulty,mission.quick).text;
     }
     if (recorded) {
       if (won) store.campaign.stars[mission.id] = Math.max(stars,store.campaign.stars[mission.id] || 0);
@@ -25002,7 +25014,7 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
     let smokeCloud, shield, enemyBeam, damageAge, fxTime, smokeCursor;
     let chipPose;
     let ringTexture, cornersTexture, perfSum, perfFrames, perfSlowRuns = 0, automaticLow;
-    let slowSum, slowFrames, slowWall = 0;
+    let slowSum, slowFrames, slowRuns = 0, slowWall = 0;
     let flameStart, flameEnd;
 
     function particleCloud(count,size,blending) {
@@ -29416,8 +29428,11 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
       if (!paused && low && isTouchFlight() && window.__flightQuality.preference === "auto" && g.phase === "active" && wallDt > 0 && wallDt < .5) {
         slowSum += wallDt;
         if (++slowFrames >= 90) {
-          if (slowSum/slowFrames > 1/30) { fallbackFlight3d(); return false; }
+          // 30 fps（低耗電模式）仍可玩；排除開局 8 秒，連續三段都低於約 22 fps 才改用 2D。
+          const slow = slowSum/slowFrames > .045 && g.time-(g.ng?.startedAt ?? 0) > 8;
+          slowRuns = slow ? slowRuns+1 : 0;
           slowSum = slowFrames = 0;
+          if (slowRuns >= 3) { slowFallback(); return false; }
         }
       }
       ordered.length = 0;
@@ -29723,7 +29738,7 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
       paused = false;
       kick = surge = 0;
       recoil = shake = yaw = bank = fxTime = perfSum = perfFrames = smokeCursor = 0;
-      slowSum = slowFrames = 0; slowWall = 0;
+      slowSum = slowFrames = slowRuns = 0; slowWall = 0;
       pilot.reset(); chase.reset();
       accumulator=substeps=steps=trauma=chase.zoomRate=fragmentCursor=0;
       dustKick.fill(0);
@@ -29917,6 +29932,19 @@ function arenaStandoff(drift){const b=drift?.blend||0;return ORBIT.rushD+(orbitR
     $("flight-stage").classList.toggle("webgl-flight",enabled);
     $("flight-quality-runtime").hidden = !(enabled && renderer3d.automaticLow);
     publishFlightQuality();
+  }
+
+  // A slow spell is not a broken GPU: the next round tries 3D again, up to two drops per visit.
+  let slowDrops = 0;
+  function slowFallback() {
+    fallbackFlight3d();
+    flight.webglSlow = ++slowDrops < 2;
+    showToast(flight.en ? "Low frame rate: switched to 2D" : "畫面不順，已改用 2D 顯示","notice");
+    flight.toastAnimation.updatePlaybackRate(.22);
+  }
+  function retryFlight3d() {
+    if (!flight.webglSlow) return;
+    flight.webglSlow = flight.webglFailed = false;
   }
 
   function fallbackFlight3d(error) {
@@ -39928,7 +39956,7 @@ const WEAPONS={
             c.restore();
             if(g.low)drawArena(tr.to,0,0,true,true);
           }else drawArena(v.id,tr?arrivalZ(tr,drift):arenaStandoff(drift),lerp(AIRSPACE.skyHaze*(1-blend),.55,tr?(1-tr.q)**2:0));
-          const gateGlaze2d=cream&&({
+          const gateGlaze2d=inbound&&cream&&({
             iris:      ["#b85420","#206278","#1d4268","#e2a418"],
             arch_monolith:["#922814","#1d3e6e","#c28818","#246474"],
             hex_lattice:["#1b5c6e","#963218","#c48a18","#1e3c62"],
@@ -42272,11 +42300,12 @@ const WEAPONS={
     const mods = [curriculum,chapter,biome,talent,vitals,beacon,boss,fever,music,...additions];
     const mission = (mode,lang=prefs.lang) => ({id:"ng:demo",lang,title:lang==="en"?"Endless · GEPT 2000":"無盡模式",ng:true,ship:pending?.ship,kind:lang==="en"?"en":mode === "raw" ? "raw" : "ime",type:"ng",endless:true,quick:true,
       goal:Math.round(clamp(Number(store.settings.goalZh) || 40,1,300))});
-    let guardStats = null;                             // R5：演示場次不得把按鍵統計寫回既有儲存
+    let guardStats = null;                             // 強制展示的場次不得把按鍵統計寫回既有儲存
     function onStart(g) {
       $("ng-clinic-result")?.remove(); $("ng-clinic-return")?.remove();
       if (on || g.ng) teardown(g,"restart");
       g.ng = null;
+      g.wasForced = false;
       if (!g.mission?.ng || g.demo) return;
       const opts = pending || {};
       Object.assign(g,{enRun:0,enMiss:null,enProxyGone:false,enTap:null});
@@ -42335,8 +42364,9 @@ const WEAPONS={
       for (let i=ng.fx.length-1;i>=0;i--) if (g.time-ng.fx[i].at > (FX_LIFE[ng.fx[i].kind] || .3)) ng.fx.splice(i,1);
       view(g);
     }
-    function restoreStats() {
+    function restoreStats(forced) {
       if (!guardStats) return;
+      if (!forced) { guardStats = null; return; }         // 一般場次的按鍵統計照常保留，供下一局選題
       try {
         for (const key of ["zyKeyStats","hanMisses"]) {
           const saved = JSON.parse(guardStats[key]);
@@ -42362,7 +42392,8 @@ const WEAPONS={
       }
       demo.unmount();
       if(g?.ng && g.use3d) renderer3d.clearNG();
-      restoreStats();
+      restoreStats(!!g?.ng?.tainted);
+      if (g?.ng) g.wasForced = g.ng.tainted;
       if (g) g.ng = null;
       on = false;
       return was;
@@ -42386,12 +42417,12 @@ const WEAPONS={
         note.id="ng-pacer-note";note.dataset.dir=pace.dir;note.textContent=pace.text;
         $("flight-result")?.prepend(note);
       }));
-      // 結算畫面標示演示場次（finishFlight 同步完成後才補上，不改既有結算流程）。
+      // 結算畫面補上章節與弱點；強制展示的場次另外標示（finishFlight 同步完成後才補上，不改既有結算流程）。
       if(g.en)return;
       Promise.resolve().then(() => guard("clinic:result",()=>{
         const text = $("flight-description");
-        if (text && flight.phase === "ended" && flight.mission?.ng && !text.textContent.includes("演示場次")) {
-          text.textContent += ` · 抵達 ${summary.chapter.roman} ${summary.chapter.short} · 天賦加分 +${summary.bonus} · 弱點攻克 ${summary.cleared}/${summary.total} · 徽章 ${count} 枚 · 演示場次（不計入紀錄）`;
+        if (text && flight.phase === "ended" && flight.mission?.ng && !text.textContent.includes("天賦加分")) {
+          text.textContent += ` · 抵達 ${summary.chapter.roman} ${summary.chapter.short} · 天賦加分 +${summary.bonus} · 弱點攻克 ${summary.cleared}/${summary.total} · 徽章 ${count} 枚${flight.wasForced ? " · 演示場次（不計入紀錄）" : ""}`;
           const row=document.createElement("div"),btn=document.createElement("button");
           row.id="ng-clinic-result";btn.id="ng-clinic-go";btn.className="btn-primary";
           btn.textContent=battle.tokens.length?"🩺 前往診療室針對強化":"🩺 前往診療室一般檢測";
